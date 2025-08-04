@@ -4,7 +4,10 @@
 
 ### Local
 ```sh 
-cd rest/src 
+cd rest
+# activate python venv
+source .venv/bin/activate # sorry if youre on windows idk what the command is
+cd src/
 python3 manage.py runserver
 ```
 
