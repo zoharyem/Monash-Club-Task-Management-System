@@ -1,5 +1,19 @@
 # Monash Club Task Management
 
+## Launch backend 
+
+### Local
+```sh 
+cd rest/src 
+python3 manage.py runserver
+```
+
+### Azure
+```sh 
+## ok this is done with azure and gitlab actions. in the startup command section have 
+gunicorn --bind=0.0.0.0 --timeout 600 src.wsgi --chdir src
+```
+
 
 
 ## Getting started
