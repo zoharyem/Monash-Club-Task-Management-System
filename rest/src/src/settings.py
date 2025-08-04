@@ -25,7 +25,7 @@ SECRET_KEY = 'django-insecure-r0i16&%yq-_owgar7^jwk)%lt^#%lumjw$j$$6mizz(h91#@l3
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = ['task-management-system-dcfea4f4bfbdth0hz.newzealandnorth-01.azurewebsites.net', 'task-management-system-dcfea4f4bfdth0hz.newzealandnorth-01.azurewebsites.net']
+ALLOWED_HOSTS = ['task-management-system-dcfea4f4bfbdth0hz.newzealandnorth-01.azurewebsites.net', 'task-management-system-dcfea4f4bfdth0hz.newzealandnorth-01.azurewebsites.net', '127.0.0.1', 'localhost']
 
 
 # Application definition
@@ -73,22 +73,24 @@ WSGI_APPLICATION = 'src.wsgi.application'
 
 # Database
 # https://docs.djangoproject.com/en/5.1/ref/settings/#databases
-if os.environ['PGHOST']:
-DATABASES = {
-#    'default': {
-#        'ENGINE': 'django.db.backends.sqlite3',
-#        'NAME': BASE_DIR / 'db.sqlite3',
-#    }
+if os.environ.get('PGHOST'):
+    DATABASES = {
+       'default': {
+           'ENGINE': 'django.db.backends.postgresql',
+             'HOST': os.environ['PGHOST'],
+            'USER': os.environ['PGUSER'],
+            'PORT': os.environ['PGPORT'],
+            'NAME': os.environ['PGDATABASE'],
+            'PASSWORD': os.environ['PGPASSWORD'],
+        }
+    } 
+else: 
+    DATABASES = {
     'default': {
-        'ENGINE': 'django.db.backends.postgresql',
-        'HOST': os.environ['PGHOST'],
-        'USER': os.environ['PGUSER'],
-        'PORT': os.environ['PGPORT'],
-        'NAME': os.environ['PGDATABASE'],
-        'PASSWORD': os.environ['PGPASSWORD'],
-    }
-}
-
+        'ENGINE': 'django.db.backends.sqlite3',
+        'NAME': BASE_DIR / 'db.sqlite3',
+        }
+    } 
 
 # Password validation
 # https://docs.djangoproject.com/en/5.1/ref/settings/#auth-password-validators

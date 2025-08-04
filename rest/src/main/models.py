@@ -45,7 +45,7 @@ class ProjectRole(models.Model):
     def __str__(self):
         return f'{self.role_name} in {self.project}'
 
-class ProjectMembership(models.Model):
+# class ProjectMembership(models.Model):
 
 
 

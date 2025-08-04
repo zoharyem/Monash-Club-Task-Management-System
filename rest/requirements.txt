@@ -1,3 +1,6 @@
 Django
 whitenoise
 psycopg2-binary
+Djangorestframework
+markdown
+django-filter
