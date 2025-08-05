@@ -17,6 +17,14 @@ python3 manage.py runserver
 gunicorn --bind=0.0.0.0 --timeout 600 src.wsgi --chdir src
 ```
 
+## Launch frontend
+
+### Local
+```sh
+# ensure backend is already running, open a new terminal
+cd frontend/
+npm run dev
+```
 
 
 ## Getting started
