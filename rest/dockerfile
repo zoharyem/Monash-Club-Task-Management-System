@@ -1,0 +1,17 @@
+FROM python:3.9.6
+
+WORKDIR /usr/local/backend
+COPY requirements.txt ./
+
+RUN python3 -m pip install --no-cache-dir -r requirements.txt
+
+
+COPY src ./src
+
+EXPOSE 3000
+
+
+RUN useradd app
+USER app
+
+CMD ["python3", "src/manage.py", "runserver"]
