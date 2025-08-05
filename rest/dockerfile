@@ -1,17 +1,41 @@
-FROM python:3.9.6
+FROM python:3.9.6-slim AS builder
 
-WORKDIR /usr/local/backend
+RUN mkdir backend
+
+WORKDIR /backend
+
+ENV PYTHONDONTWRITEBYTECODE=1
+ENV PYTHONUNBUFFERED=1 
+
+
+RUN python3 -m pip install --upgrade pip
+
 COPY requirements.txt ./
 
 RUN python3 -m pip install --no-cache-dir -r requirements.txt
 
 
-COPY src ./src
+# prod stage
+FROM python:3.9.6-slim
+RUN useradd appuser && mkdir /backend && chown -R appuser /backend
 
-EXPOSE 3000
+COPY --from=builder /usr/local/lib/python3.9/site-packages/ /usr/local/lib/python3.9/site-packages/
+COPY --from=builder /usr/local/bin/ /usr/local/bin/
+
+WORKDIR /backend
+
+# Set environment variables to optimize Python
+ENV PYTHONDONTWRITEBYTECODE=1
+ENV PYTHONUNBUFFERED=1 
 
 
-RUN useradd app
-USER app
+COPY --chown=appuser:appuser . .
 
-CMD ["python3", "src/manage.py", "runserver"]
+USER appuser
+
+WORKDIR ./src
+
+EXPOSE 8000
+
+
+CMD ["python3", "-m", "gunicorn", "src.wsgi"]
