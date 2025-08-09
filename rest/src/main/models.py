@@ -2,6 +2,18 @@ from django.db import models
 from django.contrib.auth.models import User
 # Create your models here.
 
+# TODO 
+# - [x] Club 
+# - [x] ClubRole
+# - [x] Task
+# - [x] TaskStatus
+# - [x] TaskList
+# - [x] User Django user
+# - [x] ProjectAssignment 
+# - [x] Project 
+# - [x] ClubMembership
+# - [x] ProjectRole
+# - [x] Event
 
 class Club(models.Model):
     club_name = models.CharField(max_length=40, unique=True)
@@ -45,7 +57,41 @@ class ProjectRole(models.Model):
     def __str__(self):
         return f'{self.role_name} in {self.project}'
 
-# class ProjectMembership(models.Model):
+class ProjectMembership(models.Model):
+    user = models.ForeignKey(User, on_delete=models.CASCADE) # I think doing cascade is bad but well see
+    project = models.ForeignKey(Project, on_delete=models.CASCADE)
+    user_role = models.ForeignKey(ProjectRole, on_delete=models.CASCADE)
+
+    def __str__(self):
+        return f"{self.user}, in: {self.project} with role: {self.user_role}" 
+
+
+class Event(models.Model):
+    event_name = models.CharField(max_length=40)
+    event_desc = models.CharField(max_length=150, blank=True)
+    event_date = models.DateField() 
+    event_project = models.ForeignKey(Project, on_delete=models.CASCADE)
+
+    def __str__(self):
+        return f"{self.event_name}, {self.event_date}"
+
+class TaskStatus(models.Model):
+    task_status_name = models.CharField(max_length=15)
+    task_status_project = models.ForeignKey(Project, on_delete=models.CASCADE)
+
+    def __str__(self):
+        return f"{self.task_status_name}"
+
+class Task(models.Model):
+    task_name = models.CharField(max_length=40)
+    task_desc = models.CharField(max_length=150)
+    task_due_date = models.DateField(auto_now=True)
+    task_subtasks = models.ManyToManyField("self", symmetrical=False)
+    task_status = models.ForeignKey(TaskStatus, blank=True, null=True, on_delete=models.CASCADE)
+
+    def __str__(self):
+        return f"{self.task_name}, {self.task_subtasks}"
+
 
 
 
