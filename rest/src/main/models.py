@@ -1,5 +1,5 @@
 from django.db import models
-from django.contrib.auth.models import User
+from django.contrib.auth.models import AbstractUser
 # Create your models here.
 
 # TODO 
@@ -14,6 +14,14 @@ from django.contrib.auth.models import User
 # - [x] ClubMembership
 # - [x] ProjectRole
 # - [x] Event
+
+class User(AbstractUser):
+
+    def __str__(self):
+        return self.first_name
+
+
+
 
 class Club(models.Model):
     club_name = models.CharField(max_length=40, unique=True)
@@ -37,9 +45,12 @@ class Membership(models.Model):
     roles = models.ManyToManyField(ClubRole, blank=False, null=False)
     joined = models.DateField(auto_now_add=True)
 
+
     def __str__(self):
         return f'{self.user} IN {self.club} ROLES {self.roles}'
 
+    class Meta:
+        unique_together = [["club", "user"]]
 
 class Project(models.Model):
     club = models.ForeignKey(Club, on_delete=models.CASCADE)
