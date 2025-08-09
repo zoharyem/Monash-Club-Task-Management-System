@@ -1,5 +1,7 @@
 from django.db import models
+from django.db.models import CASCADE, Q, ForeignKey, QuerySet
 from django.contrib.auth.models import AbstractUser
+from django.db.models.constraints import CheckConstraint
 # Create your models here.
 
 # TODO 
@@ -20,6 +22,11 @@ class User(AbstractUser):
     def __str__(self):
         return self.first_name
 
+    def memberships(self) -> QuerySet['Membership']:
+        return Membership.objects.filter(user=self)
+
+    def get_tasks(self) -> QuerySet['Task']:
+        return Task.objects.filter(user=self)
 
 
 
@@ -94,6 +101,8 @@ class TaskStatus(models.Model):
         return f"{self.task_status_name}"
 
 class Task(models.Model):
+    task_user = models.ForeignKey(User, on_delete=models.CASCADE)
+    task_project = models.ForeignKey(Project, on_delete=models.CASCADE)
     task_name = models.CharField(max_length=40)
     task_desc = models.CharField(max_length=150)
     task_due_date = models.DateField(auto_now=True)
@@ -104,7 +113,13 @@ class Task(models.Model):
         return f"{self.task_name}, {self.task_subtasks}"
 
 
+    class Meta:
+        constraints = [
+            models.CheckConstraint(condition=Q(task_user__isnull=False) & Q(task_project__isnull=False), 
+            name='Needs to have a user or a project'), 
 
+#            models.CheckConstraint(condition=Q(
+        ]
 
 
 
