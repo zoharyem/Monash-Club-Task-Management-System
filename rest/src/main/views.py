@@ -1,16 +1,48 @@
 from django.core.serializers.base import Serializer
 from django.shortcuts import render
 from django.http import Http404
+from main import serializers
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status 
 # Create your views here.
-from main.serializers import UserSerializer, ClubSerializer
+from rest_framework.authtoken.models import Token
+from main.serializers import UserSerializer, ClubSerializer, SignupSerializer
 from main.models import User, Club
+from rest_framework.renderers import JSONRenderer, BrowsableAPIRenderer
+from rest_framework.authtoken.views import ObtainAuthToken
 
 
 def test(request):
     return render(request, 'main/test.html')
+
+class Signup(APIView):
+
+    def post(self, request, format=None):
+        serializer = SignupSerializer(data=request.data)
+        if serializer.is_valid():
+            user = serializer.save()
+            token, _ = Token.objects.get_or_create(user=user)
+            return Response({
+                'token': token.key,
+                'user_id': user.id,
+                'username': user.username
+            }, status=status.HTTP_201_CREATED)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+
+class ObtainAuthTokenBrowsable(ObtainAuthToken):
+    renderer_classes = [JSONRenderer, BrowsableAPIRenderer]  # Add browsable API renderer
+
+    def post(self, request, *args, **kwargs):
+        response = super().post(request, *args, **kwargs)
+        token = Token.objects.get(key=response.data['token'])
+        return Response({
+            'token': token.key,
+            'user_id': token.user_id,
+            'username': token.user.username,
+        })
+
 
 class UserList(APIView):
 
