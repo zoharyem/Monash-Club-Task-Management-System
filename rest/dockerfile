@@ -38,4 +38,4 @@ WORKDIR ./src
 EXPOSE 8000
 
 
-CMD ["python3", "-m", "gunicorn", "src.wsgi"]
+CMD ["python3", "-m", "gunicorn", "--bind", "0.0.0.0", "src.wsgi"]
