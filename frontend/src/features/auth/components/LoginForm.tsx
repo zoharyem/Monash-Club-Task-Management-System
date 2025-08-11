@@ -23,7 +23,7 @@ export default function LoginForm() {
         {errors.password && <p className="text-red-600 text-sm">{errors.password.message}</p>}
       </div>
       {error && <p className="text-red-600 text-sm">{error}</p>}
-      <button disabled={loading} className="rounded bg-black text-white px-4 py-2">
+      <button disabled={loading} className="rounded bg-black text-white px-4 py-2 flex place-self-center-safe hover:shadow-2xl transition-all">
         {loading ? "Signing in..." : "Sign in"}
       </button>
     </form>
