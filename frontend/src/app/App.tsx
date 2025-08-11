@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { apiGet, API_BASE } from './lib/api'
+import { apiGet, API_BASE } from '../shared/lib/api'
 
 type TestResponse = { ok: boolean; msg: string }
 type Status = 'idle' | 'loading' | 'success' | 'error'
