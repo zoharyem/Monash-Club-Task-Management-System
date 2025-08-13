@@ -1,5 +1,5 @@
 import React from "react";
-import { NavigationPane } from "../NavigationPane/NavigationPane";
+import { NavigationPane } from "../components/NavigationPane/NavigationPane";
 
 interface PageProps {
   content: React.ReactNode;
