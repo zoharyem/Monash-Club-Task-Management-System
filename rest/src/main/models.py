@@ -2,6 +2,7 @@ from django.db import models
 from django.db.models import CASCADE, Q, ForeignKey, QuerySet
 from django.contrib.auth.models import AbstractUser
 from django.db.models.constraints import CheckConstraint
+from django.utils.text import slugify
 # Create your models here.
 
 # TODO 
@@ -30,11 +31,19 @@ class User(AbstractUser):
 
 
 
+
 class Club(models.Model):
     club_name = models.CharField(max_length=40, unique=True)
     club_desc = models.CharField(max_length=100)
     create_date = models.DateField(auto_now_add=True)
-    
+    club_slug = models.SlugField(unique=True, max_length=100, blank=True)
+
+    def save(self, *args, **kwargs):
+        if not self.club_slug:
+            self.club_slug = slugify(self.club_name)
+        super().save(*args, **kwargs)
+
+
     def __str__(self):
         return f'{self.club_name}'
 

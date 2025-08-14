@@ -8,10 +8,12 @@ urlpatterns = [
     path('login/',  views.ObtainAuthTokenBrowsable.as_view(), name="login"),
     path('signup/', views.Signup.as_view(), name="signup"),
     path('user/', views.UserList.as_view(), name="user view"),
-    path('user/<int:pk>', views.UserDetail.as_view(), name="user view"),
+    path('user/<str:username>', views.UserDetail.as_view(), name="user view"),
+    path('user/<str:username>/memberships/', views.UserMembershipList.as_view(), name="user view"),
     path('club/', views.ClubList.as_view(), name="club view"),
-    path('club/<int:pk>', views.ClubDetail.as_view(), name="club detail view"),
+    path('club/<str:club_name>', views.ClubDetail.as_view(), name="club detail view"),
+    path('club/<str:club_name>/roles', views.ClubRoleList.as_view(), name="club roles"),
     
 ]
 
-urlpatters = format_suffix_patterns(urlpatterns)
+urlpatterns = format_suffix_patterns(urlpatterns)
