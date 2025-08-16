@@ -2,10 +2,14 @@ import { NavigationPaneButton } from "./NavigationButtons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faUser, faFolder, faList} from "@fortawesome/free-solid-svg-icons";
 
+interface NavigationPaneProps {
+  className?: string;
+}
 
-export function NavigationPane() {
+
+export function NavigationPane({ className }: NavigationPaneProps) {
   return (
-    <div className="navigationPane" >
+    <div className={`bg-gray-200 p-1 ${className || ""}`} >
       <NavigationPaneButton 
         label = "My DashBoard"
         icon={<FontAwesomeIcon icon={faUser} size = "2x"/>} //TODO change image 
