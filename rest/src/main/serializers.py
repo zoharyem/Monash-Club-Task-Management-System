@@ -1,11 +1,17 @@
+from asyncio import wait
+
+from django.shortcuts import get_object_or_404
 from rest_framework import serializers 
 from main.models import Event, ProjectMembership, Task, TaskStatus, User, Club, ClubRole, Membership, Project, ProjectRole
 
 
 class UserSerializer(serializers.ModelSerializer):
+
+
     class Meta:
         model = User
         fields = ['username', 'first_name', 'last_name', 'email']
+        read_only_fields = '__all__'
 
 
 class ClubSerializer(serializers.ModelSerializer):
@@ -14,14 +20,40 @@ class ClubSerializer(serializers.ModelSerializer):
         fields = ['club_name', 'club_desc', 'create_date','club_slug']
 
 class ClubRoleSerilizer(serializers.ModelSerializer):
+   
     class Meta:
         model = ClubRole
         fields = ['role_name', 'club'] 
-
+        
 class MembershipSerializer(serializers.ModelSerializer):
+    username = serializers.CharField(write_only=True)
+    user = serializers.StringRelatedField(read_only=True)
+    club = serializers.StringRelatedField(read_only=True)
+    roles = serializers.SlugRelatedField(
+        many=True,
+        slug_field='role_name',
+        queryset=ClubRole.objects.all()  
+    )
+    
     class Meta:
         model = Membership
-        fields = ['user', 'club', 'roles', 'joined']
+        fields = ['username', 'user', 'club', 'roles', 'joined']
+    
+    def create(self, validated_data):
+        username = validated_data.pop('username')
+        roles = validated_data.pop('roles')  
+        
+        user = get_object_or_404(User, username=username)
+        
+      
+        membership = Membership.objects.create(
+            user=user,
+            **validated_data 
+        )
+        
+        membership.roles.set(roles)
+        
+        return membership 
 
 
 class ProjectSerializer(serializers.ModelSerializer):
@@ -36,6 +68,7 @@ class ProjectRoleSerializer(serializers.ModelSerializer):
 
 
 class ProjectMembershipSerializer(serializers.ModelSerializer):
+
     class Meta:
         model = ProjectMembership
         fields = '__all__'

@@ -21,7 +21,7 @@ from django.utils.text import slugify
 class User(AbstractUser):
 
     def __str__(self):
-        return self.first_name
+        return self.username
 
     def memberships(self) -> QuerySet['Membership']:
         return Membership.objects.filter(user=self)
