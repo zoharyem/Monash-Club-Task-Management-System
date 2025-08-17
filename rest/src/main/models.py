@@ -87,10 +87,14 @@ class ProjectRole(models.Model):
 class ProjectMembership(models.Model):
     user = models.ForeignKey(User, on_delete=models.CASCADE) # I think doing cascade is bad but well see
     project = models.ForeignKey(Project, on_delete=models.CASCADE)
-    user_role = models.ForeignKey(ProjectRole, on_delete=models.CASCADE)
+    user_role = models.ManyToManyField(ProjectRole, blank=False, null=False)
 
     def __str__(self):
         return f"{self.user}, in: {self.project} with role: {self.user_role}" 
+
+    class Meta:
+        unique_together = [["project", "user"]]
+
 
 
 class Event(models.Model):

@@ -1,5 +1,8 @@
 Below are all the endpoints, their available methods, the data they expect and any return values
 - **Content-Type:** application/json
+
+most of these need some method to allow updating data... by that i mean all
+
 ## {DN}/api/signup 
 
 ### Post
@@ -110,7 +113,11 @@ list all the users ?? idk might be useful for data leak purposes
 >I have it so you can add memberships from here but i reckon only a club should add members 
 
 ## /api/user/\<username\>/projects
-all projects the user is in
+all projects the user is in seems to work now I need t
+
+### get `/api/user/eagle/projects`
+```json
+```
 
 ## /api/user/\<username\>/\<club_slug\>/projects
 all projects for a specific club
@@ -263,18 +270,135 @@ makes a new club
 ## {DN}/api/club/\<club_slug\>/projects
 the projects a club has
 
+### Get `/api/club/monash-judo-2/projects`
+```json
 
-## {DN}/api/club/\<club_slug\>/\<project_name\>/
+[
+    {
+        "id": 1,
+        "club": "monash judo 2",
+        "project_name": "unigames",
+        "projet_desc": "training for the 2025 unigames in GC"
+    }
+]
+```
+
+## post
+```json
+{
+"project_name" : "unigames",
+"project_description" : "training for the 2025 unigames in GC"
+}
+```
+
+-> 
+```json
+    {
+        "id": 1,
+        "club": "monash judo 2",
+        "project_name": "unigames",
+        "projet_desc": "training for the 2025 unigames in GC"
+    }
+```
+
+
+
+
+## {DN}/api/club/\<club_slug\>/\<project_pk\>/
 specific project
+### Get `/api/club/monash-judo-2/1/`
+```json
+
+{
+    "id": 1,
+    "club": "monash judo 2",
+    "project_name": "unigames",
+    "projet_desc": "training for the 2025 unigames in GC"
+}
+```
 
 ## {DN}/api/club/\<club_slug\>/\<project_name\>/members
 
+### Get `/api/club/monash-judo-2/1/members`
+```json
+[
+    {
+        "id": 1,
+        "user": "eagle",
+        "project": "unigames",
+        "user_role": []
+    },
+    {
+        "id": 2,
+        "user": "iain",
+        "project": "unigames",
+        "user_role": [
+            "admin"
+        ]
+    },
+    {
+        "id": 3,
+        "user": "iain",
+        "project": "unigames",
+        "user_role": [
+            "admin"
+        ]
+    }
+]
+```
+TODO it allows for duplicates which i need to fix
+### Post
+```json
+{
+"username" : "iain",
+"user_role" : ["admin"]
+}
+```
+
+-> 
+```json
+{
+    "id": 2,
+    "user": "iain",
+    "project": "unigames",
+    "user_role": [
+        "admin"
+    ]
+}
+```
 
 ## {DN}/api/club/\<club_slug\>/\<project_name\>/roles
 
+### Get `/api/club/monash-judo-2/1/roles`
+```json
+[
+    {
+        "id": 1,
+        "project": "unigames",
+        "role_name": "admin"
+    }
+]
+```
+
+## post
+```json
+{
+"role_name" : "admin"
+}
+```
+
+-> 
+```json
+    {
+        "id": 1,
+        "project": "unigames",
+        "role_name": "admin"
+    }
+```
 
 ## {DN}/api/club/\<club_slug\>/\<project_name\>/tasks
 all the tasks for a project
+
 
 
 ## {DN}/api/club/\<club_slug\>/\<project_name\>/\<task_pk\>

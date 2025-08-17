@@ -1,4 +1,5 @@
 from asyncio import wait
+from typing import ReadOnly
 
 from django.shortcuts import get_object_or_404
 from rest_framework import serializers 
@@ -63,17 +64,19 @@ class ProjectSerializer(serializers.ModelSerializer):
         fields = '__all__'
 
 class ProjectRoleSerializer(serializers.ModelSerializer):
+    project = serializers.StringRelatedField(read_only=True)
     class Meta:
         model = ProjectRole
         fields = '__all__'
 
 
 class ProjectMembershipSerializer(serializers.ModelSerializer):
+    username = serializers.CharField(write_only=True)
     user = serializers.StringRelatedField(read_only=True)
     project = serializers.StringRelatedField(read_only=True)
     user_role = serializers.SlugRelatedField(
         many=True,
-        slug_field='user_role',
+        slug_field='role_name',
         queryset=ProjectRole.objects.all()  
     )
     class Meta:
@@ -81,7 +84,7 @@ class ProjectMembershipSerializer(serializers.ModelSerializer):
         fields = '__all__'
 
     def create(self, validated_data):
-        username = validated_data.pop('user')
+        username = validated_data.pop('username')
         roles = validated_data.pop('user_role')  
         
         user = get_object_or_404(User, username=username)
@@ -92,7 +95,7 @@ class ProjectMembershipSerializer(serializers.ModelSerializer):
             **validated_data 
         )
         
-        membership.roles.set(roles)
+        membership.user_role.set(roles)
         
         return membership 
 
