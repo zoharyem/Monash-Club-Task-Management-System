@@ -1,14 +1,15 @@
 from django.core.serializers.base import Serializer
 from django.shortcuts import render, get_object_or_404
 from django.http import Http404
+from django.urls import is_valid_path
 from main import serializers
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status, generics
 # Create your views here.
 from rest_framework.authtoken.models import Token
-from main.serializers import MembershipSerializer, UserSerializer, ClubSerializer, SignupSerializer, ClubRoleSerilizer, MembershipSerializer
-from main.models import User, Club, ClubRole, Membership
+from main.serializers import MembershipSerializer, ProjectMembershipSerializer, ProjectRoleSerializer, ProjectSerializer, UserSerializer, ClubSerializer, SignupSerializer, ClubRoleSerilizer, MembershipSerializer
+from main.models import Project, ProjectMembership, ProjectRole, User, Club, ClubRole, Membership
 from rest_framework.renderers import JSONRenderer, BrowsableAPIRenderer
 from rest_framework.authtoken.views import ObtainAuthToken
 from rest_framework import status, viewsets
@@ -93,7 +94,7 @@ class ClubList(generics.ListCreateAPIView):
 
 class ClubDetail(generics.RetrieveUpdateDestroyAPIView):
     serializer_class = ClubSerializer
-    lookup_field = 'club_slug'  # or 'slug' if you're using slug
+    lookup_field = 'club_slug'  
     lookup_url_kwarg = 'club_name'
     
     def get_queryset(self):
@@ -137,15 +138,12 @@ class UserMembershipList(APIView):
                 status=status.HTTP_400_BAD_REQUEST
             )
         
-        # Find the club by name
         club = get_object_or_404(Club, club_name=club_name)
         
-        # Create membership data
         data = request.data.copy()
         data['user'] = user.id
         data['club'] = club.id
         
-        # Remove club_name since it's not a field on the Membership model
         data.pop('club_name', None)
         
         serializer = MembershipSerializer(data=data)
@@ -173,3 +171,72 @@ class ClubMembershipList(APIView):
             return Response(serializer.data, status=status.HTTP_201_CREATED)
         
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+class UserProjects(APIView):
+    def get(self, request, username):
+        user = get_object_or_404(User, username=username)
+        projects = ProjectMembership.objects.filter(user=user)
+        serializer = ProjectMembershipSerializer(projects, many=True)
+        return Response(serializer.data)
+
+class ClubProjects(APIView):
+
+    def get(self, request, club_name):
+        club = get_object_or_404(Club, club_slug=club_name)
+        projects = Project.objects.filter(club=club)
+        serializer = ProjectSerializer(projects, many=True)
+        return Response(serializer.data)
+
+    def post(self, request, club_name):
+        club = get_object_or_404(Club, club_slug=club_name)
+        data = request.data.copy()
+        data['club'] = club.id
+        serializer = ProjectSerializer(data=data)
+        print(club)
+        print(serializer.is_valid())
+        if serializer.is_valid():
+            serializer.save(club=club)
+            return Response(serializer.data, status=status.HTTP_201_CREATED)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+
+class ProjectDetailView(APIView):
+
+    def get(self, request, club_name, project_id):
+        # club = get_object_or_404(Club, club_slug=club_name)
+        # project = get_object_or_404(Project, id=project_id)
+
+        project = Project.objects.get(id=project_id)
+        serializer = ProjectSerializer(project, many=False)
+        return Response(serializer.data)
+
+
+
+class ProjectMembershipView(APIView):
+
+    def get(self, request, club_name, project_id):
+        project = ProjectMembership.objects.filter(id=project_id)
+        serializer = ProjectMembershipSerializer(project, many=True)
+        return Response(serializer.data)
+
+    def post(self, request, club_name, project_id):
+         # project = get_object_or_404(Project, id=project_id)
+        data = request.data.copy()
+        data['project'] = project_id
+        serializer = ProjectMembershipSerializer(data=data)
+
+        if serializer.is_valid():
+            serializer.save()
+            return Response(serializer.data, status=status.HTTP_201_CREATED)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+class ProjectRolesView(APIView):
+
+    def get(self, request, club_name, project_id):
+        project = get_object_or_404(Project, id=project_id)
+        roles = ProjectRole.objects.filter(project=project)
+        serializer = ProjectRoleSerializer(roles, many=True)
+        return Response(serializer.data)
+
+    def post(self, request, club_name, project_id):
+        pass

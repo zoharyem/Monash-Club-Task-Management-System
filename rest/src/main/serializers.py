@@ -57,6 +57,7 @@ class MembershipSerializer(serializers.ModelSerializer):
 
 
 class ProjectSerializer(serializers.ModelSerializer):
+    club = serializers.StringRelatedField(read_only=True)
     class Meta:
         model = Project
         fields = '__all__'
@@ -68,11 +69,32 @@ class ProjectRoleSerializer(serializers.ModelSerializer):
 
 
 class ProjectMembershipSerializer(serializers.ModelSerializer):
-
+    user = serializers.StringRelatedField(read_only=True)
+    project = serializers.StringRelatedField(read_only=True)
+    user_role = serializers.SlugRelatedField(
+        many=True,
+        slug_field='user_role',
+        queryset=ProjectRole.objects.all()  
+    )
     class Meta:
         model = ProjectMembership
         fields = '__all__'
 
+    def create(self, validated_data):
+        username = validated_data.pop('user')
+        roles = validated_data.pop('user_role')  
+        
+        user = get_object_or_404(User, username=username)
+        
+      
+        membership = ProjectMembership.objects.create(
+            user=user,
+            **validated_data 
+        )
+        
+        membership.roles.set(roles)
+        
+        return membership 
 
 class EventSerializer(serializers.ModelSerializer):
     class Meta:
