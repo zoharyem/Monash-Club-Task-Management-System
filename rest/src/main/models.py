@@ -119,7 +119,7 @@ class Task(models.Model):
     task_name = models.CharField(max_length=40)
     task_desc = models.CharField(max_length=150)
     task_due_date = models.DateField(auto_now=True)
-    task_subtasks = models.ManyToManyField("self", symmetrical=False)
+    task_subtasks = models.ManyToManyField("self", symmetrical=False, blank=True)
     task_status = models.ForeignKey(TaskStatus, blank=True, null=True, on_delete=models.CASCADE)
 
     def __str__(self):

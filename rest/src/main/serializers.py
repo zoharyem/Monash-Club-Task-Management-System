@@ -1,6 +1,7 @@
 from asyncio import wait
 from typing import ReadOnly
 
+from django.db.models.query import QuerySet
 from django.shortcuts import get_object_or_404
 from rest_framework import serializers 
 from main.models import Event, ProjectMembership, Task, TaskStatus, User, Club, ClubRole, Membership, Project, ProjectRole
@@ -105,11 +106,37 @@ class EventSerializer(serializers.ModelSerializer):
         fields = '__all__'
 
 class TaskStatusSerializer(serializers.ModelSerializer):
+     
     class Meta:
         model = TaskStatus 
         fields = '__all__'
 
 class TaskSerializer(serializers.ModelSerializer):
+    username = serializers.CharField(write_only=True)
+    task_user = serializers.StringRelatedField(read_only=True)
+    task_status = serializers.SlugRelatedField(
+        many=False,
+        slug_field='task_status_name',
+        queryset=TaskStatus.objects.all()
+    )
+
+    def create(self, validated_data):
+        print(validated_data)
+        username = validated_data.pop('username')
+        status = validated_data.pop('task_status')  
+        
+        user = get_object_or_404(User, username=username)
+        
+        print(user) 
+        task = Task.objects.create(
+            task_user=user,
+            task_status = status,
+            **validated_data 
+        )
+        
+               
+        return task
+
     class Meta:
         model = Task 
         fields = '__all__'

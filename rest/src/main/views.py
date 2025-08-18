@@ -1,3 +1,5 @@
+from asyncio import wait
+from django.core.serializers import serialize
 from django.core.serializers.base import Serializer
 from django.shortcuts import render, get_object_or_404
 from django.http import Http404
@@ -28,7 +30,8 @@ class Signup(APIView):
             return Response({
                 'token': token.key,
                 'user_id': user.id,
-                'username': user.username
+                'username': user.username,
+                'email': user.email
             }, status=status.HTTP_201_CREATED)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
@@ -43,6 +46,7 @@ class ObtainAuthTokenBrowsable(ObtainAuthToken):
             'token': token.key,
             'user_id': token.user_id,
             'username': token.user.username,
+            'email': token.user.email
         })
 
 
@@ -232,6 +236,11 @@ class ProjectMembershipView(APIView):
             return Response(serializer.data, status=status.HTTP_201_CREATED)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
+    def delete(self, request, club_name, project_id):
+        membership = get_object_or_404(ProjectMembership, request.membership)
+        membership.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
 class ProjectRolesView(APIView):
 
     def get(self, request, club_name, project_id):
@@ -257,4 +266,27 @@ class ProjectListTasksView(APIView):
         serializer = TaskSerializer(tasks, many=True)
         return Response(serializer.data)
 
+    def post(self, request, club_name, project_id):
+        data = request.data.copy()
+        data['task_project'] = project_id
+        print(request.data)
+        serializer = TaskSerializer(data=data)
+        if serializer.is_valid():
+            serializer.save()
+            return Response(serializer.data, status=status.HTTP_201_CREATED)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
+class TaskDetailView(APIView):
+
+    def get(self, request, club_name, project_id, task_id):
+        task = get_object_or_404(Task, id=task_id)
+        serializer = TaskSerializer(task)
+        return Response(serializer.data)
+
+class EventListView(APIView):
+
+    def get(self, request, club_name, project_id):
+        project = get_object_or_404(Project, id=project_id)
+        events = Event.objects.filter(event_project=project)
+        # serializer = 
+        pass
