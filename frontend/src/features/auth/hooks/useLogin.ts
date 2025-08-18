@@ -1,16 +1,23 @@
-import { useMutation } from "@tanstack/react-query"
+import { useState } from "react"
 import { login } from "../api/authApi"
-import { useAuthCtx } from "./useAuth"
-import type { LoginBody, AuthResponse } from "../types"
+import type { LoginBody } from "../types"
+import { useAuthCtx } from "../AuthProvider"
 
 export function useLogin() {
   const { setAuth } = useAuthCtx()
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
-  return useMutation<AuthResponse, any, LoginBody>({
-    mutationFn: login,
-    onSuccess: (data) => {
-      setAuth(data) // persists token & user (your provider)
-      window.dispatchEvent(new Event("auth:changed"))
-    },
-  })
+  const mutate = async (body: LoginBody) => {
+    try {
+      setError(null); setLoading(true)
+      const data = await login(body)
+      setAuth(data)
+      return data
+    } catch (e: any) {
+      setError(e?.response?.data?.detail ?? "Login failed")
+      throw e
+    } finally { setLoading(false) }
+  }
+  return { mutate, loading, error }
 }

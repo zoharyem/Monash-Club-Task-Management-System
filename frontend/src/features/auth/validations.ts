@@ -1,17 +1,18 @@
-// src/features/auth/validations.ts (add/replace signupSchema)
 import { z } from "zod"
 
 export const loginSchema = z.object({
-  email: z.string().email(),
-  password: z.string().min(8),
+  username: z.string().min(3, "Username must be at least 3 characters"),
+  password: z.string().min(8, "Password must be at least 8 characters"),
 })
 export type LoginSchema = z.infer<typeof loginSchema>
 
-export const signupSchema = loginSchema.extend({
-  name: z.string().min(2),
-  confirmPassword: z.string().min(8),
-}).refine((v) => v.password === v.confirmPassword, {
+export const signupSchema = z.object({
+  username: z.string().min(3, "Username must be at least 3 characters"),
+  email: z.string().email("Invalid email").optional(),
+  password: z.string().min(8, "Password must be at least 8 characters"),
+  confirmPassword: z.string().optional(),
+}).refine((v) => !v.confirmPassword || v.password === v.confirmPassword, {
   path: ["confirmPassword"],
-  message: "Passwords do not match",
+  message: "Passwords must match",
 })
 export type SignupSchema = z.infer<typeof signupSchema>

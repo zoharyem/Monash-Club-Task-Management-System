@@ -16,12 +16,12 @@ export default function SignupForm() {
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-4 max-w-sm">
       <div>
-        <label className="block text-sm">Name</label>
-        <input className="w-full rounded border p-2" {...register("name")} />
-        {errors.name && <p className="text-red-600 text-sm">{errors.name.message}</p>}
+        <label className="block text-sm">Username</label>
+        <input className="w-full rounded border p-2" {...register("username")} />
+        {errors.username && <p className="text-red-600 text-sm">{errors.username.message}</p>}
       </div>
       <div>
-        <label className="block text-sm">Email</label>
+        <label className="block text-sm">Email (optional)</label>
         <input className="w-full rounded border p-2" {...register("email")} />
         {errors.email && <p className="text-red-600 text-sm">{errors.email.message}</p>}
       </div>
@@ -36,7 +36,7 @@ export default function SignupForm() {
         {errors.confirmPassword && <p className="text-red-600 text-sm">{errors.confirmPassword.message}</p>}
       </div>
       {error && <p className="text-red-600 text-sm">{error}</p>}
-      <button disabled={loading} className="rounded bg-black text-white px-4 py-2">
+      <button disabled={loading} className="rounded bg-black text-white px-4 py-2 flex mx-auto hover:shadow-2xl transition-all">
         {loading ? "Creating account..." : "Create account"}
       </button>
     </form>

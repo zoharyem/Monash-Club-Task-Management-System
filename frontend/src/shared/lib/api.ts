@@ -10,3 +10,15 @@ api.interceptors.request.use((config) => {
   if (token) config.headers.Authorization = `Token ${token}`
   return config
 })
+
+api.interceptors.response.use(
+  (res) => res,
+  (err) => {
+    if (err?.response?.status === 401) {
+      localStorage.removeItem("access_token")
+      localStorage.removeItem("auth_user")
+      window.dispatchEvent(new Event("auth:changed"))
+    }
+    return Promise.reject(err)
+  }
+)

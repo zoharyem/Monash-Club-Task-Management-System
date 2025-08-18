@@ -1,25 +1,31 @@
-import { useMutation } from "@tanstack/react-query"
+import { useState } from "react"
 import { signup } from "../api/authApi"
-import { useAuthCtx } from "./useAuth"
-import type { SignupBody, AuthResponse, DRFFieldErrors } from "../types"
+import type { SignupBody, DRFFieldErrors } from "../types"
+import { useAuthCtx } from "../AuthProvider"
 
-export function useSignup(form?: { setError?: (name: any, opts: any) => void }) {
+export function useSignup() {
   const { setAuth } = useAuthCtx()
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
-  return useMutation<AuthResponse, any, SignupBody>({
-    mutationFn: signup,
-    onSuccess: (data) => {
+  const mutate = async (body: SignupBody) => {
+    try {
+      setError(null); setLoading(true)
+      const data = await signup(body)
       setAuth(data)
-      window.dispatchEvent(new Event("auth:changed"))
-    },
-    onError: (err: any) => {
-      const errors: DRFFieldErrors | undefined = err?.response?.data
-      if (errors && form?.setError) {
-        for (const [field, msgs] of Object.entries(errors)) {
-          form.setError(field as any, { type: "server", message: msgs.join(" ") })
-        }
+      return data
+    } catch (e: any) {
+      const detail = e?.response?.data?.detail
+      const fieldErrors: DRFFieldErrors | undefined = e?.response?.data
+      if (!detail && fieldErrors) {
+        // flatten first field error for generic message
+        const first = Object.values(fieldErrors)[0]
+        setError(Array.isArray(first) ? first.join(" ") : "Signup failed")
+      } else {
+        setError(detail ?? "Signup failed")
       }
-      // optional: console.debug("Signup error", errors)
-    },
-  })
+      throw e
+    } finally { setLoading(false) }
+  }
+  return { mutate, loading, error }
 }
