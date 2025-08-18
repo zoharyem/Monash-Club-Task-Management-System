@@ -11,6 +11,28 @@ cd src/
 python3 manage.py runserver
 ```
 
+## Production DB notes
+
+### Local development
+Please ensure the .env file does not contain PGHOST, including this environment variable
+will attempt to connect to the cloud hosted development database.
+
+When this is disabled, django will default to sqlite.
+
+To reinstantiate models and set DB connection etc, run ` python3 manage.py migrate `
+
+### Deployment to managed DB
+These instructions mostly affect CI scripts, but can be used to assist with a manual
+deployment, or double check the conncetion to the database.
+
+For hosting, assuming the django application is hosted with another cloud provider
+the connection environment variables should be passed through the cloud environment setup.
+
+For local execution, rename example.env to .env, uncomment PGHOST definition and fill in the password. Then run  ` python3 manage.py migrate `
+
+Running the app from here should connect to the database. Connection issues at this point
+are likely to do with the firewall. 
+
 ### Azure
 ```sh 
 ## ok this is done with azure and gitlab actions. in the startup command section have 
@@ -25,6 +47,8 @@ gunicorn --bind=0.0.0.0 --timeout 600 src.wsgi --chdir src
 cd frontend/
 npm run dev
 ```
+
+
 
 
 ## Getting started
