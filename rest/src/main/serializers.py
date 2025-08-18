@@ -13,7 +13,6 @@ class UserSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
         fields = ['username', 'first_name', 'last_name', 'email']
-        read_only_fields = '__all__'
 
 
 class ClubSerializer(serializers.ModelSerializer):
@@ -112,13 +111,18 @@ class TaskStatusSerializer(serializers.ModelSerializer):
         fields = '__all__'
 
 class TaskSerializer(serializers.ModelSerializer):
-    username = serializers.CharField(write_only=True)
+   # username = serializers.CharField(write_only=True)
+    club_name = serializers.CharField(source='task_project.club.club_name', read_only=True)
     task_user = serializers.StringRelatedField(read_only=True)
+    task_project = serializers.StringRelatedField(read_only=True)
     task_status = serializers.SlugRelatedField(
         many=False,
         slug_field='task_status_name',
         queryset=TaskStatus.objects.all()
     )
+
+    print(club_name)
+
 
     def create(self, validated_data):
         print(validated_data)
@@ -139,9 +143,9 @@ class TaskSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Task 
-        fields = '__all__'
+        fields = ['id', 'task_user','club_name', 'task_project', 'task_status', 'task_name', 'task_desc', 'task_due_date', 'task_subtasks' ]
 
-# Specific endpoints
+ #  ecific endpoints
 class SignupSerializer(serializers.ModelSerializer):
     password = serializers.CharField(write_only=True)
 

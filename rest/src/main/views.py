@@ -30,8 +30,7 @@ class Signup(APIView):
             return Response({
                 'token': token.key,
                 'user_id': user.id,
-                'username': user.username,
-                'email': user.email
+                'username': user.username
             }, status=status.HTTP_201_CREATED)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
@@ -46,7 +45,6 @@ class ObtainAuthTokenBrowsable(ObtainAuthToken):
             'token': token.key,
             'user_id': token.user_id,
             'username': token.user.username,
-            'email': token.user.email
         })
 
 
@@ -288,5 +286,12 @@ class EventListView(APIView):
     def get(self, request, club_name, project_id):
         project = get_object_or_404(Project, id=project_id)
         events = Event.objects.filter(event_project=project)
-        # serializer = 
         pass
+
+class UserTaskListView(APIView):
+
+    def get(self, request, username):
+        user = get_object_or_404(User, username=username)
+        tasks = Task.objects.filter(task_user=user)
+        serializer = TaskSerializer(tasks, many=True)
+        return Response(serializer.data)
