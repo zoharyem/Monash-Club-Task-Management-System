@@ -10,16 +10,16 @@ export default function App() {
   const [status, setStatus] = useState<Status>('idle')
 
   async function fetchTest() {
-    setStatus('loading')
-    setError(null)
-    setData(null)
+    setStatus('loading');
+    setError(null);
+    setData(null);
     try {
-      const res = await apiGet<TestResponse>('/test/')
-      setData(res)
-      setStatus('success')
+      const res = await apiGet<TestResponse>('/test');
+      setData(res);
+      setStatus('success');
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e))
-      setStatus('error')
+      setError(e instanceof Error ? e.message : String(e));
+      setStatus('error');
     }
   }
 
@@ -82,7 +82,7 @@ export default function App() {
             </button>
 
             <a
-              href="http://localhost:8000/api/test/"
+              href="/api/test/"
               className="text-sm text-slate-600 underline decoration-slate-300 underline-offset-4
                          hover:text-slate-800 hover:decoration-slate-500 transition"
               target="_blank"

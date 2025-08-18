@@ -39,7 +39,7 @@ RUN useradd appuser && mkdir /backend && chown -R appuser /backend
 COPY --from=builder /usr/local/lib/python3.9/site-packages/ /usr/local/lib/python3.9/site-packages/
 COPY --from=builder /usr/local/bin/ /usr/local/bin/
 RUN mkdir frontend
-COPY --from=frontend_builder frontend/dist /frontend/dist
+COPY --from=frontend_builder frontend/static /frontend/static
 
 WORKDIR /backend
 
@@ -56,7 +56,7 @@ WORKDIR /backend/src
 
 EXPOSE 8000
 
-RUN python3 manage.py collectstatic --clear
+RUN python3 manage.py collectstatic
 
 # CMD ["/bin/ls", "-R"]
 CMD ["python3", "-m", "gunicorn", "--bind", "0.0.0.0", "src.wsgi"]
