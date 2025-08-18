@@ -26,7 +26,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 SECRET_KEY = "django-insecure-r0i16&%yq-_owgar7^jwk)%lt^#%lumjw$j$$6mizz(h91#@l3"
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = False
+DEBUG = True
 
 ALLOWED_HOSTS = [
     "task-management-system-dcfea4f4bfbdth0hz.newzealandnorth-01.azurewebsites.net",
@@ -160,7 +160,7 @@ CORS_ALLOWED_ORIGINS = [
 
 
 STATIC_URL = "static/"
-STATICFILES_DIRS = [ BASE_DIR.parent.parent / "frontend" / "static" ]
+STATICFILES_DIRS = [ BASE_DIR.parent.parent / "frontend" / "dist" ]
 STATIC_ROOT = BASE_DIR / "staticfiles"
 
 # Default primary key field type

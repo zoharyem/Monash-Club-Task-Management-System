@@ -6,9 +6,10 @@ WORKDIR /frontend
 
 COPY frontend/package.json .
 COPY frontend/package-lock.json .
-COPY frontend/vite.config.js .
+COPY frontend/vite.config.ts .
 COPY frontend/index.html .
 COPY frontend/src/ ./src/
+COPY frontend/public/ ./public/
 
 RUN npm i
 
@@ -39,7 +40,7 @@ RUN useradd appuser && mkdir /backend && chown -R appuser /backend
 COPY --from=builder /usr/local/lib/python3.9/site-packages/ /usr/local/lib/python3.9/site-packages/
 COPY --from=builder /usr/local/bin/ /usr/local/bin/
 RUN mkdir frontend
-COPY --from=frontend_builder frontend/static /frontend/static
+COPY --from=frontend_builder frontend/dist /frontend/dist
 
 WORKDIR /backend
 
