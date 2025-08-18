@@ -32,6 +32,8 @@ ALLOWED_HOSTS = [
     "task-management-system-dcfea4f4bfbdth0hz.newzealandnorth-01.azurewebsites.net",
     "task-management-system-dcfea4f4bfdth0hz.newzealandnorth-01.azurewebsites.net",
     "127.0.0.1",
+    os.environ["CLOUD_HOST"],
+    '.wonderfulmushroom-75437a3d.japaneast.azurecontainerapps.io',
     "localhost",
 ]
 
