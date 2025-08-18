@@ -145,7 +145,7 @@ CORS_ALLOWED_ORIGINS = [
 
 
 STATIC_URL = "static/"
-STATICFILES_DIRS = [ BASE_DIR.parent.parent / "frontend" / "dist" ]
+STATICFILES_DIRS = [ BASE_DIR.parent.parent / "frontend" / "static" ]
 STATIC_ROOT = BASE_DIR / "staticfiles"
 
 # Default primary key field type
