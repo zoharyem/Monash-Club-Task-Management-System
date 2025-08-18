@@ -10,8 +10,8 @@ from rest_framework.response import Response
 from rest_framework import status, generics
 # Create your views here.
 from rest_framework.authtoken.models import Token
-from main.serializers import MembershipSerializer, ProjectMembershipSerializer, ProjectRoleSerializer, ProjectSerializer, TaskSerializer, UserSerializer, ClubSerializer, SignupSerializer, ClubRoleSerilizer, MembershipSerializer
-from main.models import Project, ProjectMembership, ProjectRole, Task, User, Club, ClubRole, Membership
+from main.serializers import EventSerializer, MembershipSerializer, ProjectMembershipSerializer, ProjectRoleSerializer, ProjectSerializer, TaskSerializer, UserSerializer, ClubSerializer, SignupSerializer, ClubRoleSerilizer, MembershipSerializer
+from main.models import Project, ProjectMembership, ProjectRole, Task, User, Club, ClubRole, Membership, Event
 from rest_framework.renderers import JSONRenderer, BrowsableAPIRenderer
 from rest_framework.authtoken.views import ObtainAuthToken
 from rest_framework import status, viewsets
@@ -281,13 +281,6 @@ class TaskDetailView(APIView):
         serializer = TaskSerializer(task)
         return Response(serializer.data)
 
-class EventListView(APIView):
-
-    def get(self, request, club_name, project_id):
-        project = get_object_or_404(Project, id=project_id)
-        events = Event.objects.filter(event_project=project)
-        pass
-
 class UserTaskListView(APIView):
 
     def get(self, request, username):
@@ -295,3 +288,13 @@ class UserTaskListView(APIView):
         tasks = Task.objects.filter(task_user=user)
         serializer = TaskSerializer(tasks, many=True)
         return Response(serializer.data)
+
+class EventsListView(APIView):
+
+    def get(self, request, club_name, project_id):
+        project = get_object_or_404(Project, id=project_id)
+        events = Event.objects.filter(event_project=project)
+        serializer = EventSerializer(events, many=True)
+        return Response(serializer.data)
+
+
