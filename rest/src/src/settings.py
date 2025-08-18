@@ -71,7 +71,7 @@ ROOT_URLCONF = "src.urls"
 TEMPLATES = [
     {
         "BACKEND": "django.template.backends.django.DjangoTemplates",
-        "DIRS": [],
+        "DIRS": [ BASE_DIR / "staticfiles" ],
         "APP_DIRS": True,
         "OPTIONS": {
             "context_processors": [
@@ -144,6 +144,7 @@ CORS_ALLOWED_ORIGINS = [
 
 
 STATIC_URL = "static/"
+STATICFILES_DIRS = [ BASE_DIR.parent.parent / "frontend" / "dist" ]
 STATIC_ROOT = BASE_DIR / "staticfiles"
 
 # Default primary key field type
