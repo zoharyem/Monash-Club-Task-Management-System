@@ -1,23 +1,25 @@
-import { useState } from "react"
+import { useMutation } from "@tanstack/react-query"
 import { signup } from "../api/authApi"
-import type { SignupBody } from "../types"
-import { useAuthCtx } from "../AuthProvider"
+import { useAuthCtx } from "./useAuth"
+import type { SignupBody, AuthResponse, DRFFieldErrors } from "../types"
 
-export function useSignup() {
+export function useSignup(form?: { setError?: (name: any, opts: any) => void }) {
   const { setAuth } = useAuthCtx()
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState<string | null>(null)
 
-  const mutate = async (body: SignupBody) => {
-    try {
-      setError(null); setLoading(true)
-      const data = await signup(body)
+  return useMutation<AuthResponse, any, SignupBody>({
+    mutationFn: signup,
+    onSuccess: (data) => {
       setAuth(data)
-      return data
-    } catch (e: any) {
-      setError(e?.response?.data?.detail ?? "Signup failed")
-      throw e
-    } finally { setLoading(false) }
-  }
-  return { mutate, loading, error }
+      window.dispatchEvent(new Event("auth:changed"))
+    },
+    onError: (err: any) => {
+      const errors: DRFFieldErrors | undefined = err?.response?.data
+      if (errors && form?.setError) {
+        for (const [field, msgs] of Object.entries(errors)) {
+          form.setError(field as any, { type: "server", message: msgs.join(" ") })
+        }
+      }
+      // optional: console.debug("Signup error", errors)
+    },
+  })
 }

@@ -1,17 +1,37 @@
 import { api } from "@/shared/lib/api"
-import type { LoginBody, SignupBody, AuthResponse } from "../types"
+import type {
+  AuthResponse,
+  DRFTokenResponse,
+  LoginBody,
+  SignupBody,
+} from "../types"
 
 export async function login(body: LoginBody): Promise<AuthResponse> {
-  // Your backend can just return { user } for now
-  const { data } = await api.post("/auth/login/", body)
-  return data // { user } or { access, refresh, user }
+  const { data } = await api.post<DRFTokenResponse>("login/", body)
+  return {
+    access: data.token,
+    user: {
+      id: data.user_id,
+      name: data.username,
+      email: "", // backend login response does not include email
+    },
+  }
 }
 
 export async function signup(body: SignupBody): Promise<AuthResponse> {
-  const { data } = await api.post("/auth/signup/", body)
-  return data
-}
-
-export async function logout() {
-  try { await api.post("/auth/logout/") } catch { /* ok in dev */ }
+  const { username, password, email } = body
+  const { data } = await api.post<DRFTokenResponse>("signup/", {
+    username,
+    password,
+    email,
+  })
+  return {
+    access: data.token,
+    user: {
+      id: data.user_id,
+      name: data.username,
+      // prefer backend echo, fall back to what we sent
+      email: data.email ?? email ?? "",
+    },
+  }
 }

@@ -1,26 +1,20 @@
-// src/app/App.tsx
-import { BrowserRouter, Routes, Route } from "react-router-dom"
-import { AuthProvider } from "@/features/auth/AuthProvider"
-import { RequireAuth, RequireGuest } from "@/shared/components/Guard"
-import LoginPage from "@/features/auth/pages/LoginPage"
-import SignupPage from "@/features/auth/pages/SignupPage"
-
-function Dashboard() { return <div className="p-6">Home (protected)</div> }
+import { Routes, Route } from "react-router-dom"
+import Dashboard from "@/features/dashboard/pages/Dashboard"
+import OverlayAuthGate from "@/features/auth/components/OverlayAuthGate"
+import NotFound from "@/shared/pages/NotFound"
 
 export default function App() {
   return (
-    <BrowserRouter>
-      <AuthProvider>
-        <Routes>
-          <Route element={<RequireGuest />}>
-            <Route path="/login" element={<LoginPage />} />
-            <Route path="/signup" element={<SignupPage />} />
-          </Route>
-          <Route element={<RequireAuth />}>
-            <Route path="/" element={<Dashboard />} />
-          </Route>
-        </Routes>
-      </AuthProvider>
-    </BrowserRouter>
+    <Routes>
+      <Route
+        path="/"
+        element={
+          <OverlayAuthGate>
+            <Dashboard />
+          </OverlayAuthGate>
+        }
+      />
+      <Route path="*" element={<NotFound />} />
+    </Routes>
   )
 }
