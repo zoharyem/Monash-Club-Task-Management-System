@@ -1,5 +1,5 @@
 from asyncio import wait
-from typing import ReadOnly
+# from typing import ReadOnly
 
 from django.shortcuts import get_object_or_404
 from rest_framework import serializers 

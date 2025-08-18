@@ -24,9 +24,7 @@ urlpatterns = [
     path('club/<str:club_name>/<int:project_id>/tasks/', views.ProjectListTasksView.as_view(), name="List and add members to a project"),
     path('club/<str:club_name>/members', views.ClubMembershipList.as_view(), name="club detail view"),
     path('club/<str:club_name>/roles', views.ClubRoleList.as_view(), name="club roles"),
-    re_path('api/test/?', views.test_api, name='test_api'),
-    re_path('.*', views.test_front, name='test'),
+    re_path('test/?', views.test_api, name='test_api'),
 ]
 
-urlpatterns += static(settings.STATIC_URL, document_root=settings.STATIC_ROOT)
 urlpatterns = format_suffix_patterns(urlpatterns)

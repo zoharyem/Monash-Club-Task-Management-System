@@ -16,7 +16,7 @@ Including another URLconf
 """
 
 from django.contrib import admin
-from django.urls import path, include
+from django.urls import path, include, re_path
 from rest_framework import routers, serializers, viewsets
 from django.contrib.auth import get_user_model
 
@@ -34,11 +34,12 @@ class UserViewSet(viewsets.ModelViewSet):
 
 # Routers provide an easy way of automatically determining the URL conf.
 router = routers.DefaultRouter()
-router.register(r'users', UserViewSet)
+router.register('', UserViewSet)
 
 urlpatterns = [
     path('admin/', admin.site.urls),
-    path('', include(router.urls)),
+    re_path('users/*', include(router.urls)),
     path('api-auth/', include('rest_framework.urls')),
     path('api/', include('main.urls')),
+    re_path('.*', include('produrls.urls')),
 ]

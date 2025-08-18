@@ -126,13 +126,13 @@ class Task(models.Model):
         return f"{self.task_name}, {self.task_subtasks}"
 
 
-    class Meta:
-        constraints = [
-            models.CheckConstraint(condition=Q(task_user__isnull=False) & Q(task_project__isnull=False), 
-            name='Needs to have a user or a project'), 
+#     class Meta:
+#         constraints = [
+#             models.CheckConstraint(condition=Q(task_user__isnull=False) & Q(task_project__isnull=False), 
+#             name='Needs to have a user or a project'), 
 
-#            models.CheckConstraint(condition=Q(
-        ]
+# #            models.CheckConstraint(condition=Q(
+#         ]
 
 
 

@@ -130,7 +130,7 @@ class Migration(migrations.Migration):
                 ('task_status', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.CASCADE, to='main.taskstatus')),
             ],
             options={
-                'constraints': [models.CheckConstraint(condition=models.Q(('task_user__isnull', False), ('task_project__isnull', False)), name='Needs to have a user or a project')],
+                # 'constraints': [models.CheckConstraint(condition=models.Q(('task_user__isnull', False), ('task_project__isnull', False)), name='Needs to have a user or a project')],
             },
         ),
     ]
