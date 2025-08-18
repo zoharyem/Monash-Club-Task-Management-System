@@ -1,0 +1,131 @@
+from asyncio import wait
+from typing import ReadOnly
+
+from django.shortcuts import get_object_or_404
+from rest_framework import serializers 
+from main.models import Event, ProjectMembership, Task, TaskStatus, User, Club, ClubRole, Membership, Project, ProjectRole
+
+
+class UserSerializer(serializers.ModelSerializer):
+
+
+    class Meta:
+        model = User
+        fields = ['username', 'first_name', 'last_name', 'email']
+        read_only_fields = '__all__'
+
+
+class ClubSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Club
+        fields = ['club_name', 'club_desc', 'create_date','club_slug']
+
+class ClubRoleSerilizer(serializers.ModelSerializer):
+   
+    class Meta:
+        model = ClubRole
+        fields = ['role_name', 'club'] 
+        
+class MembershipSerializer(serializers.ModelSerializer):
+    username = serializers.CharField(write_only=True)
+    user = serializers.StringRelatedField(read_only=True)
+    club = serializers.StringRelatedField(read_only=True)
+    roles = serializers.SlugRelatedField(
+        many=True,
+        slug_field='role_name',
+        queryset=ClubRole.objects.all()  
+    )
+    
+    class Meta:
+        model = Membership
+        fields = ['username', 'user', 'club', 'roles', 'joined']
+    
+    def create(self, validated_data):
+        username = validated_data.pop('username')
+        roles = validated_data.pop('roles')  
+        
+        user = get_object_or_404(User, username=username)
+        
+      
+        membership = Membership.objects.create(
+            user=user,
+            **validated_data 
+        )
+        
+        membership.roles.set(roles)
+        
+        return membership 
+
+
+class ProjectSerializer(serializers.ModelSerializer):
+    club = serializers.StringRelatedField(read_only=True)
+    class Meta:
+        model = Project
+        fields = '__all__'
+
+class ProjectRoleSerializer(serializers.ModelSerializer):
+    project = serializers.StringRelatedField(read_only=True)
+    class Meta:
+        model = ProjectRole
+        fields = '__all__'
+
+
+class ProjectMembershipSerializer(serializers.ModelSerializer):
+    username = serializers.CharField(write_only=True)
+    user = serializers.StringRelatedField(read_only=True)
+    project = serializers.StringRelatedField(read_only=True)
+    user_role = serializers.SlugRelatedField(
+        many=True,
+        slug_field='role_name',
+        queryset=ProjectRole.objects.all()  
+    )
+    class Meta:
+        model = ProjectMembership
+        fields = '__all__'
+
+    def create(self, validated_data):
+        username = validated_data.pop('username')
+        roles = validated_data.pop('user_role')  
+        
+        user = get_object_or_404(User, username=username)
+        
+      
+        membership = ProjectMembership.objects.create(
+            user=user,
+            **validated_data 
+        )
+        
+        membership.user_role.set(roles)
+        
+        return membership 
+
+class EventSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Event 
+        fields = '__all__'
+
+class TaskStatusSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = TaskStatus 
+        fields = '__all__'
+
+class TaskSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Task 
+        fields = '__all__'
+
+# Specific endpoints
+class SignupSerializer(serializers.ModelSerializer):
+    password = serializers.CharField(write_only=True)
+
+    class Meta:
+        model = User
+        fields = ('username', 'password', 'email')
+
+    def create(self, validated_data):
+        user = User.objects.create_user(
+            username=validated_data['username'],
+            email=validated_data.get('email', ''),
+            password=validated_data['password']
+        )
+        return user
