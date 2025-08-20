@@ -92,21 +92,21 @@ function editTask () {
 
 // Sample Data
 const sampleTaskData: Task[] = [
-  { taskName: "Task A", details: "do task A", status: "todo" },
-  { taskName: "Task B", details: "do task B", status: "todo" },
-  { taskName: "Task C", details: "do task C", status: "todo" },
-  { taskName: "Task D", details: "do task D", status: "todo" },
-  { taskName: "Task E", details: "do task E", status: "todo" },
-  { taskName: "Task F", details: "do task F", status: "todo" },
-  { taskName: "Task G", details: "do task G", status: "todo" },
+  // { taskName: "Task A", details: "do task A", status: "todo" },
+  // { taskName: "Task B", details: "do task B", status: "todo" },
+  // { taskName: "Task C", details: "do task C", status: "todo" },
+  // { taskName: "Task D", details: "do task D", status: "todo" },
+  // { taskName: "Task E", details: "do task E", status: "todo" },
+  // { taskName: "Task F", details: "do task F", status: "todo" },
+  // { taskName: "Task G", details: "do task G", status: "todo" },
 
-  { taskName: "Task A", details: "do task A", status: "in-progress" },
-  { taskName: "Task B", details: "do task B", status: "in-progress" },
+  // { taskName: "Task A", details: "do task A", status: "in-progress" },
+  // { taskName: "Task B", details: "do task B", status: "in-progress" },
 
-  { taskName: "Task A", details: "do task A", status: "done" },
-  { taskName: "Task B", details: "do task B", status: "done" },
-  { taskName: "Task C", details: "do task C", status: "done" },
-  { taskName: "Task D", details: "do task D", status: "done" },
+  // { taskName: "Task A", details: "do task A", status: "done" },
+  // { taskName: "Task B", details: "do task B", status: "done" },
+  // { taskName: "Task C", details: "do task C", status: "done" },
+  // { taskName: "Task D", details: "do task D", status: "done" },
 ];
 
 // sample get function

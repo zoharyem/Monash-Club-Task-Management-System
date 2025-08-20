@@ -1,6 +1,6 @@
 import React from "react";
 import { NavigationPane } from "../components/NavigationPane/NavigationPane";
-import armsOfMonash from "../../../Arms_of_Monash_University.svg"
+import armsOfMonash from "../../../public/Arms_of_Monash_University.svg"
 
 interface PageProps {
   content: React.ReactNode;
