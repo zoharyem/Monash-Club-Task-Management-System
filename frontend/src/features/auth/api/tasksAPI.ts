@@ -2,7 +2,7 @@ import { api } from "@/shared/lib/api"
 import type { User, Task } from "../types"
 
 export async function getUserTasks(user: User): Promise<Task> {
-    const response = await api.get(`user/${user.id}/projects/tasks`)
+    const response = await api.get(`user/${user.name}/tasks`)
     return response
 }
 
