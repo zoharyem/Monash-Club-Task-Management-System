@@ -1,26 +1,23 @@
 import { api } from "@/shared/lib/api"
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faPlus, faPencil} from "@fortawesome/free-solid-svg-icons";
-import { getUserTasks } from "../api/tasksAPI";
+import { Task } from "../api/tasksAPI";
 
 type TaskStatus = "todo" | "in-progress" | "done";
 
 interface KanBanListProps {
   status: TaskStatus;
-}
-
-interface Task {
-  taskName: string;
-  details: string;
-  status: TaskStatus;
+  taskData: Task[];
 }
 
 interface KanBanTaskProps {
   task: Task;
 }
 
-export async function KanBanList({ status }: KanBanListProps) {
-  const KanBanTaskComponents = await getKanBanTaskComponents(status);
+export function KanBanList({ status, taskData }: KanBanListProps) {
+  if(! taskData) return <>Loading</>;
+  const matchingTasks = taskData.filter((task) => task.task_status === status);
+  const KanBanTaskComponents = getKanBanTaskComponents(matchingTasks);
   const listColourMap = (): { base: string; border: string; header: string } => {
     switch (status) {
       case "todo":
@@ -51,19 +48,18 @@ export async function KanBanList({ status }: KanBanListProps) {
 
 export function KanBanTaskComponent({ task }: KanBanTaskProps) {
   return (
-    <div className="w-full text-left bg-white border border-black-500 rounded-md p-2 hover:bg-gray-200 hover:text-gray-500">
+    <div className="w-full text-left bg-white text-blue-500 border border-black-500 rounded-md p-2 hover:bg-gray-200 hover:text-gray-500">
       <div className="flex items-center justify-between">
-        <h3 className="font-semibold text-sm">{task.taskName}</h3>
+        <h3 className="font-semibold text-sm">{task.task_name}</h3>
         <EditTaskButton />
       </div>
-      <p className="text-xs text-gray-700">{task.details}</p>
+      <p className="text-xs text-gray-700">{task.task_desc}</p>
     </div>
   );
 }
 
-async function getKanBanTaskComponents() {
-  const res = (await getTasks());
-  return res.map((task, index) => (
+function getKanBanTaskComponents(filteredTasks: Task[]) {
+  return filteredTasks.map((task, index) => (
     <KanBanTaskComponent key={index} task={task} />
   ));
 }
@@ -112,12 +108,4 @@ const sampleTaskData: Task[] = [
   // { taskName: "Task D", details: "do task D", status: "done" },
 ];
 
-// sample get function
-async function getTasks(taskStatus: TaskStatus): Promise<Task[]> {
-  const user = {name: "eenow_1"} // comes from getUser 
-  const response = await getUserTasks(user);
-  // console.log(response);
-  const taskData: Task[] = response;
-  return taskData.filter((task) => task.status === taskStatus);
-}
 
