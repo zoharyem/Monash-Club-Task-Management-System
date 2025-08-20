@@ -32,21 +32,35 @@ ALLOWED_HOSTS = [
     "task-management-system-dcfea4f4bfbdth0hz.newzealandnorth-01.azurewebsites.net",
     "task-management-system-dcfea4f4bfdth0hz.newzealandnorth-01.azurewebsites.net",
     "127.0.0.1",
+    os.environ["CLOUD_HOST"],
+    '.wonderfulmushroom-75437a3d.japaneast.azurecontainerapps.io',
     "localhost",
 ]
+
+REST_FRAMEWORK = {
+    # Use Django's standard `django.contrib.auth` permissions,
+    # or allow read-only access for unauthenticated users.
+    "DEFAULT_PERMISSION_CLASSES": [
+        #        'rest_framework.permissions.DjangoModelPermissionsOrAnonReadOnly'
+    ],
+    "DEFUALT_AUTHENTICATION_CLASSES": [
+        "rest_framework.authentication.TokenAuthentication"
+    ],
+}
 
 
 # Application definition
 
 INSTALLED_APPS = [
-    "django.contrib.admin",
-    "django.contrib.auth",
-    "django.contrib.contenttypes",
-    "django.contrib.sessions",
-    "django.contrib.messages",
-    "django.contrib.staticfiles",
-    "main",
-    "rest_framework",
+    'django.contrib.admin',
+    'django.contrib.auth',
+    'django.contrib.contenttypes',
+    'django.contrib.sessions',
+    'django.contrib.messages',
+    'django.contrib.staticfiles',
+    'main',
+    'rest_framework',
+    'rest_framework.authtoken',
     "corsheaders",
 ]
 
@@ -54,6 +68,7 @@ MIDDLEWARE = [
     "corsheaders.middleware.CorsMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.security.SecurityMiddleware",
+    "whitenoise.middleware.WhiteNoiseMiddleware", # required to serve the static files correctly
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -71,7 +86,7 @@ ROOT_URLCONF = "src.urls"
 TEMPLATES = [
     {
         "BACKEND": "django.template.backends.django.DjangoTemplates",
-        "DIRS": [],
+        "DIRS": [ BASE_DIR / "staticfiles" ],
         "APP_DIRS": True,
         "OPTIONS": {
             "context_processors": [
@@ -110,6 +125,7 @@ else:
 
 # Password validation
 # https://docs.djangoproject.com/en/5.1/ref/settings/#auth-password-validators
+AUTH_USER_MODEL = "main.user"
 
 AUTH_PASSWORD_VALIDATORS = [
     {
@@ -144,6 +160,7 @@ CORS_ALLOWED_ORIGINS = [
 
 
 STATIC_URL = "static/"
+STATICFILES_DIRS = [ BASE_DIR.parent.parent / "frontend" / "dist" ]
 STATIC_ROOT = BASE_DIR / "staticfiles"
 
 # Default primary key field type

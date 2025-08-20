@@ -16,16 +16,14 @@ Including another URLconf
 """
 
 from django.contrib import admin
-from django.urls import path, include
-from django.http import JsonResponse
-
-
-def test_view(request):
-    return JsonResponse({"ok": True, "msg": "Django ↔ Vite proxy works"})
+from django.urls import path, include, re_path
+from rest_framework import routers, serializers, viewsets
+from django.contrib.auth import get_user_model
 
 
 urlpatterns = [
-    path("admin/", admin.site.urls),
-    path("", include("main.urls", namespace="main")),
-    path("api/test/", test_view),
+    path('admin/', admin.site.urls),
+    path('api-auth/', include('rest_framework.urls')),
+    path('api/', include('main.urls')),
+    re_path('.*', include('produrls.urls')),
 ]

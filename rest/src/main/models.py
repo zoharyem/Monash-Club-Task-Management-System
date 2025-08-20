@@ -1,13 +1,49 @@
 from django.db import models
-from django.contrib.auth.models import User
+from django.db.models import CASCADE, Q, ForeignKey, QuerySet
+from django.contrib.auth.models import AbstractUser
+from django.db.models.constraints import CheckConstraint
+from django.utils.text import slugify
 # Create your models here.
+
+# TODO 
+# - [x] Club 
+# - [x] ClubRole
+# - [x] Task
+# - [x] TaskStatus
+# - [x] TaskList
+# - [x] User Django user
+# - [x] ProjectAssignment 
+# - [x] Project 
+# - [x] ClubMembership
+# - [x] ProjectRole
+# - [x] Event
+
+class User(AbstractUser):
+
+    def __str__(self):
+        return self.username
+
+    def memberships(self) -> QuerySet['Membership']:
+        return Membership.objects.filter(user=self)
+
+    def get_tasks(self) -> QuerySet['Task']:
+        return Task.objects.filter(user=self)
+
+
 
 
 class Club(models.Model):
     club_name = models.CharField(max_length=40, unique=True)
     club_desc = models.CharField(max_length=100)
     create_date = models.DateField(auto_now_add=True)
-    
+    club_slug = models.SlugField(unique=True, max_length=100, blank=True)
+
+    def save(self, *args, **kwargs):
+        if not self.club_slug:
+            self.club_slug = slugify(self.club_name)
+        super().save(*args, **kwargs)
+
+
     def __str__(self):
         return f'{self.club_name}'
 
@@ -25,9 +61,12 @@ class Membership(models.Model):
     roles = models.ManyToManyField(ClubRole, blank=False, null=False)
     joined = models.DateField(auto_now_add=True)
 
+
     def __str__(self):
         return f'{self.user} IN {self.club} ROLES {self.roles}'
 
+    class Meta:
+        unique_together = [["club", "user"]]
 
 class Project(models.Model):
     club = models.ForeignKey(Club, on_delete=models.CASCADE)
@@ -45,9 +84,55 @@ class ProjectRole(models.Model):
     def __str__(self):
         return f'{self.role_name} in {self.project}'
 
-# class ProjectMembership(models.Model):
+class ProjectMembership(models.Model):
+    user = models.ForeignKey(User, on_delete=models.CASCADE) # I think doing cascade is bad but well see
+    project = models.ForeignKey(Project, on_delete=models.CASCADE)
+    user_role = models.ManyToManyField(ProjectRole, blank=False, null=False)
+
+    def __str__(self):
+        return f"{self.user}, in: {self.project} with role: {self.user_role}" 
+
+    class Meta:
+        unique_together = [["project", "user"]]
 
 
+
+class Event(models.Model):
+    event_name = models.CharField(max_length=40)
+    event_desc = models.CharField(max_length=150, blank=True)
+    event_date = models.DateField() 
+    event_project = models.ForeignKey(Project, on_delete=models.CASCADE)
+
+    def __str__(self):
+        return f"{self.event_name}, {self.event_date}"
+
+class TaskStatus(models.Model):
+    task_status_name = models.CharField(max_length=15)
+    task_status_project = models.ForeignKey(Project, on_delete=models.CASCADE)
+
+    def __str__(self):
+        return f"{self.task_status_name}"
+
+class Task(models.Model):
+    task_user = models.ForeignKey(User, on_delete=models.CASCADE)
+    task_project = models.ForeignKey(Project, on_delete=models.CASCADE)
+    task_name = models.CharField(max_length=40)
+    task_desc = models.CharField(max_length=150)
+    task_due_date = models.DateField(auto_now=True)
+    task_subtasks = models.ManyToManyField("self", symmetrical=False)
+    task_status = models.ForeignKey(TaskStatus, blank=True, null=True, on_delete=models.CASCADE)
+
+    def __str__(self):
+        return f"{self.task_name}, {self.task_subtasks}"
+
+
+#     class Meta:
+#         constraints = [
+#             models.CheckConstraint(condition=Q(task_user__isnull=False) & Q(task_project__isnull=False), 
+#             name='Needs to have a user or a project'), 
+
+# #            models.CheckConstraint(condition=Q(
+#         ]
 
 
 
