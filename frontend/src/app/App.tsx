@@ -6,6 +6,7 @@ import { Page } from "@/shared/pages/DefaultPage"
 import { TaskPage } from "@/features/auth/pages/TaskPage"
 
 export default function App() {
+  console.log("appload");
   return (
     <Page content = {<TaskPage></TaskPage>}>
     </Page>

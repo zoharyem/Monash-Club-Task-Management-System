@@ -20,15 +20,18 @@ export type SignupFormValues = { username: string; password: string; confirmPass
 // DRF field errors
 export type DRFFieldErrors = Record<string, string[]>
 
+export type TaskStatus = "todo" | "in-progress" | "done"
+
 //Tasks
-export type Task = {
-    taskUser: User,
-    taskProject: any, // TODO create project type
-    taskName: String,
-    taskDesc: String,
-    taskDueDate: Date,
-    taskSubtasks: Array<Task>,
-    taskStatus: "todo" | ""
+export interface Task {
+  id: number;
+  task_user: string;
+  club_name: string;
+  task_project: string;
+  task_status: TaskStatus;
+  task_name: string;
+  task_desc: string;
+  task_due_date: Date;
+  task_subtasks: string;
 }
 
-export type TaskStatus = "todo" | "in-progress" | "done"
