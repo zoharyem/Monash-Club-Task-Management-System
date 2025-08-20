@@ -12,29 +12,8 @@ from rest_framework.response import Response
 from rest_framework import status, generics
 # Create your views here.
 from rest_framework.authtoken.models import Token
-from main.serializers import (
-    MembershipSerializer,
-    ProjectMembershipSerializer,
-    ProjectRoleSerializer,
-    ProjectSerializer,
-    TaskSerializer,
-    UserSerializer,
-    ClubSerializer,
-    SignupSerializer,
-    ClubRoleSerilizer,
-    MembershipSerializer,
-)
-from main.models import (
-    Project,
-    ProjectMembership,
-    ProjectRole,
-    Task,
-    User,
-    Club,
-    ClubRole,
-    Membership,
-)
-from main.serializers import EventSerializer, MembershipSerializer, ProjectMembershipSerializer, ProjectRoleSerializer, ProjectSerializer, ProjectWithMembersSerializer, TaskSerializer, UserSerializer, ClubSerializer, SignupSerializer, ClubRoleSerilizer, MembershipSerializer
+from main.serializers import EventSerializer, MembershipSerializer, ProjectMembershipSerializer, ProjectRoleSerializer, ProjectSerializer, TaskSerializer, UserSerializer, ClubSerializer, SignupSerializer, ClubRoleSerilizer, MembershipSerializer
+from main.models import Project, ProjectMembership, ProjectRole, Task, User, Club, ClubRole, Membership, Event, TaskStatus
 from rest_framework.renderers import JSONRenderer, BrowsableAPIRenderer
 from rest_framework.authtoken.views import ObtainAuthToken
 from rest_framework import status, viewsets
@@ -467,6 +446,16 @@ class UserTaskListView(APIView):
         tasks = Task.objects.filter(task_user=user)
         serializer = TaskSerializer(tasks, many=True)
         return Response(serializer.data)
+    
+# class UserTaskListStatusView(APIView):
+
+#     def get(self, request, task_status):
+#         user = get_object_or_404(User, username="eenow_1") # here we would know whos logged in
+#         task_status_obj = TaskStatus.objects.get(task_status_name=task_status)
+#         # print(task_status_obj)
+#         tasks = Task.objects.filter(task_user=user).filter(task_status=task_status_obj)
+#         serializer = TaskSerializer(tasks, many=True)
+#         return Response(serializer.data)
 
 class EventsListView(APIView):
 
