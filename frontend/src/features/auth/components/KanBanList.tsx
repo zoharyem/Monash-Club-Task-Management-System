@@ -1,5 +1,7 @@
+import { api } from "@/shared/lib/api"
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faPlus, faPencil} from "@fortawesome/free-solid-svg-icons";
+import { getUserTasks } from "../api/tasksAPI";
 
 type TaskStatus = "todo" | "in-progress" | "done";
 
@@ -17,9 +19,9 @@ interface KanBanTaskProps {
   task: Task;
 }
 
-export function KanBanList({ status }: KanBanListProps) {
-  const KanBanTaskComponents = getKanBanTaskComponents(status);
-    const listColourMap = (): { base: string; border: string; header: string } => {
+export async function KanBanList({ status }: KanBanListProps) {
+  const KanBanTaskComponents = await getKanBanTaskComponents(status);
+  const listColourMap = (): { base: string; border: string; header: string } => {
     switch (status) {
       case "todo":
         return { base: "bg-blue-100", border: "border-blue-300", header: "bg-blue-300" };
@@ -59,8 +61,9 @@ export function KanBanTaskComponent({ task }: KanBanTaskProps) {
   );
 }
 
-function getKanBanTaskComponents(taskStatus: TaskStatus) {
-  return getTasks(taskStatus).map((task, index) => (
+async function getKanBanTaskComponents() {
+  const res = (await getTasks());
+  return res.map((task, index) => (
     <KanBanTaskComponent key={index} task={task} />
   ));
 }
@@ -110,7 +113,11 @@ const sampleTaskData: Task[] = [
 ];
 
 // sample get function
-function getTasks(taskStatus: TaskStatus): Task[] {
-  return sampleTaskData.filter((task) => task.status === taskStatus);
+async function getTasks(taskStatus: TaskStatus): Promise<Task[]> {
+  const user = {name: "eenow_1"} // comes from getUser 
+  const response = await getUserTasks(user);
+  // console.log(response);
+  const taskData: Task[] = response;
+  return taskData.filter((task) => task.status === taskStatus);
 }
 
