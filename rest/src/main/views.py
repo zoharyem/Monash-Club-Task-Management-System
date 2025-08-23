@@ -5,7 +5,7 @@ from django.shortcuts import render, get_object_or_404
 from django.http import Http404
 from django.urls import is_valid_path
 from main import serializers
-from main.permissions import IsClubAdmin, IsClubMember, IsProjectAdmin, IsProjectMember
+from main.permissions import IsClubAdmin, IsClubMember, IsOwner, IsProjectAdmin, IsProjectMember
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status, generics
@@ -51,7 +51,7 @@ class ObtainAuthTokenBrowsable(ObtainAuthToken):
 
 
 class UserList(APIView):
-    permission_classes = [IsAuthenticated]
+   # permission_classes = [IsAuthenticated] #removed for testing
     
     def get(self, request, format=None):
         users = User.objects.all()
@@ -70,7 +70,7 @@ class UserDetail(APIView):
     Retrieve, update or delete a user instance.
     """
 
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsOwner, IsAuthenticated]
 
     def get_object(self, username):
         try:
@@ -137,7 +137,7 @@ class ClubRoleList(APIView):
 class UserMembershipList(APIView):
 
 
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, IsOwner]
 
     def get(self, request, username):
         user = get_object_or_404(User, username=username)
@@ -200,7 +200,7 @@ class ClubMembershipList(APIView):
 class UserProjects(APIView):
 
 
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, IsOwner]
     def get(self, request, username):
         user = get_object_or_404(User, username=username)
         projects = ProjectMembership.objects.filter(user=user)
@@ -325,7 +325,7 @@ class TaskDetailView(APIView):
 class UserTaskListView(APIView):
 
 
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, IsOwner]
 
     def get(self, request, username):
         user = get_object_or_404(User, username=username)

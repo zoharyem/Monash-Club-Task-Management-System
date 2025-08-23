@@ -98,6 +98,18 @@ class HasProjectRole(permissions.BasePermission):
             print(f"User '{request.user.username}' not a member of project '{project.project_name}'")
             return False
 
+class IsOwner(permissions.BasePermission):
+    """
+    Custom permission: only allow owners of an object to view/edit it.
+    """
+
+    def has_permission(self, request, view):
+        # assumes your model has a `user` field
+
+        print(view.kwargs.get('username'))
+        print(request.user.username)
+        return view.kwargs.get('username') == request.user.username
+
 # Club permission subclasses
 class IsClubAdmin(HasClubRole):
     required_role = 'admin'
