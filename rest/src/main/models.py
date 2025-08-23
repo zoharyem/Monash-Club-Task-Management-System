@@ -61,6 +61,17 @@ class Membership(models.Model):
     roles = models.ManyToManyField(ClubRole, blank=False, null=False)
     joined = models.DateField(auto_now_add=True)
 
+    def save(self, *args, **kwargs):
+        is_new = self.pk is None
+        super().save(*args, **kwargs)
+
+        if is_new and self.roles.count() == 0:
+            default_role, _ = ClubRole.objects.get_or_create(
+                club=self.club,
+                role_name="Member"  # or whatever your default should be
+            )
+            self.roles.add(default_role) 
+
 
     def __str__(self):
         return f'{self.user} IN {self.club} ROLES {self.roles}'
@@ -81,6 +92,7 @@ class ProjectRole(models.Model):
     role_name = models.CharField(max_length=40)
     project = models.ForeignKey(Project, on_delete=models.CASCADE)
 
+
     def __str__(self):
         return f'{self.role_name} in {self.project}'
 
@@ -88,6 +100,17 @@ class ProjectMembership(models.Model):
     user = models.ForeignKey(User, on_delete=models.CASCADE) # I think doing cascade is bad but well see
     project = models.ForeignKey(Project, on_delete=models.CASCADE)
     user_role = models.ManyToManyField(ProjectRole, blank=False, null=False)
+
+    def save(self, *args, **kwargs):
+        is_new = self.pk is None
+        super().save(*args, **kwargs)
+
+        if is_new and self.user_role.count() == 0:
+            default_role, _ = ProjectRole.objects.get_or_create(
+                project=self.project,
+                role_name="member"  # or whatever your default should be
+            )
+            self.user_role.add(default_role) 
 
     def __str__(self):
         return f"{self.user}, in: {self.project} with role: {self.user_role}" 

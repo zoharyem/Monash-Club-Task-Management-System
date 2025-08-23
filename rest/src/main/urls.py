@@ -21,8 +21,8 @@ urlpatterns = [
     path('club/<str:club_name>/<int:project_id>/tasks/', views.ProjectListTasksView.as_view(), name="List and add members to a project"),
     path('club/<str:club_name>/<int:project_id>/events/', views.EventsListView.as_view(), name="List and add members to a project"),
     path('club/<str:club_name>/<int:project_id>/<int:task_id>/', views.TaskDetailView.as_view(), name="List and add members to a project"),
-    path('club/<str:club_name>/members', views.ClubMembershipList.as_view(), name="club detail view"),
-    path('club/<str:club_name>/roles', views.ClubRoleList.as_view(), name="club roles"),
+    path('club/<str:club_name>/members/', views.ClubMembershipList.as_view(), name="club detail view"),
+    path('club/<str:club_name>/roles/', views.ClubRoleList.as_view(), name="club roles"),
     
 ]
 

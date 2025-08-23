@@ -5,6 +5,7 @@ from django.shortcuts import render, get_object_or_404
 from django.http import Http404
 from django.urls import is_valid_path
 from main import serializers
+from main.permissions import IsClubAdmin, IsClubMember, IsProjectAdmin, IsProjectMember
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status, generics
@@ -15,6 +16,7 @@ from main.models import Project, ProjectMembership, ProjectRole, Task, User, Clu
 from rest_framework.renderers import JSONRenderer, BrowsableAPIRenderer
 from rest_framework.authtoken.views import ObtainAuthToken
 from rest_framework import status, viewsets
+from rest_framework.permissions import IsAuthenticated, IsAdminUser
 
 
 def test(request):
@@ -49,7 +51,8 @@ class ObtainAuthTokenBrowsable(ObtainAuthToken):
 
 
 class UserList(APIView):
-
+    permission_classes = [IsAuthenticated]
+    
     def get(self, request, format=None):
         users = User.objects.all()
         serializer = UserSerializer(users, many=True)
@@ -66,6 +69,9 @@ class UserDetail(APIView):
     """
     Retrieve, update or delete a user instance.
     """
+
+    permission_classes = [IsAuthenticated]
+
     def get_object(self, username):
         try:
             return User.objects.get(username=username)
@@ -91,6 +97,8 @@ class UserDetail(APIView):
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 class ClubList(generics.ListCreateAPIView):
+    
+    permission_classes = [IsAuthenticated]
     queryset = Club.objects.all()
     serializer_class = ClubSerializer
 
@@ -104,10 +112,16 @@ class ClubDetail(generics.RetrieveUpdateDestroyAPIView):
 
 
 class ClubRoleList(APIView):
+    
+
+    permission_classes = [IsAuthenticated, IsClubAdmin]
     def get(self, request, club_name):
         club = get_object_or_404(Club, club_slug=club_name)
+        print(club)
         roles = ClubRole.objects.filter(club=club)
+        print(roles)
         serializer = ClubRoleSerilizer(roles, many=True)
+        print(serializer.data)
         return Response(serializer.data)
     
     def post(self, request, club_name):
@@ -121,6 +135,10 @@ class ClubRoleList(APIView):
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
 class UserMembershipList(APIView):
+
+
+    permission_classes = [IsAuthenticated]
+
     def get(self, request, username):
         user = get_object_or_404(User, username=username)
         
@@ -129,6 +147,8 @@ class UserMembershipList(APIView):
         serializer = MembershipSerializer(memberships, many=True)
         return Response(serializer.data)
 
+    # I think I should remove this users should not be able to add themselves to clubs
+    # maybe this can turn into the request system
     def post(self, request, username):
         user = get_object_or_404(User, username=username)
         
@@ -158,6 +178,9 @@ class UserMembershipList(APIView):
 
 
 class ClubMembershipList(APIView):
+
+    permission_classes = [IsAuthenticated, IsClubAdmin]
+
     def get(self, request, club_name):
         club = get_object_or_404(Club, club_slug=club_name)
         memberships = Membership.objects.filter(club=club)
@@ -175,6 +198,9 @@ class ClubMembershipList(APIView):
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
 class UserProjects(APIView):
+
+
+    permission_classes = [IsAuthenticated]
     def get(self, request, username):
         user = get_object_or_404(User, username=username)
         projects = ProjectMembership.objects.filter(user=user)
@@ -183,6 +209,7 @@ class UserProjects(APIView):
 
 class ClubProjects(APIView):
 
+    permission_classes = [IsAuthenticated, IsClubAdmin]
     def get(self, request, club_name):
         club = get_object_or_404(Club, club_slug=club_name)
         projects = Project.objects.filter(club=club)
@@ -204,6 +231,8 @@ class ClubProjects(APIView):
 
 class ProjectDetailView(APIView):
 
+
+    permission_classes = [IsAuthenticated, IsProjectMember]
     def get(self, request, club_name, project_id):
         # club = get_object_or_404(Club, club_slug=club_name)
         # project = get_object_or_404(Project, id=project_id)
@@ -215,6 +244,9 @@ class ProjectDetailView(APIView):
 
 
 class ProjectMembershipView(APIView):
+
+
+    permission_classes = [IsAuthenticated, IsProjectAdmin]
 
     def get(self, request, club_name, project_id):
         project = get_object_or_404(Project, id=project_id)
@@ -241,6 +273,9 @@ class ProjectMembershipView(APIView):
 
 class ProjectRolesView(APIView):
 
+
+    permission_classes = [IsAuthenticated, IsProjectAdmin]
+
     def get(self, request, club_name, project_id):
         project = get_object_or_404(Project, id=project_id)
         roles = ProjectRole.objects.filter(project=project)
@@ -257,6 +292,9 @@ class ProjectRolesView(APIView):
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
 class ProjectListTasksView(APIView):
+
+
+    permission_classes = [IsAuthenticated, IsProjectMember]
 
     def get(self, request, club_name, project_id):
         project = get_object_or_404(Project, id=project_id)
@@ -276,12 +314,18 @@ class ProjectListTasksView(APIView):
 
 class TaskDetailView(APIView):
 
+
+    permission_classes = [IsAuthenticated, IsProjectMember]
+
     def get(self, request, club_name, project_id, task_id):
         task = get_object_or_404(Task, id=task_id)
         serializer = TaskSerializer(task)
         return Response(serializer.data)
 
 class UserTaskListView(APIView):
+
+
+    permission_classes = [IsAuthenticated]
 
     def get(self, request, username):
         user = get_object_or_404(User, username=username)
@@ -291,10 +335,24 @@ class UserTaskListView(APIView):
 
 class EventsListView(APIView):
 
+    permission_classes = [IsAuthenticated, IsClubMember]
+
     def get(self, request, club_name, project_id):
         project = get_object_or_404(Project, id=project_id)
         events = Event.objects.filter(event_project=project)
         serializer = EventSerializer(events, many=True)
         return Response(serializer.data)
+
+    def post(self, request, club_name, project_id):
+        data = request.data.copy()
+        data['event_project'] = project_id
+        print(request.data)
+        serializer = EventSerializer(data=data)
+        if serializer.is_valid():
+            serializer.save()
+            return Response(serializer.data, status=status.HTTP_201_CREATED)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+
 
 
