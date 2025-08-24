@@ -34,7 +34,7 @@ export function KanBanList({ status, taskData }: KanBanListProps) {
   const listColour = listColourMap();
 
   return (
-    <div className={`flex flex-col min-h-0 border ${listColour.base} ${listColour.border} rounded-lg w-72 overflow-hidden`}>
+    <div className={`flex flex-col min-h-0 border ${listColour.base} ${listColour.border} rounded-lg w-72`}>
       <div className={`flex items-center ${listColour.header} text-gray-800 px-3 py-1`}>
           <h2 className=" font-bold">{status + " (" + KanBanTaskComponents.length + ")"}</h2>
           <AddTaskButton/>
@@ -50,11 +50,11 @@ export function KanBanTaskComponent({ task }: KanBanTaskProps) {
   return (
     <div className="w-full text-left bg-white text-blue-500 border border-black-500 rounded-md p-2 hover:bg-gray-200 hover:text-gray-500">
       <div className="flex items-center justify-between">
-        <h3 className="font-semibold text-sm">{task.task_name}</h3>
+        <h3 className="font-semibold text-xs">{task.task_name}</h3>
         <EditTaskButton />
       </div>
-      <p className="text-[10px] text-gray-700">{`${task.club_name} - ${task.task_project}`}</p>
-      <p className="text-xs text-gray-700">{task.task_desc}</p>
+      <p className="text-[8px] text-gray-700">{`${task.club_name} - ${task.task_project}`}</p>
+      <p className="text-[10px] text-gray-700">{task.task_desc}</p>
     </div>
   );
 }
@@ -76,13 +76,6 @@ function AddTaskButton() {
         className = "ml-auto text-black hover:bg-gray-300 rounded">
           <span> <FontAwesomeIcon icon = {faPlus} size = "sm"/> </span>
       </button>
-
-      {/* {showAddTaskPopup && (
-        <AddTaskPopup
-          onClose={() => (setshowAddTaskPopup(false))}
-          onSubmit = {addTask}>
-        </AddTaskPopup>
-      )} */}
     </div>
   );
 }

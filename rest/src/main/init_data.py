@@ -60,10 +60,10 @@ def init_data_models(**kwargs):
 
     
 
-    Task.objects.create(task_user=user1, task_project=project, task_name="task1", task_desc="...", task_status=status_project1_todo)
-    Task.objects.create(task_user=user1, task_project=project, task_name="task2", task_desc="...", task_status=status_project1_todo)
-    Task.objects.create(task_user=user1, task_project=project, task_name="task3", task_desc="...", task_status=status_project1_in_progress)
-    Task.objects.create(task_user=user1, task_project=project2, task_name="task4", task_desc="...", task_status=status_project2_in_progress)
-    Task.objects.create(task_user=user1, task_project=project2, task_name="task5", task_desc="...", task_status=status_project2_todo)
-    Task.objects.create(task_user=user1, task_project=project3, task_name="task6", task_desc="...", task_status=status_project3_todo)
-    Task.objects.create(task_user=user1, task_project=project4, task_name="task7", task_desc="...", task_status=status_project4_done)
+    Task.objects.create(task_user=user1, task_project=project, task_name="task1", task_desc="task desc 1", task_status=status_project1_todo)
+    Task.objects.create(task_user=user1, task_project=project, task_name="task2", task_desc="task desc 2", task_status=status_project1_todo)
+    Task.objects.create(task_user=user1, task_project=project, task_name="task3", task_desc="task desc 3", task_status=status_project1_in_progress)
+    Task.objects.create(task_user=user1, task_project=project2, task_name="task4", task_desc="task desc 4", task_status=status_project2_in_progress)
+    Task.objects.create(task_user=user1, task_project=project2, task_name="task5", task_desc="task desc 5", task_status=status_project2_todo)
+    Task.objects.create(task_user=user1, task_project=project3, task_name="task6", task_desc="task desc 6", task_status=status_project3_todo)
+    Task.objects.create(task_user=user1, task_project=project4, task_name="task7", task_desc="task desc 7", task_status=status_project4_done)
