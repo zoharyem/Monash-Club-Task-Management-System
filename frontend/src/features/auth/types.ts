@@ -35,3 +35,19 @@ export interface Task {
   task_subtasks: string;
 }
 
+
+//clubs
+export interface Club {
+  club_name: string,
+  club_desc: string,
+  create_date: Date,
+  club_slug: string,
+}
+
+//clubs
+export interface Project {
+  club_string: string,
+  project_name: string,
+  project_desc: string
+}
+

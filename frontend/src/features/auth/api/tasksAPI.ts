@@ -1,5 +1,5 @@
 import { api } from "@/shared/lib/api"
-import type { User, Task as _Task } from "../types"
+import type { User, Club, Project, Task as _Task } from "../types"
 
 export type Task = _Task
 
@@ -8,12 +8,12 @@ export async function getUserTasks(user: User): Promise<Task[]> {
     return response.data
 }
 
-export async function getUserClubs(user: User): Promise<Task[]> {
+export async function getUserClubs(user: User): Promise<Club[]> {
     const response = await api.get(`user/${user.name}/clubs`)
     return response.data
 }
 
-export async function getUserProjects(user: User): Promise<Task[]> {
+export async function getUserProjects(user: User): Promise<Project[]> {
     const response = await api.get(`user/${user.name}/projects`)
     return response.data
 }
