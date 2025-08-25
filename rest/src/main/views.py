@@ -107,11 +107,8 @@ class UserDetail(APIView):
     Retrieve, update or delete a user instance.
     """
 
-<<<<<<< HEAD
-=======
     permission_classes = [IsOwner, IsAuthenticated]
 
->>>>>>> restdev
     def get_object(self, username):
         try:
             return User.objects.get(username=username)
@@ -177,8 +174,6 @@ class ClubRoleList(APIView):
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
 
-<<<<<<< HEAD
-=======
     def put(self, request, club_name):
         club = get_object_or_404(Club, club_slug=club_name)
         club_role = get_object_or_404(ClubRole, id=request.data.get("id"))
@@ -205,7 +200,6 @@ class ClubRoleList(APIView):
 
 
 
->>>>>>> restdev
 class UserMembershipList(APIView):
 
 
@@ -351,13 +345,10 @@ class ProjectMembershipView(APIView):
             return Response(serializer.data, status=status.HTTP_201_CREATED)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
-<<<<<<< HEAD
-=======
     def delete(self, request, club_name, project_id):
         membership = get_object_or_404(ProjectMembership, request.membership)
         membership.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
->>>>>>> restdev
 
 class ProjectRolesView(APIView):
 
@@ -379,13 +370,10 @@ class ProjectRolesView(APIView):
             return Response(serializer.data, status=status.HTTP_201_CREATED)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
-<<<<<<< HEAD
-=======
     def put(self, request, club_name, project_id):
         pass
     def patch(self, request, club_name, project_id):
         pass
->>>>>>> restdev
 
 class ProjectListTasksView(APIView):
 
@@ -397,8 +385,6 @@ class ProjectListTasksView(APIView):
         tasks = Task.objects.filter(task_project=project)
         serializer = TaskSerializer(tasks, many=True)
         return Response(serializer.data)
-<<<<<<< HEAD
-=======
 
     def post(self, request, club_name, project_id):
         data = request.data.copy()
@@ -860,4 +846,3 @@ class EventDetailView(APIView):
             pass
         
         return False
->>>>>>> restdev
