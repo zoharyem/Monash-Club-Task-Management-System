@@ -111,7 +111,7 @@ class TaskStatusSerializer(serializers.ModelSerializer):
         fields = '__all__'
 
 class TaskSerializer(serializers.ModelSerializer):
-    # username = serializers.CharField(write_only=True)
+    username = serializers.CharField(write_only=True)
     club_name = serializers.CharField(source='task_project.club.club_name', read_only=True)
     task_user = serializers.StringRelatedField(read_only=True)
     task_project = serializers.StringRelatedField(read_only=True)
