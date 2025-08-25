@@ -134,6 +134,33 @@ class ClubRoleList(APIView):
         
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
+
+    def put(self, request, club_name):
+        club = get_object_or_404(Club, club_slug=club_name)
+        club_role = get_object_or_404(ClubRole, id=request.data.get("id"))
+        serializer = ClubRoleSerilizer(club_role, data=request.data)
+        
+        if serializer.is_valid():
+            serializer.save(club=club)  # This sets the club_id
+            return Response(serializer.data, status=status.HTTP_201_CREATED)
+        
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+    def patch(self, request, club_name):
+        club = get_object_or_404(Club, club_slug=club_name)
+        print(request.data)
+        club_role = get_object_or_404(ClubRole, id=request.data.get("id"))
+        serializer = ClubRoleSerilizer(club_role, data=request.data)
+        
+        if serializer.is_valid():
+            serializer.save(club=club)  # This sets the club_id
+            return Response(serializer.data, status=status.HTTP_201_CREATED)
+        
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+
+
+
 class UserMembershipList(APIView):
 
 
@@ -307,6 +334,11 @@ class ProjectRolesView(APIView):
              return Response(serializer.data, status=status.HTTP_201_CREATED)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
+    def put(self, request, club_name, project_id):
+        pass
+    def patch(self, request, club_name, project_id):
+        pass
+
 class ProjectListTasksView(APIView):
 
 
@@ -443,6 +475,23 @@ class ProjectRolesView(APIView):
             serializer.save(project=project)
             return Response(serializer.data, status=status.HTTP_201_CREATED)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+    def put(self, request, club_name, project_id):
+        project = get_object_or_404(Project, project_id)
+        serializer = ProjectRoleSerializer(data=request.data)
+        if serializer.is_valid():
+            serializer.save(project=project)
+            return Response(serializer.data)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+    
+    def patch(self, request, club_name, project_id, membership_id):
+        project = get_object_or_404(Project, project_id)
+        serializer = ProjectRoleSerializer(data=request.data)
+        if serializer.is_valid():
+            serializer.save(project=project)
+            return Response(serializer.data)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+    
 
 
 class ProjectRoleDetailView(APIView):

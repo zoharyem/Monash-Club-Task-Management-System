@@ -1,4 +1,4 @@
-from asyncio import wait
+
 from typing import ReadOnly
 
 from django.db.models.query import QuerySet
@@ -24,7 +24,7 @@ class ClubRoleSerilizer(serializers.ModelSerializer):
    
     class Meta:
         model = ClubRole
-        fields = ['role_name', 'club'] 
+        fields = ['id','role_name', 'club'] 
         
 class MembershipSerializer(serializers.ModelSerializer):
     username = serializers.CharField(write_only=True)
