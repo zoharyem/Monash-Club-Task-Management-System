@@ -16,13 +16,26 @@ urlpatterns = [
     path('club/<str:club_name>/', views.ClubDetail.as_view(), name="club detail view"),
     path('club/<str:club_name>/projects/', views.ClubProjects.as_view(), name="list all the projects for the club"),
     path('club/<str:club_name>/<int:project_id>/', views.ProjectDetailView.as_view(), name="detail view for a specific project"),
-    path('club/<str:club_name>/<int:project_id>/members', views.ProjectMembershipView.as_view(), name="List and add members to a project"),
-    path('club/<str:club_name>/<int:project_id>/roles', views.ProjectRolesView.as_view(), name="List and add members to a project"),
-    path('club/<str:club_name>/<int:project_id>/tasks/', views.ProjectListTasksView.as_view(), name="List and add members to a project"),
+    path('club/<str:club_name>/<int:project_id>/members/', views.ProjectMembershipView.as_view(), name="project-members"),
+    path('club/<str:club_name>/<int:project_id>/tasks/', views.ProjectListTasksView.as_view(), name="project-tasks"),
+    path('club/<str:club_name>/<int:project_id>/roles/', views.ProjectRolesView.as_view(), name="project-roles"),
     path('club/<str:club_name>/<int:project_id>/events/', views.EventsListView.as_view(), name="List and add members to a project"),
     path('club/<str:club_name>/<int:project_id>/<int:task_id>/', views.TaskDetailView.as_view(), name="List and add members to a project"),
     path('club/<str:club_name>/members/', views.ClubMembershipList.as_view(), name="club detail view"),
     path('club/<str:club_name>/roles/', views.ClubRoleList.as_view(), name="club roles"),
+    path('club/<str:club_name>/<int:project_id>/members/<int:membership_id>/', views.ProjectMembershipDetailView.as_view(), name="Individual project membership operations"),
+     
+path('club/<str:club_name>/<int:project_id>/roles/<int:role_id>/', 
+     views.ProjectRoleDetailView.as_view(), 
+     name="Individual project role operations"),
+     
+path('club/<str:club_name>/<int:project_id>/tasks/<int:task_id>/', 
+     views.TaskDetailView.as_view(), 
+     name="Individual task operations"),
+     
+path('club/<str:club_name>/<int:project_id>/events/<int:event_id>/', 
+     views.EventDetailView.as_view(), 
+     name="Individual event operations"),
     
 ]
 

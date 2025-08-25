@@ -111,7 +111,7 @@ class TaskStatusSerializer(serializers.ModelSerializer):
         fields = '__all__'
 
 class TaskSerializer(serializers.ModelSerializer):
-   # username = serializers.CharField(write_only=True)
+    # username = serializers.CharField(write_only=True)
     club_name = serializers.CharField(source='task_project.club.club_name', read_only=True)
     task_user = serializers.StringRelatedField(read_only=True)
     task_project = serializers.StringRelatedField(read_only=True)
@@ -143,7 +143,7 @@ class TaskSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Task 
-        fields = ['id', 'task_user','club_name', 'task_project', 'task_status', 'task_name', 'task_desc', 'task_due_date', 'task_subtasks' ]
+        fields = ['id', 'task_user','club_name', 'task_project', 'task_status', 'task_name', 'task_desc', 'task_due_date', 'task_subtasks', 'username' ]
 
  #  ecific endpoints
 class SignupSerializer(serializers.ModelSerializer):
@@ -160,3 +160,37 @@ class SignupSerializer(serializers.ModelSerializer):
             password=validated_data['password']
         )
         return user
+
+class ProjectWithMembersSerializer(serializers.ModelSerializer):
+    club = serializers.StringRelatedField(read_only=True)
+    members = serializers.SerializerMethodField()
+    member_count = serializers.SerializerMethodField()
+    
+    class Meta:
+        model = Project
+        fields = ['id', 'project_name', 'projet_desc', 'club', 'members', 'member_count']
+    
+    def get_members(self, obj):
+        # Get all project memberships for this project
+        memberships = ProjectMembership.objects.filter(project=obj).select_related('user')
+        
+        members_data = []
+        for membership in memberships:
+            # Get all roles for this membership
+            roles = [role.role_name for role in membership.user_role.all()]
+            
+            members_data.append({
+                'user_id': membership.user.id,
+                'username': membership.user.username,
+                'first_name': membership.user.first_name,
+                'last_name': membership.user.last_name,
+                'email': membership.user.email,
+                'roles': roles,
+                'is_admin': 'admin' in [role.lower() for role in roles] or 'project admin' in [role.lower() for role in roles]
+            })
+        
+        return members_data
+    
+    def get_member_count(self, obj):
+        return ProjectMembership.objects.filter(project=obj).count()
+

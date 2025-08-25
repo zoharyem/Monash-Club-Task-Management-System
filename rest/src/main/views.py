@@ -5,13 +5,13 @@ from django.shortcuts import render, get_object_or_404
 from django.http import Http404
 from django.urls import is_valid_path
 from main import serializers
-from main.permissions import IsClubAdmin, IsClubMember, IsOwner, IsProjectAdmin, IsProjectMember
+from main.permissions import IsClubAdmin, IsClubAdminOrProjectAdmin, IsClubAdminOrProjectMember, IsClubMember, IsOwner, IsProjectAdmin, IsProjectMember
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status, generics
 # Create your views here.
 from rest_framework.authtoken.models import Token
-from main.serializers import EventSerializer, MembershipSerializer, ProjectMembershipSerializer, ProjectRoleSerializer, ProjectSerializer, TaskSerializer, UserSerializer, ClubSerializer, SignupSerializer, ClubRoleSerilizer, MembershipSerializer
+from main.serializers import EventSerializer, MembershipSerializer, ProjectMembershipSerializer, ProjectRoleSerializer, ProjectSerializer, ProjectWithMembersSerializer, TaskSerializer, UserSerializer, ClubSerializer, SignupSerializer, ClubRoleSerilizer, MembershipSerializer
 from main.models import Project, ProjectMembership, ProjectRole, Task, User, Club, ClubRole, Membership, Event
 from rest_framework.renderers import JSONRenderer, BrowsableAPIRenderer
 from rest_framework.authtoken.views import ObtainAuthToken
@@ -208,31 +208,47 @@ class UserProjects(APIView):
         return Response(serializer.data)
 
 class ClubProjects(APIView):
-
     permission_classes = [IsAuthenticated, IsClubAdmin]
+    
     def get(self, request, club_name):
         club = get_object_or_404(Club, club_slug=club_name)
         projects = Project.objects.filter(club=club)
-        serializer = ProjectSerializer(projects, many=True)
-        return Response(serializer.data)
+        
+        # Check if user wants detailed member info (admin view)
+        
+            # Use the detailed serializer that includes member information
+        serializer = ProjectWithMembersSerializer(projects, many=True)
+            
+            # Also include summary statistics
+        total_members = ProjectMembership.objects.filter(project__club=club).count()
+        unique_members = ProjectMembership.objects.filter(project__club=club).values('user').distinct().count()
+            
+        return Response({
+            'club': club.club_name,
+            'projects': serializer.data,
+            'summary': {
+                'total_projects': projects.count(),
+                'total_memberships': total_members,
+                'unique_members': unique_members
+                }
+            })
+
 
     def post(self, request, club_name):
         club = get_object_or_404(Club, club_slug=club_name)
         data = request.data.copy()
         data['club'] = club.id
         serializer = ProjectSerializer(data=data)
-        print(club)
-        print(serializer.is_valid())
+        
         if serializer.is_valid():
             serializer.save(club=club)
             return Response(serializer.data, status=status.HTTP_201_CREATED)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
-
 class ProjectDetailView(APIView):
 
 
-    permission_classes = [IsAuthenticated, IsProjectMember]
+    permission_classes = [IsAuthenticated, IsClubAdminOrProjectMember]
     def get(self, request, club_name, project_id):
         # club = get_object_or_404(Club, club_slug=club_name)
         # project = get_object_or_404(Project, id=project_id)
@@ -335,7 +351,7 @@ class UserTaskListView(APIView):
 
 class EventsListView(APIView):
 
-    permission_classes = [IsAuthenticated, IsClubMember]
+    permission_classes = [IsAuthenticated, IsClubAdminOrProjectAdmin]
 
     def get(self, request, club_name, project_id):
         project = get_object_or_404(Project, id=project_id)
@@ -355,4 +371,393 @@ class EventsListView(APIView):
 
 
 
+class ProjectMembershipView(APIView):
+    """List all members or add new member to project"""
+    permission_classes = [IsAuthenticated, IsClubAdminOrProjectAdmin]
+    
+    def get(self, request, club_name, project_id):
+        project = get_object_or_404(Project, id=project_id)
+        projectMembership = ProjectMembership.objects.filter(project=project)
+        serializer = ProjectMembershipSerializer(projectMembership, many=True)
+        return Response(serializer.data)
 
+    def post(self, request, club_name, project_id):
+        project = get_object_or_404(Project, id=project_id)
+        serializer = ProjectMembershipSerializer(data=request.data)
+
+        if serializer.is_valid():
+            serializer.save(project=project)
+            return Response(serializer.data, status=status.HTTP_201_CREATED)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+
+class ProjectMembershipDetailView(APIView):
+    """Individual project membership operations (GET, PUT, PATCH, DELETE)"""
+    permission_classes = [IsAuthenticated, IsClubAdminOrProjectAdmin]
+    
+    def get_object(self, club_name, project_id, membership_id):
+        project = get_object_or_404(Project, id=project_id)
+        return get_object_or_404(ProjectMembership, id=membership_id, project=project)
+    
+    def get(self, request, club_name, project_id, membership_id):
+        membership = self.get_object(club_name, project_id, membership_id)
+        serializer = ProjectMembershipSerializer(membership)
+        return Response(serializer.data)
+    
+    def put(self, request, club_name, project_id, membership_id):
+        membership = self.get_object(club_name, project_id, membership_id)
+        serializer = ProjectMembershipSerializer(membership, data=request.data)
+        if serializer.is_valid():
+            serializer.save()
+            return Response(serializer.data)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+    
+    def patch(self, request, club_name, project_id, membership_id):
+        membership = self.get_object(club_name, project_id, membership_id)
+        serializer = ProjectMembershipSerializer(membership, data=request.data, partial=True)
+        if serializer.is_valid():
+            serializer.save()
+            return Response(serializer.data)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+    
+    def delete(self, request, club_name, project_id, membership_id):
+        membership = self.get_object(club_name, project_id, membership_id)
+        membership.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class ProjectRolesView(APIView):
+    """List all roles or create new role for project"""
+    permission_classes = [IsAuthenticated, IsClubAdminOrProjectAdmin]
+
+    def get(self, request, club_name, project_id):
+        project = get_object_or_404(Project, id=project_id)
+        roles = ProjectRole.objects.filter(project=project)
+        serializer = ProjectRoleSerializer(roles, many=True)
+        return Response(serializer.data)
+
+    def post(self, request, club_name, project_id):
+        project = get_object_or_404(Project, id=project_id)
+        serializer = ProjectRoleSerializer(data=request.data)
+        if serializer.is_valid():
+            serializer.save(project=project)
+            return Response(serializer.data, status=status.HTTP_201_CREATED)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+
+class ProjectRoleDetailView(APIView):
+    """Individual project role operations (GET, PUT, PATCH, DELETE)"""
+    permission_classes = [IsAuthenticated, IsClubAdminOrProjectAdmin]
+    
+    def get_object(self, club_name, project_id, role_id):
+        project = get_object_or_404(Project, id=project_id)
+        return get_object_or_404(ProjectRole, id=role_id, project=project)
+    
+    def get(self, request, club_name, project_id, role_id):
+        role = self.get_object(club_name, project_id, role_id)
+        serializer = ProjectRoleSerializer(role)
+        return Response(serializer.data)
+    
+    def put(self, request, club_name, project_id, role_id):
+        role = self.get_object(club_name, project_id, role_id)
+        serializer = ProjectRoleSerializer(role, data=request.data)
+        if serializer.is_valid():
+            serializer.save()
+            return Response(serializer.data)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+    
+    def patch(self, request, club_name, project_id, role_id):
+        role = self.get_object(club_name, project_id, role_id)
+        serializer = ProjectRoleSerializer(role, data=request.data, partial=True)
+        if serializer.is_valid():
+            serializer.save()
+            return Response(serializer.data)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+    
+    def delete(self, request, club_name, project_id, role_id):
+        role = self.get_object(club_name, project_id, role_id)
+        role.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class ProjectDetailView(APIView):
+    """Individual project operations"""
+    permission_classes = [IsAuthenticated, IsClubAdminOrProjectMember]  # View access
+    
+    def get_object(self, club_name, project_id):
+        club = get_object_or_404(Club, club_slug=club_name)
+        return get_object_or_404(Project, id=project_id, club=club)
+    
+    def get(self, request, club_name, project_id):
+        project = self.get_object(club_name, project_id)
+        serializer = ProjectSerializer(project)
+        return Response(serializer.data)
+    
+    def put(self, request, club_name, project_id):
+        # Only club/project admins can edit project details
+        if not self._has_admin_permission(request, club_name, project_id):
+            return Response(
+                {'error': 'You need admin permissions to edit this project'}, 
+                status=status.HTTP_403_FORBIDDEN
+            )
+        
+        project = self.get_object(club_name, project_id)
+        serializer = ProjectSerializer(project, data=request.data)
+        if serializer.is_valid():
+            serializer.save()
+            return Response(serializer.data)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+    
+    def patch(self, request, club_name, project_id):
+        # Only club/project admins can edit project details
+        if not self._has_admin_permission(request, club_name, project_id):
+            return Response(
+                {'error': 'You need admin permissions to edit this project'}, 
+                status=status.HTTP_403_FORBIDDEN
+            )
+        
+        project = self.get_object(club_name, project_id)
+        serializer = ProjectSerializer(project, data=request.data, partial=True)
+        if serializer.is_valid():
+            serializer.save()
+            return Response(serializer.data)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+    
+    def delete(self, request, club_name, project_id):
+        # Only club admins can delete projects
+        club = get_object_or_404(Club, club_slug=club_name)
+        if not self._is_club_admin(request.user, club):
+            return Response(
+                {'error': 'Only club admins can delete projects'}, 
+                status=status.HTTP_403_FORBIDDEN
+            )
+        
+        project = self.get_object(club_name, project_id)
+        project.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+    
+    def _has_admin_permission(self, request, club_name, project_id):
+        club = get_object_or_404(Club, club_slug=club_name)
+        project = get_object_or_404(Project, id=project_id, club=club)
+        
+        return (self._is_club_admin(request.user, club) or 
+                self._is_project_admin(request.user, project))
+    
+    def _is_club_admin(self, user, club):
+        try:
+            membership = Membership.objects.get(user=user, club=club)
+            return membership.roles.filter(role_name__icontains='admin').exists()
+        except Membership.DoesNotExist:
+            return False
+    
+    def _is_project_admin(self, user, project):
+        try:
+            project_membership = ProjectMembership.objects.get(user=user, project=project)
+            return project_membership.user_role.filter(role_name__icontains='admin').exists()
+        except ProjectMembership.DoesNotExist:
+            return False
+
+
+class ProjectListTasksView(APIView):
+    """List all tasks or create new task for project"""
+    permission_classes = [IsAuthenticated, IsClubAdminOrProjectMember]
+
+    def get(self, request, club_name, project_id):
+        project = get_object_or_404(Project, id=project_id)
+        tasks = Task.objects.filter(task_project=project)
+        serializer = TaskSerializer(tasks, many=True)
+        return Response(serializer.data)
+
+    def post(self, request, club_name, project_id):
+        project = get_object_or_404(Project, id=project_id)
+        data = request.data.copy()
+        data['task_project'] = project_id
+        serializer = TaskSerializer(data=data)
+        if serializer.is_valid():
+            serializer.save()
+            return Response(serializer.data, status=status.HTTP_201_CREATED)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+
+class TaskDetailView(APIView):
+    """Individual task operations"""
+    permission_classes = [IsAuthenticated, IsClubAdminOrProjectMember]
+
+    def get_object(self, club_name, project_id, task_id):
+        project = get_object_or_404(Project, id=project_id)
+        return get_object_or_404(Task, id=task_id, task_project=project)
+
+    def get(self, request, club_name, project_id, task_id):
+        task = self.get_object(club_name, project_id, task_id)
+        serializer = TaskSerializer(task)
+        return Response(serializer.data)
+    
+    def put(self, request, club_name, project_id, task_id):
+        task = self.get_object(club_name, project_id, task_id)
+        
+        # Check if user can edit this task (task owner, project admin, or club admin)
+        if not self._can_edit_task(request.user, task, club_name):
+            return Response(
+                {'error': 'You can only edit your own tasks unless you are an admin'}, 
+                status=status.HTTP_403_FORBIDDEN
+            )
+        
+        serializer = TaskSerializer(task, data=request.data)
+        if serializer.is_valid():
+            serializer.save()
+            return Response(serializer.data)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+    
+    def patch(self, request, club_name, project_id, task_id):
+        task = self.get_object(club_name, project_id, task_id)
+        
+        # Check if user can edit this task
+        if not self._can_edit_task(request.user, task, club_name):
+            return Response(
+                {'error': 'You can only edit your own tasks unless you are an admin'}, 
+                status=status.HTTP_403_FORBIDDEN
+            )
+        
+        serializer = TaskSerializer(task, data=request.data, partial=True)
+        if serializer.is_valid():
+            serializer.save()
+            return Response(serializer.data)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+    
+    def delete(self, request, club_name, project_id, task_id):
+        task = self.get_object(club_name, project_id, task_id)
+        
+        # Check if user can delete this task
+        if not self._can_edit_task(request.user, task, club_name):
+            return Response(
+                {'error': 'You can only delete your own tasks unless you are an admin'}, 
+                status=status.HTTP_403_FORBIDDEN
+            )
+        
+        task.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+    
+    def _can_edit_task(self, user, task, club_name):
+        # Task owner can always edit
+        if task.task_user == user:
+            return True
+        
+        # Check if user is club admin or project admin
+        club = get_object_or_404(Club, club_slug=club_name)
+        
+        # Club admin check
+        try:
+            membership = Membership.objects.get(user=user, club=club)
+            if membership.roles.filter(role_name__icontains='admin').exists():
+                return True
+        except Membership.DoesNotExist:
+            pass
+        
+        # Project admin check
+        try:
+            project_membership = ProjectMembership.objects.get(user=user, project=task.task_project)
+            if project_membership.user_role.filter(role_name__icontains='admin').exists():
+                return True
+        except ProjectMembership.DoesNotExist:
+            pass
+        
+        return False
+
+
+class EventsListView(APIView):
+    """List all events or create new event for project"""
+    permission_classes = [IsAuthenticated, IsClubAdminOrProjectMember]
+
+    def get(self, request, club_name, project_id):
+        project = get_object_or_404(Project, id=project_id)
+        events = Event.objects.filter(event_project=project)
+        serializer = EventSerializer(events, many=True)
+        return Response(serializer.data)
+
+    def post(self, request, club_name, project_id):
+        project = get_object_or_404(Project, id=project_id)
+        data = request.data.copy()
+        data['event_project'] = project_id
+        serializer = EventSerializer(data=data)
+        if serializer.is_valid():
+            serializer.save()
+            return Response(serializer.data, status=status.HTTP_201_CREATED)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+
+class EventDetailView(APIView):
+    """Individual event operations"""
+    permission_classes = [IsAuthenticated, IsClubAdminOrProjectMember]  # View access
+    
+    def get_object(self, club_name, project_id, event_id):
+        project = get_object_or_404(Project, id=project_id)
+        return get_object_or_404(Event, id=event_id, event_project=project)
+    
+    def get(self, request, club_name, project_id, event_id):
+        event = self.get_object(club_name, project_id, event_id)
+        serializer = EventSerializer(event)
+        return Response(serializer.data)
+    
+    def put(self, request, club_name, project_id, event_id):
+        # Only club/project admins can edit events
+        if not self._has_admin_permission(request, club_name, project_id):
+            return Response(
+                {'error': 'You need admin permissions to edit events'}, 
+                status=status.HTTP_403_FORBIDDEN
+            )
+        
+        event = self.get_object(club_name, project_id, event_id)
+        serializer = EventSerializer(event, data=request.data)
+        if serializer.is_valid():
+            serializer.save()
+            return Response(serializer.data)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+    
+    def patch(self, request, club_name, project_id, event_id):
+        # Only club/project admins can edit events
+        if not self._has_admin_permission(request, club_name, project_id):
+            return Response(
+                {'error': 'You need admin permissions to edit events'}, 
+                status=status.HTTP_403_FORBIDDEN
+            )
+        
+        event = self.get_object(club_name, project_id, event_id)
+        serializer = EventSerializer(event, data=request.data, partial=True)
+        if serializer.is_valid():
+            serializer.save()
+            return Response(serializer.data)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+    
+    def delete(self, request, club_name, project_id, event_id):
+        # Only club/project admins can delete events
+        if not self._has_admin_permission(request, club_name, project_id):
+            return Response(
+                {'error': 'You need admin permissions to delete events'}, 
+                status=status.HTTP_403_FORBIDDEN
+            )
+        
+        event = self.get_object(club_name, project_id, event_id)
+        event.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+    
+    def _has_admin_permission(self, request, club_name, project_id):
+        club = get_object_or_404(Club, club_slug=club_name)
+        project = get_object_or_404(Project, id=project_id, club=club)
+        
+        # Check if user is club admin
+        try:
+            membership = Membership.objects.get(user=request.user, club=club)
+            if membership.roles.filter(role_name__icontains='admin').exists():
+                return True
+        except Membership.DoesNotExist:
+            pass
+        
+        # Check if user is project admin
+        try:
+            project_membership = ProjectMembership.objects.get(user=request.user, project=project)
+            if project_membership.user_role.filter(role_name__icontains='admin').exists():
+                return True
+        except ProjectMembership.DoesNotExist:
+            pass
+        
+        return False

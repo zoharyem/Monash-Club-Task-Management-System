@@ -108,7 +108,7 @@ class ProjectMembership(models.Model):
         if is_new and self.user_role.count() == 0:
             default_role, _ = ProjectRole.objects.get_or_create(
                 project=self.project,
-                role_name="member"  # or whatever your default should be
+                role_name="Member"  # or whatever your default should be
             )
             self.user_role.add(default_role) 
 
@@ -141,7 +141,7 @@ class Task(models.Model):
     task_project = models.ForeignKey(Project, on_delete=models.CASCADE)
     task_name = models.CharField(max_length=40)
     task_desc = models.CharField(max_length=150)
-    task_due_date = models.DateField(auto_now=True)
+    task_due_date = models.DateField(auto_now_add=True)
     task_subtasks = models.ManyToManyField("self", symmetrical=False, blank=True)
     task_status = models.ForeignKey(TaskStatus, blank=True, null=True, on_delete=models.CASCADE)
 
