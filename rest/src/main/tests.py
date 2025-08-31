@@ -9,6 +9,9 @@ from rest_framework import status
 from datetime import date, timedelta
 from unittest.mock import patch
 from django.db import IntegrityError
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError
+from django.db.models import QuerySet
 
 from main.models import (
     User, Club, ClubRole, Membership, Project, ProjectRole, 
@@ -19,6 +22,7 @@ from main.permissions import (
     IsProjectAdmin, IsProjectMember, IsClubAdminOrProjectAdmin,
     IsClubAdminOrProjectMember, IsOwner
 )
+from main.validators import PasswordComplexityValidator
 
 User = get_user_model()
 
@@ -976,14 +980,6 @@ class UserAPITestCase(BaseAPITestCase):
 class EventAPITestCase(BaseAPITestCase):
     """Test Event-related API endpoints"""
     
-from django.contrib.auth.password_validation import validate_password
-from django.core.exceptions import ValidationError
-from main.models import Club, User, Membership
-from main.validators import PasswordComplexityValidator
-
-# Create your tests here.
-class ClubTestCase(TestCase):
-
     def setUp(self):
         super().setUp()
         
@@ -1545,14 +1541,6 @@ class PerformanceTestCase(BaseAPITestCase):
     def test_project_with_members_performance(self):
         """Test project with members endpoint performance"""
         self.authenticate_as('club_admin')
-        # create users with proper hashed passwords
-        User.objects.create_user(username="eenow", first_name="iain", last_name="hill-lynch", password="SecurePass123!")
-        User.objects.create_user(username="killbotvi", first_name="max", last_name="crosby", password="SecurePass123!")
-        User.objects.create_user(username="benji", first_name="benjamin", last_name="Arie Kabillo", password="SecurePass123!")
-        User.objects.create_user(username="Zohar", first_name="zohar", last_name="yemini", password="SecurePass123!")
-
-        # create club
-        Club.objects.create(club_name="monash judo", club_desc="the monash university judo club")
         
         # Test with a club that has many members
         large_club = self.clubs[0]  # Should have many members from setup
