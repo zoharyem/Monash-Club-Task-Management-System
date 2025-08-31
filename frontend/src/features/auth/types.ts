@@ -1,6 +1,10 @@
 // Canonical app user and auth
 export interface User { id: number; name: string; email: string }
-export interface AuthResponse { access: string; user: User }
+export interface AuthResponse { 
+  access: string; 
+  user: User;
+  refresh?: string; // Optional refresh token for token rotation
+}
 
 // Bodies sent to backend
 export type LoginBody = { username: string; password: string }

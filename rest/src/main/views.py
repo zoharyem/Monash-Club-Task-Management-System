@@ -61,10 +61,30 @@ class Signup(APIView):
         if serializer.is_valid():
             user = serializer.save()
             token, _ = Token.objects.get_or_create(user=user)
-            return Response(
-                {"token": token.key, "user_id": user.id, "username": user.username},
-                status=status.HTTP_201_CREATED,
+            
+            # Create response with user data and token
+            response_data = {
+                "access": token.key,
+                "user": {
+                    "id": user.id,
+                    "name": user.username,
+                    "email": user.email or ""
+                }
+            }
+            
+            response = Response(response_data, status=status.HTTP_201_CREATED)
+            
+            # Set authentication cookies
+            response.set_cookie(
+                'auth_token',
+                token.key,
+                max_age=24*60*60,  # 24 hours
+                httponly=False,  # Allow JavaScript access
+                samesite='Lax',
+                secure=False  # Set to True in production with HTTPS
             )
+            
+            return response
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
 
@@ -77,13 +97,44 @@ class ObtainAuthTokenBrowsable(ObtainAuthToken):
     def post(self, request, *args, **kwargs):
         response = super().post(request, *args, **kwargs)
         token = Token.objects.get(key=response.data["token"])
-        return Response(
-            {
-                "token": token.key,
-                "user_id": token.user_id,
-                "username": token.user.username,
+        
+        # Create response with user data and token
+        response_data = {
+            "access": token.key,
+            "user": {
+                "id": token.user.id,
+                "name": token.user.username,
+                "email": token.user.email or ""
             }
+        }
+        
+        response = Response(response_data)
+        
+        # Set authentication cookies
+        response.set_cookie(
+            'auth_token',
+            token.key,
+            max_age=24*60*60,  # 24 hours
+            httponly=False,  # Allow JavaScript access
+            samesite='Lax',
+            secure=False  # Set to True in production with HTTPS
         )
+        
+        return response
+
+
+class Logout(APIView):
+    """Logout view that clears authentication cookies"""
+    
+    def post(self, request, format=None):
+        response = Response({"message": "Logged out successfully"})
+        
+        # Clear authentication cookies
+        response.delete_cookie('auth_token')
+        response.delete_cookie('auth_user')
+        response.delete_cookie('auth_refresh')
+        
+        return response
 
 
 class UserList(APIView):
