@@ -15,3 +15,46 @@
 @media (prefers-color-scheme: light) {
   :root { color: #213547; background-color: #ffffff; }
 }
+
+/* Custom scrollbar styles for better UX */
+.scrollbar-thin::-webkit-scrollbar {
+  width: 8px;
+}
+
+.scrollbar-thin::-webkit-scrollbar-track {
+  background: transparent;
+  border-radius: 10px;
+  margin: 4px 0;
+}
+
+.scrollbar-thin::-webkit-scrollbar-thumb {
+  background: rgba(156, 163, 175, 0.6);
+  border-radius: 10px;
+  transition: background 0.2s ease;
+  border: 2px solid transparent;
+  background-clip: content-box;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+.scrollbar-thin::-webkit-scrollbar-thumb:hover {
+  background: rgba(156, 163, 175, 0.8);
+  background-clip: content-box;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+}
+
+/* Firefox scrollbar styles */
+.scrollbar-thin {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(156, 163, 175, 0.6) transparent;
+}
+
+/* Smooth scrolling for better UX */
+.scrollbar-thin {
+  scroll-behavior: smooth;
+}
+
+/* Custom scrollbar for webkit browsers with better visibility */
+.scrollbar-thin::-webkit-scrollbar-thumb:active {
+  background: rgba(156, 163, 175, 1);
+  background-clip: content-box;
+}
