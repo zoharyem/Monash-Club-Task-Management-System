@@ -147,15 +147,28 @@ class TaskSerializer(serializers.ModelSerializer):
  #  ecific endpoints
 class SignupSerializer(serializers.ModelSerializer):
     password = serializers.CharField(write_only=True)
+    email = serializers.EmailField(required=True, error_messages={
+        'required': 'Email is required.',
+        'invalid': 'Enter a valid email address.',
+        'blank': 'Email cannot be blank.'
+    })
 
     class Meta:
         model = User
         fields = ('username', 'password', 'email')
 
+    def validate_email(self, value):
+        """
+        Check that the email is not already in use.
+        """
+        if User.objects.filter(email=value).exists():
+            raise serializers.ValidationError("A user with this email already exists.")
+        return value
+
     def create(self, validated_data):
         user = User.objects.create_user(
             username=validated_data['username'],
-            email=validated_data.get('email', ''),
+            email=validated_data['email'],
             password=validated_data['password']
         )
         return user
