@@ -8,6 +8,7 @@ app_name = "main"
 urlpatterns = [
     path("login/", views.ObtainAuthTokenBrowsable.as_view(), name="login"),
     path("signup/", views.Signup.as_view(), name="signup"),
+    path("logout/", views.Logout.as_view(), name="logout"),
     path("user/", views.UserList.as_view(), name="user view"),
     path("user/<str:username>", views.UserDetail.as_view(), name="user view"),
     path(
