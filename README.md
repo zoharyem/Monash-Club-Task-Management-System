@@ -1,55 +1,156 @@
 # Monash Club Task Management
 
-## Launch backend 
+A full-stack web application for managing tasks within Monash University clubs, built with Django (backend) and React (frontend).
 
-### Local
-```sh 
+## Architecture Overview
+
+The application consists of two main components:
+- **Backend**: Django REST API with PostgreSQL/SQLite database support
+- **Frontend**: React application built with Vite, served by Django in production
+
+## Environment Configuration
+
+### Local Development
+
+The app automatically detects local development and configures itself accordingly:
+
+#### Backend (Django)
+```sh
 cd rest
 # activate python venv
-source .venv/bin/activate # sorry if youre on windows idk what the command is
+source .venv/bin/activate # On Windows: .venv\Scripts\activate
 cd src/
 python3 manage.py runserver
 ```
 
-## Production DB notes
+**Local Database**: Uses SQLite by default (`db.sqlite3`)
+- No additional configuration required
+- Run `python3 manage.py migrate` to set up initial database schema
 
-### Local development
-Please ensure the .env file does not contain PGHOST, including this environment variable
-will attempt to connect to the cloud hosted development database.
-
-When this is disabled, django will default to sqlite.
-
-To reinstantiate models and set DB connection etc, run ` python3 manage.py migrate `
-
-### Deployment to managed DB
-These instructions mostly affect CI scripts, but can be used to assist with a manual
-deployment, or double check the conncetion to the database.
-
-For hosting, assuming the django application is hosted with another cloud provider
-the connection environment variables should be passed through the cloud environment setup.
-
-For local execution, rename example.env to .env, uncomment PGHOST definition and fill in the password. Then run  ` python3 manage.py migrate `
-
-Running the app from here should connect to the database. Connection issues at this point
-are likely to do with the firewall. 
-
-### Azure
-```sh 
-## ok this is done with azure and gitlab actions. in the startup command section have 
-gunicorn --bind=0.0.0.0 --timeout 600 src.wsgi --chdir src
-```
-
-## Launch frontend
-
-### Local
+#### Frontend (React)
 ```sh
 # ensure backend is already running, open a new terminal
 cd frontend/
 npm run dev
 ```
 
+**Local Development Features**:
+- Development server runs on `http://localhost:5173`
+- Automatic proxy configuration routes `/api` calls to backend at `http://localhost:8000`
+- Hot module replacement enabled
+- Uses development-specific CORS settings
 
+### Production Deployment
 
+The app automatically switches to production mode when deployed:
+
+#### Backend Production
+- **Database**: PostgreSQL (configured via environment variables)
+- **Server**: Gunicorn with WSGI
+- **Static Files**: Served by Django with WhiteNoise middleware
+- **Security**: HTTPS enforced, secure cookies enabled
+
+#### Frontend Production
+- **Build**: Static files built to `/frontend/dist` directory
+- **Serving**: Django serves the built React app
+- **Routing**: All non-API routes serve the React application (SPA routing)
+
+## Database Configuration
+
+### Local Development (SQLite)
+- **Default**: No configuration needed
+- **File**: `rest/src/db.sqlite3`
+- **Command**: `python3 manage.py migrate`
+
+### Production (PostgreSQL)
+To switch to PostgreSQL, set these environment variables:
+```sh
+# Copy example.env to .env and uncomment PGHOST
+PGHOST=your-postgres-host
+PGUSER=your-username
+PGPORT=5432
+PGDATABASE=your-database
+PGPASSWORD=your-password
+```
+
+**Note**: When `PGHOST` is set, Django automatically switches from SQLite to PostgreSQL.
+
+## Environment Variables
+
+### Backend (.env file)
+```sh
+# Database (optional - defaults to SQLite if not set)
+PGHOST=your-postgres-host
+PGUSER=your-username
+PGPORT=5432
+PGDATABASE=your-database
+PGPASSWORD=your-password
+
+# Django settings
+CLOUD_HOST=your-production-domain
+```
+
+### Frontend
+The frontend automatically detects the environment:
+- **Local**: Uses proxy to backend at `localhost:8000`
+- **Production**: Uses `VITE_API_URL` environment variable
+
+## Deployment
+
+### Docker Deployment
+The application includes a multi-stage Dockerfile that:
+1. Builds the React frontend
+2. Sets up the Python backend
+3. Combines both into a single production image
+
+**Production Command**:
+```sh
+gunicorn --bind=0.0.0.0 --timeout 600 src.wsgi --chdir src
+```
+
+### Azure Deployment
+- Configured for Azure Container Apps
+- Uses GitLab CI/CD for automated deployment
+- Environment variables configured through Azure environment settings
+
+## Development Workflow
+
+1. **Start Backend**: Run Django development server
+2. **Start Frontend**: Run Vite development server
+3. **API Calls**: Frontend automatically proxies to backend
+4. **Database**: Use SQLite for local development
+5. **Build**: Frontend builds to `/frontend/dist` for production
+
+## Security Notes
+
+### Local Development
+- DEBUG mode enabled
+- HTTP cookies allowed
+- CORS configured for localhost
+- SQLite database (file-based)
+
+### Production
+- DEBUG mode disabled
+- HTTPS cookies enforced
+- CORS restricted to production domains
+- PostgreSQL with proper authentication
+- Security headers enabled
+
+## Troubleshooting
+
+### Common Issues
+1. **Database Connection**: Ensure `.env` file is properly configured for PostgreSQL
+2. **CORS Errors**: Check that frontend origin is in `CORS_ALLOWED_ORIGINS`
+3. **Static Files**: Run `python3 manage.py collectstatic` in production
+4. **Port Conflicts**: Backend uses 8000, Frontend uses 5173
+
+### Reset Local Database
+```sh
+cd rest/src/
+rm db.sqlite3
+python3 manage.py migrate
+python3 manage.py createsuperuser  # Optional
+```
 
 ## Getting started
 
