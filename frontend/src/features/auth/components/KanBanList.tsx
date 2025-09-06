@@ -34,16 +34,18 @@ export function KanBanList({ status, taskData }: KanBanListProps) {
   const listColour = listColourMap();
 
   return (
-    <div className={`flex flex-col min-h-0 border ${listColour.base} ${listColour.border} rounded-lg w-72`}>
-      <div className={`flex items-center ${listColour.header} text-gray-800 px-3 py-1`}>
-          <h2 className=" font-bold">{status + " (" + KanBanTaskComponents.length + ")"}</h2>
-          <AddTaskButton/>
-      </div>
-      <div className="flex-1 flex flex-col gap-3 p-3 overflow-y-auto min-h-0"> 
-        {KanBanTaskComponents}
-      </div>
+  <div className={`flex flex-col min-h-0 border ${listColour.base} ${listColour.border} rounded-lg w-72`}>
+    <div className={`flex items-center justify-between ${listColour.header} text-gray-800 px-3 py-1`}>
+      <h2 className="font-bold">
+        {status + " (" + KanBanTaskComponents.length + ")"}
+      </h2>
+      <AddTaskButton />
     </div>
-  );
+    <div className="flex-1 flex flex-col gap-3 p-3 overflow-y-auto min-h-0">
+      {KanBanTaskComponents}
+    </div>
+  </div>
+);
 }
 
 export function KanBanTaskComponent({ task }: KanBanTaskProps) {
