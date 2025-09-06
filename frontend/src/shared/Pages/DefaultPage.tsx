@@ -10,7 +10,7 @@ export function Page({content}: PageProps) {
     return (
         <div className="w-full h-screen flex flex-col">
             <div className="flex flex-row items-center space-x-4 p-4 bg-blue-100 flex-shrink-0">
-                <img src={armsOfMonash} alt="" className="w-12 h-12 ml-2 mr-20" />
+                <img src="/static/Arms_of_Monash_University.svg" alt="Arms of Monash" className="w-12 h-12 ml-2 mr-20" />
                 <h1 className="text-4xl font-bold text-gray-700">CS-17 Task Manager</h1>
             </div>
             <div className="flex flex-row flex-1">

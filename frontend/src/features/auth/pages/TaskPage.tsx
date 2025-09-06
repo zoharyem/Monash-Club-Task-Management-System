@@ -26,32 +26,6 @@ export function TaskPage() {
         fetchData();
     }, []);
 
-    // useEffect(() => {
-    //     const fetchData = async () => {
-    //         try {
-    //             const ret = await getUserClubs(u);
-    //             setClubData(ret);
-    //             console.log("Fetched clubs:", ret);
-    //         } catch (err) {
-    //             console.error("Error fetching clubs:", err);
-    //         }
-    //     };
-    //     fetchData();
-    // }, []);
-
-    // useEffect(() => {
-    //     const fetchData = async () => {
-    //         try {
-    //             const ret = await getUserProjects(u);
-    //             setprojectData(ret);
-    //             console.log("Fetched projects:", ret);
-    //         } catch (err) {
-    //             console.error("Error fetching projects:", err);
-    //         }
-    //     };
-    //     fetchData();
-    // }, []);
-
     const clubData: string[] = taskData.reduce<string[]>((acc, task) => 
         acc.includes(task.club_name) ? acc : [...acc, task.club_name], []);
     

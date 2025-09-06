@@ -8,6 +8,7 @@ export async function getUserTasks(user: User): Promise<Task[]> {
     return response.data
 }
 
+// no endpoint
 export async function getUserClubs(user: User): Promise<Club[]> {
     const response = await api.get(`user/${user.name}/clubs`)
     return response.data
@@ -18,7 +19,8 @@ export async function getUserProjects(user: User): Promise<Project[]> {
     return response.data
 }
 
-// export async function postUserTask(user: User): Promise<Task> {
-//   const response = await api.post(`user/${user.name}/projects/tasks`)
-//   return response.data
-// }
+//add task
+
+//edit task
+
+//delete task
