@@ -4,6 +4,7 @@ import { KanBanList } from "../components/KanBanList";
 import { User, Task, Club, Project } from "../types";
 import { faCheck} from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { Tabs } from "@/shared/components/Tab"
 
 const u: User = {
         username: "eenow_1",
@@ -13,6 +14,7 @@ const u: User = {
     } // test user
 
 export function TaskPage() {
+
     const [showFilterPopup, setShowFilterPopup] = useState(false);
     const [taskData, setTaskData] = useState<Task[]>([]);
     const [selectedClubs, setSelectedClubs] = useState<string[]>([]);
@@ -65,10 +67,25 @@ export function TaskPage() {
                     </FilterPopup>
                 )}
             </div>
-            <div className="flex flex-1 justify-evenly gap-4"> 
-                <KanBanList status="todo" taskData={filteredTasks} /> 
-                <KanBanList status="in-progress" taskData={filteredTasks} />
-                <KanBanList status="done" taskData={filteredTasks} /> 
+            <div>
+              <Tabs 
+              tabs = {[
+                {
+                  id: "kanban", 
+                  title: "Kanban", 
+                  content: 
+                  <div className="flex flex-1 justify-evenly gap-4"> 
+                    <KanBanList status="todo" taskData={filteredTasks} /> 
+                    <KanBanList status="in-progress" taskData={filteredTasks} />
+                    <KanBanList status="done" taskData={filteredTasks} /> 
+                  </div>
+                  }, {
+                    id: "tasks", 
+                    title: "Tasks", 
+                    content: <p> Tasks</p>
+                  }
+              ]}>
+              </Tabs>
             </div>
         </div>
     )
