@@ -277,7 +277,7 @@ class Command(BaseCommand):
             project = Project.objects.create(
                 club=club,
                 project_name=project_name[:40],  # Respect max_length
-                projet_desc=self.fake.text(max_nb_chars=100)
+                project_desc=self.fake.text(max_nb_chars=100)
             )
             projects.append(project)
         
