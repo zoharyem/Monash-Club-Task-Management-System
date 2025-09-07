@@ -134,4 +134,20 @@ class Migration(migrations.Migration):
                 'unique_together': {('club', 'user')},
             },
         ),
+        migrations.CreateModel(
+            name='Task',
+            fields=[
+                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
+                ('task_name', models.CharField(max_length=40)),
+                ('task_desc', models.CharField(max_length=150)),
+                ('task_due_date', models.DateField(auto_now=True)),
+                ('task_project', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to='main.project')),
+                ('task_subtasks', models.ManyToManyField(to='main.task')),
+                ('task_user', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to=settings.AUTH_USER_MODEL)),
+                ('task_status', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.CASCADE, to='main.taskstatus')),
+            ],
+            options={
+                'constraints': [models.CheckConstraint(check=models.Q(('task_user__isnull', False), ('task_project__isnull', False)), name='Needs to have a user or a project')],
+            },
+        ),
     ]
