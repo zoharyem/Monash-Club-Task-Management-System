@@ -49,24 +49,20 @@ class HasProjectRole(permissions.BasePermission):
         if not request.user.is_authenticated:
             return False
             
-        # Get project identifier from URL (could be project name or ID)
-        project_name = view.kwargs.get('project_name')
+        # Get project identifier from URL (now using project_id)
         project_id = view.kwargs.get('project_id')
         club_name = view.kwargs.get('club_name')  # Often projects are nested under clubs
         
-        if not (project_name or project_id):
+        if not project_id:
             return False
         
         try:
-            # Find the project
-            if project_name and club_name:
-                # URL pattern like: /clubs/tech-club/projects/website-redesign/
-                club = Club.objects.get(club_name=club_name)
-                project = Project.objects.get(project_name=project_name, club=club)
-            elif project_name:
-                # URL pattern like: /projects/website-redesign/
-                project = Project.objects.get(project_name=project_name)
-            elif project_id:
+            # Find the project by ID
+            if club_name:
+                # URL pattern like: /clubs/tech-club/projects/123/
+                club = Club.objects.get(club_slug=club_name)
+                project = Project.objects.get(id=project_id, club=club)
+            else:
                 # URL pattern like: /projects/123/
                 project = Project.objects.get(id=project_id)
             

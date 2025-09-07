@@ -151,10 +151,8 @@ class Task(models.Model):
 
     class Meta:
         constraints = [
-            models.CheckConstraint(condition=Q(task_user__isnull=False) & Q(task_project__isnull=False), 
+            models.CheckConstraint(check=Q(task_user__isnull=False) & Q(task_project__isnull=False), 
             name='Needs to have a user or a project'), 
-
-#            models.CheckConstraint(condition=Q(
         ]
 
 

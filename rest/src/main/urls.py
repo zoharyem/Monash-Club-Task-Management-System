@@ -33,9 +33,26 @@ path('club/<str:club_name>/<int:project_id>/tasks/<int:task_id>/',
      views.TaskDetailView.as_view(), 
      name="Individual task operations"),
      
-path('club/<str:club_name>/<int:project_id>/events/<int:event_id>/', 
+    path('club/<str:club_name>/<int:project_id>/events/<int:event_id>/', 
      views.EventDetailView.as_view(), 
      name="Individual event operations"),
+    
+    # User-specific club and project endpoints
+    path('user/<str:username>/<str:club_slug>/projects/', 
+     views.UserClubProjectsView.as_view(), 
+     name="User club projects"),
+    path('user/<str:username>/<str:club_slug>/<int:project_id>/', 
+     views.UserClubProjectDetailView.as_view(), 
+     name="User club project detail"),
+    path('user/<str:username>/<str:club_slug>/<int:project_id>/tasks/', 
+     views.UserClubProjectTasksView.as_view(), 
+     name="User club project tasks"),
+    path('user/<str:username>/<str:club_slug>/<int:project_id>/<int:task_pk>/', 
+     views.UserClubProjectTaskDetailView.as_view(), 
+     name="User club project task detail"),
+    path('user/<str:username>/<str:club_slug>/<int:project_id>/<int:task_pk>/subtasks/', 
+     views.UserClubProjectSubtaskView.as_view(), 
+     name="User club project subtask creation"),
     
 ]
 
