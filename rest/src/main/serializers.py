@@ -117,8 +117,15 @@ class TaskSerializer(serializers.ModelSerializer):
     task_status = serializers.SlugRelatedField(
         many=False,
         slug_field='task_status_name',
-        queryset=TaskStatus.objects.all()
+        queryset=TaskStatus.objects.all(),
+        required=False,
+        allow_null=True
     )
+    
+    def validate_task_status(self, value):
+        # If a task_status is provided, we need to ensure it's valid for the project
+        # This will be handled in the create method
+        return value
 
     print(club_name)
 
@@ -126,14 +133,36 @@ class TaskSerializer(serializers.ModelSerializer):
     def create(self, validated_data):
         print(validated_data)
         username = validated_data.pop('username')
-        status = validated_data.pop('task_status')  
+        status = validated_data.pop('task_status', None)  # Make it optional
         
         user = get_object_or_404(User, username=username)
+        
+        # If status is provided, we need to find the correct TaskStatus for this project
+        if status and 'task_project' in validated_data:
+            project = validated_data['task_project']
+            # Find the TaskStatus for this specific project
+            try:
+                status = TaskStatus.objects.get(
+                    task_status_name=status.task_status_name,
+                    task_status_project=project
+                )
+            except TaskStatus.DoesNotExist:
+                # If no TaskStatus exists for this project, create one
+                status = TaskStatus.objects.create(
+                    task_status_name=status.task_status_name,
+                    task_status_project=project
+                )
+            except TaskStatus.MultipleObjectsReturned:
+                # If multiple exist, take the first one
+                status = TaskStatus.objects.filter(
+                    task_status_name=status.task_status_name,
+                    task_status_project=project
+                ).first()
         
         print(user) 
         task = Task.objects.create(
             task_user=user,
-            task_status = status,
+            task_status=status,
             **validated_data 
         )
         
