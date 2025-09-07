@@ -4,18 +4,18 @@ import type { User, Club, Project, Task as _Task } from "../types"
 export type Task = _Task
 
 export async function getUserTasks(user: User): Promise<Task[]> {
-    const response = await api.get(`user/${user.name}/tasks`)
+    const response = await api.get(`user/${user.username}/tasks`)
     return response.data
 }
 
 // no endpoint
 export async function getUserClubs(user: User): Promise<Club[]> {
-    const response = await api.get(`user/${user.name}/clubs`)
+    const response = await api.get(`user/${user.username}/clubs`)
     return response.data
 }
 
 export async function getUserProjects(user: User): Promise<Project[]> {
-    const response = await api.get(`user/${user.name}/projects`)
+    const response = await api.get(`user/${user.username}/projects`)
     return response.data
 }
 

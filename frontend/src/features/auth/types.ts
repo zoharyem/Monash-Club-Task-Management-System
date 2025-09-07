@@ -1,5 +1,10 @@
 // Canonical app user and auth
-export interface User { id: number; name: string; email: string }
+export interface User {
+        username: string,
+        first_name: string,
+        last_name: string,
+        email: string
+    }
 export interface AuthResponse { 
   access: string; 
   user: User;
@@ -31,8 +36,8 @@ export interface Task {
   task_status: TaskStatus;
   task_name: string;
   task_desc: string;
-  task_due_date: Date;
-  task_subtasks: string;
+  task_due_date: string;
+  task_subtasks: Task[];
 }
 
 
