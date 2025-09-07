@@ -114,16 +114,10 @@ class TaskSerializer(serializers.ModelSerializer):
     club_name = serializers.CharField(source='task_project.club.club_name', read_only=True)
     task_user = serializers.StringRelatedField(read_only=True)
     task_project = serializers.StringRelatedField(read_only=True)
-    task_status = serializers.SlugRelatedField(
-        many=False,
-        slug_field='task_status_name',
-        queryset=TaskStatus.objects.all(),
-        required=False,
-        allow_null=True
-    )
+    task_status_name = serializers.CharField(write_only=True, required=False, allow_blank=True)
+    task_status = serializers.StringRelatedField(read_only=True)
     
-    def validate_task_status(self, value):
-        # If a task_status is provided, we need to ensure it's valid for the project
+    def validate_task_status_name(self, value):
         # This will be handled in the create method
         return value
 
@@ -133,29 +127,29 @@ class TaskSerializer(serializers.ModelSerializer):
     def create(self, validated_data):
         print(validated_data)
         username = validated_data.pop('username')
-        status = validated_data.pop('task_status', None)  # Make it optional
+        task_status_name = validated_data.pop('task_status_name', None)
         
         user = get_object_or_404(User, username=username)
+        project = validated_data.get('task_project')
         
-        # If status is provided, we need to find the correct TaskStatus for this project
-        if status and 'task_project' in validated_data:
-            project = validated_data['task_project']
-            # Find the TaskStatus for this specific project
+        status = None
+        # If task_status_name is provided, find or create the TaskStatus for this project
+        if task_status_name and project:
             try:
                 status = TaskStatus.objects.get(
-                    task_status_name=status.task_status_name,
+                    task_status_name=task_status_name,
                     task_status_project=project
                 )
             except TaskStatus.DoesNotExist:
                 # If no TaskStatus exists for this project, create one
                 status = TaskStatus.objects.create(
-                    task_status_name=status.task_status_name,
+                    task_status_name=task_status_name,
                     task_status_project=project
                 )
             except TaskStatus.MultipleObjectsReturned:
                 # If multiple exist, take the first one
                 status = TaskStatus.objects.filter(
-                    task_status_name=status.task_status_name,
+                    task_status_name=task_status_name,
                     task_status_project=project
                 ).first()
         
@@ -171,7 +165,7 @@ class TaskSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Task 
-        fields = ['id', 'task_user','club_name', 'task_project', 'task_status', 'task_name', 'task_desc', 'task_due_date', 'task_subtasks', 'username' ]
+        fields = ['id', 'task_user','club_name', 'task_project', 'task_status', 'task_name', 'task_desc', 'task_due_date', 'task_subtasks', 'username', 'task_status_name' ]
 
  #  ecific endpoints
 class SignupSerializer(serializers.ModelSerializer):
