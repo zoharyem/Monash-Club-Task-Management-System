@@ -5,7 +5,12 @@ import { User, Task, Club, Project } from "../types";
 import { faCheck} from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 
-const u: User = {id :1, name: "eenow_1", email: "email"} // test user
+const u: User = {
+        username: "eenow_1",
+        first_name: "iain",
+        last_name: "hill-lynch",
+        email: "@example.org"
+    } // test user
 
 export function TaskPage() {
     const [showFilterPopup, setShowFilterPopup] = useState(false);
@@ -91,54 +96,60 @@ function FilterPopup({ clubs, projects, setSelectedClubs, setSelectedProjects, o
         }
     };
     return (
-    <div className="fixed inset-0 backdrop-blur-xs bg-opacity-90 flex justify-center items-center">
-      <div className="bg-white p-6 rounded-lg shadow-lg w-96">
-        <h2 className="text-lg font-bold mb-4">Filter Tasks</h2>
+    <div className="fixed inset-0 backdrop-blur-sm bg-black/30 flex justify-center items-center">
+      <div className="bg-white p-6 rounded-2xl shadow-xl w-fit max-w-2xl">
+        <h2 className="text-xl font-bold mb-6 text-center">Filter Tasks</h2>
 
-        {/* Clubs
-        <div className="mb-4">
-          <h3 className="font-semibold mb-2">Clubs</h3>
-          <div className="gap-2">
-            {clubs.map((club) => (
-              <button
-                key={club.club_name}
-                onClick={() =>
-                  toggleSelection(club.club_name, localClubs, setLocalClubs)
-                }
-              >
-                club
-              </button>
-            ))}
-          </div>
-        </div> */}
-
-        {/* Projects */}
-        <div className="mb-4">
-        <h3 className="font-semibold mb-2">Projects</h3>
-            <div className="flex flex-col gap-2">
-                {projects.map((project) => (
+        {/* Two-column layout */}
+        <div className="grid grid-cols-2 gap-6 mb-6">
+          {/* Clubs */}
+          <div>
+            <h3 className="font-semibold mb-3 text-center">Clubs</h3>
+            <div className="flex flex-col items-center gap-2">
+              {clubs.map((club) => (
                 <button
-                    key={project}
-                    className={`w-48 p-2 border rounded text-left flex justify-between items-center transition-all
-                    bg-gray-100 hover:shadow hover:border-black`}
-                    onClick={() => toggleSelection(project, localProjects, setLocalProjects)}
+                  key={club}
+                  className="w-44 p-2 border rounded-lg flex justify-between items-center 
+                             bg-gray-50 hover:shadow-md hover:border-gray-400 transition-all"
+                  onClick={() => toggleSelection(club, localClubs, setLocalClubs)}
                 >
-                    <div className="font-semibold text-sm truncate">{project}</div>
-                    {localProjects.includes(project) && (
-                        <span className="w-5 flex justify-end" >
-                            <FontAwesomeIcon icon={faCheck} className="text-blue-500" size = "sm" />
-                        </span>
-                    )}
+                  <span className="font-medium text-sm truncate">{club}</span>
+                  {localClubs.includes(club) && (
+                    <FontAwesomeIcon icon={faCheck} className="text-blue-500 text-sm" />
+                  )}
                 </button>
-                ))}
+              ))}
             </div>
+          </div>
+
+          {/* Projects */}
+          <div>
+            <h3 className="font-semibold mb-3 text-center">Projects</h3>
+            <div className="flex flex-col items-center gap-2">
+              {projects.map((project) => (
+                <button
+                  key={project}
+                  className="w-44 p-2 border rounded-lg flex justify-between items-center 
+                             bg-gray-50 hover:shadow-md hover:border-gray-400 transition-all"
+                  onClick={() =>
+                    toggleSelection(project, localProjects, setLocalProjects)
+                  }
+                >
+                  <span className="font-medium text-sm truncate">{project}</span>
+                  {localProjects.includes(project) && (
+                    <FontAwesomeIcon icon={faCheck} className="text-blue-500 text-sm" />
+                  )}
+                </button>
+              ))}
+            </div>
+          </div>
         </div>
 
         {/* Actions */}
-        <div className="flex justify-end gap-3">
+        <div className="flex justify-center gap-4">
           <button
             onClick={onClose}
-            className="px-4 py-2 border rounded hover:bg-gray-200"
+            className="px-4 py-2 border rounded-lg hover:bg-gray-100 transition"
           >
             Cancel
           </button>
@@ -148,7 +159,7 @@ function FilterPopup({ clubs, projects, setSelectedClubs, setSelectedProjects, o
               setSelectedProjects(localProjects);
               onClose();
             }}
-            className="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600"
+            className="px-5 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition"
           >
             Apply
           </button>
