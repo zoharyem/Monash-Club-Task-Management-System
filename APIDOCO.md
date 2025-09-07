@@ -112,25 +112,93 @@ list all the users ?? idk might be useful for data leak purposes
 
 >I have it so you can add memberships from here but i reckon only a club should add members 
 
-## /api/user/\<username\>/projects
-all projects the user is in seems to work now I need t
-
-### get `/api/user/eagle/projects`
-```json
-```
 
 ## /api/user/\<username\>/\<club_slug\>/projects
 all projects for a specific club
+### GET `/api/user/alice_admin/tech-innovators-club/projects/`
+```json
+[
+    {
+        "id": 35,
+        "club": "Tech Innovators Club",
+        "project_name": "Digital Project",
+        "projet_desc": "Like prepare trouble consider."
+    },
+    {
+        "id": 37,
+        "club": "Tech Innovators Club",
+        "project_name": "Innovative Platform",
+        "projet_desc": "Who call whole forward beyond suddenly between. Address century that wide avoid sit enter."
+    }
+]
+```
 
-## /api/user/\<username\>/\<club_slug\>/\<project_name\>/
+### POST `/api/user/alice_admin/tech-innovators-club/projects/
+
+```json
+{
+    "project_name": "name",
+    "projet_desc":"desc 
+}
+```
+->
+
+```json
+{
+    "id": 38,
+    "club": "Academic Research Circle",
+    "project_name": "Test create project",
+    "projet_desc": "proj"
+}
+```
+
+## /api/user/\<username\>/\<club_slug\>/\<project_id\>/
 specific project
+GET `/api/user/alice_admin/academic-research-circle/38/`
+```json
+{
+    "id": 38,
+    "club": "Academic Research Circle",
+    "project_name": "Test create project",
+    "projet_desc": "proj"
+}
+```
+### PUT & PATCH are here for editing
 
-## /api/user/\<username\>/projects/tasks
-all the tasks assigned to the user
+
+
 
 ## /api/user/\<username\>/\<club_slug\>/\<project_name\>/tasks
 all tasks for a specific project
+### GET `api/user/alice_admin/academic-research-circle/38/tasks/`
 
+```json
+
+```
+
+
+### POST `api/user/alice_admin/academic-research-circle/38/tasks/`
+```json
+{
+"task_status_name":"In Progress",
+"task_name":"wort wort wort",
+"task_desc":"aragghhghh"
+}
+```
+->
+```json
+{
+    "id": 105,
+    "task_user": "alice_admin",
+    "club_name": "Academic Research Circle",
+    "task_project": "Test create project",
+    "task_status": "In Progress",
+    "task_name": "wort wort wort",
+    "task_desc": "aragghhghh",
+    "task_due_date": "2025-09-07",
+    "task_subtasks": []
+}
+```
 
 ## /api/user/\<username\>/\<club_slug\>/\<project_name\>/\<task_pk\>
 a specific task
