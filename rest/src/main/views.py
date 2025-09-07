@@ -688,12 +688,9 @@ class UserClubProjectsView(APIView):
             )
         
         # Create the project
-        data = request.data.copy()
-        data['club'] = club.id
-        
-        serializer = ProjectSerializer(data=data)
+        serializer = ProjectSerializer(data=request.data)
         if serializer.is_valid():
-            project = serializer.save()
+            project = serializer.save(club=club)
             
             # Automatically add the creator as a project admin
             admin_role, created = ProjectRole.objects.get_or_create(
@@ -848,12 +845,11 @@ class UserClubProjectTasksView(APIView):
         
         # Create the task
         data = request.data.copy()
-        data['task_project'] = project.id
-        data['task_user'] = user.id
+        data['username'] = user.username  # TaskSerializer expects username, not task_user
         
         serializer = TaskSerializer(data=data)
         if serializer.is_valid():
-            serializer.save()
+            task = serializer.save(task_project=project)
             return Response(serializer.data, status=status.HTTP_201_CREATED)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
@@ -983,12 +979,11 @@ class UserClubProjectSubtaskView(APIView):
         
         # Create the subtask
         data = request.data.copy()
-        data['task_project'] = project.id
-        data['task_user'] = user.id
+        data['username'] = user.username  # TaskSerializer expects username, not task_user
         
         serializer = TaskSerializer(data=data)
         if serializer.is_valid():
-            subtask = serializer.save()
+            subtask = serializer.save(task_project=project)
             
             # Add the subtask to the parent task
             parent_task.task_subtasks.add(subtask)
