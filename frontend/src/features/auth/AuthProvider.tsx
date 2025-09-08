@@ -14,6 +14,8 @@ const Ctx = createContext<AuthCtx | null>(null)
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
 
+  console.log("auth provider", user);
+
   useEffect(() => {
     // Load user data from cookies on mount
     const savedUser = authCookies.getUser()
