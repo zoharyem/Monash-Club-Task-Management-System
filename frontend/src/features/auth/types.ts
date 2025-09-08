@@ -1,6 +1,6 @@
 // Canonical app user and auth
 export interface User {
-        username: string,
+        name: string,
         first_name: string,
         last_name: string,
         email: string

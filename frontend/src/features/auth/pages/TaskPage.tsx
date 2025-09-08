@@ -5,20 +5,33 @@ import { User, Task, Club, Project, Membership } from "../types";
 import { faCheck} from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { Tabs } from "@/shared/components/Tab"
+import { getCookie } from "@/shared/lib/cookies";
+import { useAuthCtx } from "../AuthProvider";
 
-const u: User = {
-        username: "eenow_1",
-        first_name: "iain",
-        last_name: "hill-lynch",
-        email: "@example.org"
-    } // test user
+// const u: User = {
+//         username: "eenow_1",
+//         first_name: "iain",
+//         last_name: "hill-lynch",
+//         email: "@example.org"
+//     } // test user
     
-export function useFetchData<T>(
-  getter: (user: User) => Promise<T[]>,
-  setter: (data: T[]) => void,
-  user: User
-) {
-  useEffect(() => {
+
+
+export function TaskPage() {
+  
+  const [showFilterPopup, setShowFilterPopup] = useState(false);
+  const [taskData, setTaskData] = useState<Task[]>([]);
+  const [membershipData, setMembershipData] = useState<Membership[]>([]);
+  const [projectData, setProjectData] = useState<Project[]>([]);
+  const [selectedClubs, setSelectedClubs] = useState<string[]>([]);
+  const [selectedProjects, setSelectedProjects] = useState<string[]>([]); 
+  const { user } = useAuthCtx();
+  
+  async function useFetchData<T>(
+    getter: (user: User) => Promise<T[]>,
+    setter: (data: T[]) => void,
+    user: User
+  ) {
     const fetchData = async () => {
       try {
         const ret = await getter(user);
@@ -27,24 +40,21 @@ export function useFetchData<T>(
       } catch (err) {
         console.error("Error fetching:", err);
       }
-    };
-    fetchData();
-  }, []);
-}
-
-export function TaskPage() {
-
-    const [showFilterPopup, setShowFilterPopup] = useState(false);
-    const [taskData, setTaskData] = useState<Task[]>([]);
-    const [membershipData, setMembershipData] = useState<Membership[]>([]);
-    const [projectData, setProjectData] = useState<Project[]>([]);
-    const [selectedClubs, setSelectedClubs] = useState<string[]>([]);
-    const [selectedProjects, setSelectedProjects] = useState<string[]>([]); 
-
-    useFetchData(getUserTasks, setTaskData, u);
-    useFetchData(getUserMemeberships, setMembershipData, u);
-    useFetchData(getUserProjects, setProjectData, u);
-
+       };
+       await fetchData();
+      }
+      useEffect(
+        () => {
+          if(!user){
+            return;
+          }
+          useFetchData(getUserTasks, setTaskData, user);
+          useFetchData(getUserMemeberships, setMembershipData, user);
+          useFetchData(getUserProjects, setProjectData, user);
+        }, [taskData, membershipData, projectData, user]);
+      if(!user){
+        return (<></>);
+      }
     const userClubs: string[] = membershipData.reduce<string[]>((acc, membership) => 
         acc.includes(membership.club) ? acc : [...acc, membership.club], []);
     
