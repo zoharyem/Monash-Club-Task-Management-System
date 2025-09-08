@@ -18,6 +18,7 @@ from rest_framework.renderers import JSONRenderer, BrowsableAPIRenderer
 from rest_framework.authtoken.views import ObtainAuthToken
 from rest_framework import status, viewsets
 from rest_framework.permissions import IsAuthenticated, IsAdminUser
+from rest_framework.authentication import TokenAuthentication
 
 
 def test(request):
@@ -76,6 +77,7 @@ class ObtainAuthTokenBrowsable(ObtainAuthToken):
     def post(self, request, *args, **kwargs):
         response = super().post(request, *args, **kwargs)
         token = Token.objects.get(key=response.data["token"])
+        print(token)
         
         # Create response with user data and token
         response_data = {
@@ -293,8 +295,9 @@ class ClubMembershipList(APIView):
 
 class UserProjects(APIView):
 
+    authentication_classes = [ TokenAuthentication ]
+    permission_classes = [ IsOwner]
 
-    permission_classes = [IsAuthenticated, IsOwner]
     def get(self, request, username):
         user = get_object_or_404(User, username=username)
         projects = ProjectMembership.objects.filter(user=user)
