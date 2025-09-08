@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
-import { getUserClubs, getUserProjects, getUserTasks } from "../api/tasksAPI";
-import { KanBanList } from "../components/KanBanList";
-import { User, Task, Club, Project } from "../types";
+import { getUserClubs, getUserProjects, getUserTasks, getUserMemeberships } from "../api/tasksAPI";
+import { KanBanList, TaskList } from "../components/TaskLists";
+import { User, Task, Club, Project, Membership } from "../types";
 import { faCheck} from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { Tabs } from "@/shared/components/Tab"
@@ -12,32 +12,44 @@ const u: User = {
         last_name: "hill-lynch",
         email: "@example.org"
     } // test user
+    
+export function useFetchData<T>(
+  getter: (user: User) => Promise<T[]>,
+  setter: (data: T[]) => void,
+  user: User
+) {
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        const ret = await getter(user);
+        setter(ret);
+        console.log("Fetched:", ret);
+      } catch (err) {
+        console.error("Error fetching:", err);
+      }
+    };
+    fetchData();
+  }, []);
+}
 
 export function TaskPage() {
 
     const [showFilterPopup, setShowFilterPopup] = useState(false);
     const [taskData, setTaskData] = useState<Task[]>([]);
+    const [membershipData, setMembershipData] = useState<Membership[]>([]);
+    const [projectData, setProjectData] = useState<Project[]>([]);
     const [selectedClubs, setSelectedClubs] = useState<string[]>([]);
     const [selectedProjects, setSelectedProjects] = useState<string[]>([]); 
-    // Absract away these functions
-    useEffect(() => {
-        const fetchData = async () => {
-            try {
-                const ret = await getUserTasks(u);
-                setTaskData(ret);
-                console.log("Fetched tasks:", ret);
-            } catch (err) {
-                console.error("Error fetching tasks:", err);
-            }
-        };
-        fetchData();
-    }, []);
 
-    const clubData: string[] = taskData.reduce<string[]>((acc, task) => 
-        acc.includes(task.club_name) ? acc : [...acc, task.club_name], []);
+    useFetchData(getUserTasks, setTaskData, u);
+    useFetchData(getUserMemeberships, setMembershipData, u);
+    useFetchData(getUserProjects, setProjectData, u);
+
+    const userClubs: string[] = membershipData.reduce<string[]>((acc, membership) => 
+        acc.includes(membership.club) ? acc : [...acc, membership.club], []);
     
-    const projectData: string[] = taskData.reduce<string[]>((acc, task) => 
-        acc.includes(task.task_project) ? acc : [...acc, task.task_project], []);
+    const userProjects: string[] = projectData.reduce<string[]>((acc, project) => 
+        acc.includes(project.project) ? acc : [...acc, project.project], []);
 
     const filteredTasks = taskData.filter(task => {
         const clubMatch =
@@ -59,8 +71,8 @@ export function TaskPage() {
                 </button>
                 {showFilterPopup && (
                     <FilterPopup 
-                        clubs={clubData}
-                        projects={projectData}
+                        clubs={userClubs}
+                        projects={userProjects}
                         setSelectedClubs={setSelectedClubs}
                         setSelectedProjects={setSelectedProjects}
                         onClose={() => (setShowFilterPopup(false))}>
@@ -82,7 +94,12 @@ export function TaskPage() {
                   }, {
                     id: "tasks", 
                     title: "Tasks", 
-                    content: <p> Tasks</p>
+                    content: 
+                    <div className="flex flex-col gap-2"> 
+                      <TaskList status="todo" taskData={filteredTasks} /> 
+                      <TaskList status="in-progress" taskData={filteredTasks} />
+                      <TaskList status="done" taskData={filteredTasks} /> 
+                    </div>
                   }
               ]}>
               </Tabs>
@@ -98,7 +115,6 @@ interface FilterPopupProps {
   setSelectedProjects: React.Dispatch<React.SetStateAction<string[]>>
   onClose: () => void;
 }
-
 
 function FilterPopup({ clubs, projects, setSelectedClubs, setSelectedProjects, onClose }: FilterPopupProps)  {
     const [localClubs, setLocalClubs] = useState<string[]>([]);
@@ -184,4 +200,12 @@ function FilterPopup({ clubs, projects, setSelectedClubs, setSelectedProjects, o
       </div>
     </div>
   );
+}
+
+interface AddTaskPopupProps {
+  clubs: string[];
+  projects: string[];
+  setSelectedClubs: React.Dispatch<React.SetStateAction<string[]>>
+  setSelectedProjects: React.Dispatch<React.SetStateAction<string[]>>
+  onClose: () => void;
 }
