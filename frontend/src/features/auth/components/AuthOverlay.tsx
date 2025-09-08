@@ -38,7 +38,7 @@ export default function AuthOverlay({ initialMode = "signup" }: { initialMode?: 
             </p>
           </div>
 
-          <div className="pt-2">
+          <div className="pt-2 text-slate-600">
             {mode === "signup" ? <SignupForm /> : <LoginForm />}
           </div>
 
