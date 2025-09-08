@@ -49,10 +49,18 @@ export interface Club {
   club_slug: string,
 }
 
-//clubs
+//Projects
 export interface Project {
-  club_string: string,
-  project_name: string,
-  project_desc: string
+  id: string,
+  user: string,
+  project: string,
+  user_role: string[]
 }
 
+//Memberships
+export interface Membership {
+  user: string,
+  club: string,
+  roles: string[],  
+  joined: string
+}
