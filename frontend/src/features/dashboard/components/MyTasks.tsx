@@ -2,7 +2,6 @@ import React, { useState, useEffect } from 'react';
 import DashboardCard from './DashboardCard';
 import { Task, fetchUserTasks, updateTaskStatus } from '../api/taskApi';
 import { useAuthCtx } from '../../auth/AuthProvider';
-import { patchTask } from '@/features/taskviews/api/tasksAPI';
 
 type TaskTab = 'all' | 'todo' | 'done';
 
@@ -19,7 +18,7 @@ export default function MyTasks() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [expandedCategories, setExpandedCategories] = useState<Set<string>>(new Set(['Today', 'Overdue', 'Next', 'Unscheduled']));
-  
+
   const tabs = [
     { id: 'all', label: 'All Tasks' },
     { id: 'todo', label: 'To Do' },
@@ -29,11 +28,11 @@ export default function MyTasks() {
   // Fetch tasks on component mount
   useEffect(() => {
     const loadTasks = async () => {
-      if (!user?.username) return;
-      
+      if (!user?.name) return;
+
       try {
         setLoading(true);
-        const fetchedTasks = await fetchUserTasks(user.username);
+        const fetchedTasks = await fetchUserTasks(user.name);
         setTasks(fetchedTasks);
       } catch (err: any) {
         setError(err?.response?.data?.detail || 'Failed to load tasks');
@@ -48,27 +47,29 @@ export default function MyTasks() {
   // Handle task status toggle
   const handleTaskToggle = async (task: Task) => {
     try {
-      const newStatus = task.task_status === 'done' ? 'todo' : 'done';
-      
+      const newStatus = task.task_status === 'Done' ? 'To Do' : 'Done';
+
       // Optimistically update the UI
-      setTasks(prevTasks => 
-        prevTasks.map(t => 
+      setTasks(prevTasks =>
+        prevTasks.map(t =>
           t.id === task.id ? { ...t, task_status: newStatus } : t
         )
       );
 
       // Update on the backend
-      await patchTask(
-        user!, task,
-        { task_status: newStatus }
+      await updateTaskStatus(
+        (task.club_name || '').toLowerCase().replace(/\s+/g, '-'),
+        parseInt(task.task_project || '0'),
+        task.id,
+        newStatus
       );
 
       // Dispatch custom event to notify other components
       window.dispatchEvent(new CustomEvent('taskStatusChanged', { detail: { taskId: task.id, newStatus } }));
     } catch (err: any) {
       // Revert on error
-      setTasks(prevTasks => 
-        prevTasks.map(t => 
+      setTasks(prevTasks =>
+        prevTasks.map(t =>
           t.id === task.id ? { ...t, task_status: task.task_status } : t
         )
       );
@@ -79,8 +80,8 @@ export default function MyTasks() {
   // Filter tasks based on active tab
   const filteredTasks = tasks.filter(task => {
     if (activeTab === 'all') return true;
-    if (activeTab === 'todo') return task.task_status !== 'done';
-    if (activeTab === 'done') return task.task_status === 'todo';
+    if (activeTab === 'todo') return task.task_status !== 'Done';
+    if (activeTab === 'done') return task.task_status === 'Done';
     return true;
   });
 
@@ -88,7 +89,7 @@ export default function MyTasks() {
   const categorizeTasks = (): TaskCategory[] => {
     const today = new Date();
     const todayStr = today.toISOString().split('T')[0];
-    
+
     const categories: TaskCategory[] = [
       { name: 'Today', count: 0, tasks: [] },
       { name: 'Overdue', count: 0, tasks: [] },
@@ -102,14 +103,14 @@ export default function MyTasks() {
         categories[3]!.count++;
         return;
       }
-      
+
       const dueDate = new Date(task.task_due_date);
       const dueDateStr = dueDate.toISOString().split('T')[0];
-      
+
       if (dueDateStr === todayStr) {
         categories[0]!.tasks.push(task);
         categories[0]!.count++;
-      } else if (dueDate < today && task.task_status !== 'done') {
+      } else if (dueDate < today && task.task_status !== 'Done') {
         // Only show overdue if task is not done
         categories[1]!.tasks.push(task);
         categories[1]!.count++;
@@ -143,13 +144,13 @@ export default function MyTasks() {
   // Get status chip color
   const getStatusChipColor = (status: string) => {
     switch (status) {
-      case 'done':
+      case 'Done':
         return 'bg-green-100 text-green-800 border-green-200';
-      case 'todo':
+      case 'To Do':
         return 'bg-blue-100 text-blue-800 border-blue-200';
-      case 'in-progress':
+      case 'In Progress':
         return 'bg-yellow-100 text-yellow-800 border-yellow-200';
-      case 'blocked':
+      case 'Blocked':
         return 'bg-red-100 text-red-800 border-red-200';
       default:
         return 'bg-gray-100 text-gray-800 border-gray-200';
@@ -171,8 +172,8 @@ export default function MyTasks() {
       <DashboardCard title="My Tasks">
         <div className="text-red-600 text-center py-4">
           {error}
-          <button 
-            onClick={() => window.location.reload()} 
+          <button
+            onClick={() => window.location.reload()}
             className="ml-2 text-purple-600 hover:text-purple-800 underline"
           >
             Retry
@@ -190,11 +191,10 @@ export default function MyTasks() {
           <button
             key={tab.id}
             onClick={() => setActiveTab(tab.id as TaskTab)}
-            className={`px-3 py-2 text-sm font-medium rounded-md transition-colors ${
-              activeTab === tab.id
+            className={`px-3 py-2 text-sm font-medium rounded-md transition-colors ${activeTab === tab.id
                 ? 'bg-purple-100 text-purple-700'
                 : 'text-gray-500 hover:text-gray-700 hover:bg-gray-100'
-            }`}
+              }`}
           >
             {tab.label}
           </button>
@@ -210,12 +210,11 @@ export default function MyTasks() {
               className="w-full flex items-center justify-between p-3 bg-gray-50 hover:bg-gray-100 transition-colors"
             >
               <div className="flex items-center space-x-2">
-                <svg 
-                  className={`w-4 h-4 text-gray-500 transition-transform ${
-                    expandedCategories.has(category.name) ? 'rotate-90' : ''
-                  }`} 
-                  fill="none" 
-                  stroke="currentColor" 
+                <svg
+                  className={`w-4 h-4 text-gray-500 transition-transform ${expandedCategories.has(category.name) ? 'rotate-90' : ''
+                    }`}
+                  fill="none"
+                  stroke="currentColor"
                   viewBox="0 0 24 24"
                 >
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
@@ -224,20 +223,19 @@ export default function MyTasks() {
               </div>
               <span className="text-sm text-gray-500">{category.count}</span>
             </button>
-            
+
             {category.tasks.length > 0 && expandedCategories.has(category.name) && (
               <div className="p-3 space-y-2">
                 {category.tasks.map((task, index) => (
                   <div key={`${task.id}-${category.name}-${index}`} className="flex items-center space-x-3">
                     <button
                       onClick={() => handleTaskToggle(task)}
-                      className={`w-4 h-4 rounded-full border-2 flex items-center justify-center transition-colors ${
-                        task.task_status === 'done' 
-                          ? 'bg-green-500 border-green-500' 
+                      className={`w-4 h-4 rounded-full border-2 flex items-center justify-center transition-colors ${task.task_status === 'Done'
+                          ? 'bg-green-500 border-green-500'
                           : 'border-gray-300 hover:border-gray-400'
-                      }`}
+                        }`}
                     >
-                      {task.task_status === 'done' && (
+                      {task.task_status === 'Done' && (
                         <svg className="w-2 h-2 text-white" fill="currentColor" viewBox="0 0 20 20">
                           <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
                         </svg>
@@ -245,7 +243,7 @@ export default function MyTasks() {
                     </button>
                     <div className="flex-1">
                       <div className="flex items-center space-x-2 mb-1">
-                        <p className={`text-sm ${task.task_status === 'done' ? 'line-through text-gray-500' : 'text-gray-900'}`}>
+                        <p className={`text-sm ${task.task_status === 'Done' ? 'line-through text-gray-500' : 'text-gray-900'}`}>
                           {task.task_name || 'Untitled Task'}
                         </p>
                         <span className={`px-2 py-1 text-xs font-medium rounded-full border ${getStatusChipColor(task.task_status)}`}>

@@ -3,7 +3,15 @@ import { RecentTasks, Alerts, MyTasks, MyCalendar } from '../components';
 import { useLogout } from '../../auth/hooks/useLogout';
 import { useAuthCtx } from '../../auth/AuthProvider';
 
+import React from 'react';
+import { RecentTasks, Alerts, MyTasks, MyCalendar } from '../components';
+import { useLogout } from '../../auth/hooks/useLogout';
+import { useAuthCtx } from '../../auth/AuthProvider';
+
 export default function Dashboard() {
+  const { mutate: logout, loading } = useLogout();
+  const { user } = useAuthCtx();
+
   const { mutate: logout, loading } = useLogout();
   const { user } = useAuthCtx();
 
@@ -13,7 +21,7 @@ export default function Dashboard() {
         {/* Header with Logout */}
         <div className="flex justify-between items-center mb-8">
           <h1 className="text-3xl font-bold text-gray-900">
-            Hello {user?.username || 'User'}
+            Hello {user?.name || 'User'}
           </h1>
           <button
             onClick={() => logout()}
@@ -41,5 +49,6 @@ export default function Dashboard() {
         </div>
       </div>
     </div>
+  );
   );
 }

@@ -29,7 +29,7 @@ export default function MyCalendar() {
     clubs: { ...CLUB_COLORS },
     projects: { ...PROJECT_COLORS }
   });
-  
+
   const monthNames = [
     'January', 'February', 'March', 'April', 'May', 'June',
     'July', 'August', 'September', 'October', 'November', 'December'
@@ -39,11 +39,11 @@ export default function MyCalendar() {
 
   // Load tasks
   const loadTasks = async () => {
-    if (!user?.username) return;
-    
+    if (!user?.name) return;
+
     try {
       setLoading(true);
-      const fetchedTasks = await fetchUserTasks(user.username);
+      const fetchedTasks = await fetchUserTasks(user.name);
       setTasks(fetchedTasks);
     } catch (error) {
       console.error('Failed to load tasks:', error);
@@ -63,7 +63,7 @@ export default function MyCalendar() {
     };
 
     window.addEventListener('taskStatusChanged', handleTaskStatusChange);
-    
+
     return () => {
       window.removeEventListener('taskStatusChanged', handleTaskStatusChange);
     };
@@ -77,12 +77,12 @@ export default function MyCalendar() {
 
   // Generate calendar days
   const calendarDays = [];
-  
+
   // Add empty cells for days before the first day of the month
   for (let i = 0; i < startingDayIndex; i++) {
     calendarDays.push(null);
   }
-  
+
   // Add all days of the month
   for (let day = 1; day <= totalDays; day++) {
     calendarDays.push(day);
@@ -163,7 +163,7 @@ export default function MyCalendar() {
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
           </svg>
         </button>
-        
+
         <div className="flex items-center space-x-4">
           <h4 className="text-lg font-medium text-gray-900">
             {monthNames[currentDate.getMonth()]} {currentDate.getFullYear()}
@@ -175,7 +175,7 @@ export default function MyCalendar() {
             Today
           </button>
         </div>
-        
+
         <button
           onClick={goToNextMonth}
           className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
@@ -185,7 +185,7 @@ export default function MyCalendar() {
           </svg>
         </button>
       </div>
-      
+
       {/* Days of week header */}
       <div className="grid grid-cols-7 gap-1 mb-2">
         {daysOfWeek.map((day) => (
@@ -194,7 +194,7 @@ export default function MyCalendar() {
           </div>
         ))}
       </div>
-      
+
       {/* Calendar grid */}
       <div className="grid grid-cols-7 gap-1">
         {calendarDays.map((day, index) => {
@@ -209,19 +209,17 @@ export default function MyCalendar() {
           return (
             <div
               key={`day-${day}`}
-              className={`h-20 p-1 border border-gray-100 rounded-lg ${
-                isToday ? 'bg-blue-50 border-blue-200' : ''
-              }`}
+              className={`h-20 p-1 border border-gray-100 rounded-lg ${isToday ? 'bg-blue-50 border-blue-200' : ''
+                }`}
             >
-              <div className={`text-sm font-medium mb-1 ${
-                isToday ? 'text-blue-600' : isSunday ? 'text-red-500' : 'text-gray-900'
-              }`}>
+              <div className={`text-sm font-medium mb-1 ${isToday ? 'text-blue-600' : isSunday ? 'text-red-500' : 'text-gray-900'
+                }`}>
                 {day}
               </div>
-              
+
               {/* Tasks for this day */}
               <div className="space-y-1">
-                {tasksForDay.slice(0, 1).map((task) => (
+                {tasksForDay.slice(0, 2).map((task) => (
                   <div
                     key={task.id}
                     className="relative group"
@@ -231,15 +229,15 @@ export default function MyCalendar() {
                     <div
                       className="text-xs p-1 rounded truncate text-white font-medium cursor-pointer transition-all duration-200 hover:scale-105"
                       style={{
-                        backgroundColor: getProjectColor(task.task_project || task.task_project),
+                        backgroundColor: getProjectColor(task.task_project_name || task.task_project),
                         border: `4px solid ${getClubColor(task.club_name)}`,
                         borderRightWidth: '8px'
                       }}
-                      title={`${task.task_name} - ${task.task_status}\nClub: ${task.club_name}\nProject: ${task.task_project || task.task_project}`}
+                      title={`${task.task_name} - ${task.task_status}\nClub: ${task.club_name}\nProject: ${task.task_project_name || task.task_project}`}
                     >
                       {task.task_name}
                     </div>
-                    
+
                     {/* Hover tooltip with color picker */}
                     {hoveredTask?.id === task.id && (
                       <div className="absolute z-50 bg-white border border-gray-200 rounded-lg shadow-lg p-3 min-w-64">
@@ -248,7 +246,7 @@ export default function MyCalendar() {
                             <h4 className="font-medium text-gray-900">{task.task_name}</h4>
                             <p className="text-xs text-gray-500">{task.task_status}</p>
                           </div>
-                          
+
                           <div className="space-y-2">
                             <div>
                               <label className="text-xs font-medium text-gray-700">Club Color (Border)</label>
@@ -262,18 +260,18 @@ export default function MyCalendar() {
                                 <span className="text-xs text-gray-600">{task.club_name}</span>
                               </div>
                             </div>
-                            
+
                             <div>
                               <label className="text-xs font-medium text-gray-700">Project Color (Fill)</label>
                               <div className="flex items-center space-x-2 mt-1">
                                 <input
                                   type="color"
-                                  value={getProjectColor(task.task_project || task.task_project)}
-                                  onChange={(e) => changeProjectColor(task.task_project || task.task_project, e.target.value)}
+                                  value={getProjectColor(task.task_project_name || task.task_project)}
+                                  onChange={(e) => changeProjectColor(task.task_project_name || task.task_project, e.target.value)}
                                   className="w-6 h-6 rounded border"
                                 />
                                 <span className="text-xs text-gray-600">
-                                  {task.task_project || task.task_project}
+                                  {task.task_project_name || task.task_project}
                                 </span>
                               </div>
                             </div>
@@ -283,9 +281,9 @@ export default function MyCalendar() {
                     )}
                   </div>
                 ))}
-                {tasksForDay.length > 1 && (
+                {tasksForDay.length > 2 && (
                   <div className="text-xs text-gray-500 text-center">
-                    +{tasksForDay.length - 1} more
+                    +{tasksForDay.length - 2} more
                   </div>
                 )}
               </div>

@@ -9,32 +9,32 @@ export default function Alerts() {
   const [loading, setLoading] = useState(true);
 
   const loadAlerts = async () => {
-    if (!user?.username) return;
-    
+    if (!user?.name) return;
+
     try {
       setLoading(true);
-      const allTasks = await fetchUserTasks(user.username);
-      
+      const allTasks = await fetchUserTasks(user.name);
+
       // Find overdue tasks and tasks due today
       const today = new Date();
       const todayStr = today.toISOString().split('T')[0];
-      
+
       const overdueTasks = allTasks.filter(task => {
         if (!task.task_due_date || task.task_status === 'Done') return false;
         const dueDate = new Date(task.task_due_date);
         return dueDate < today;
       });
-      
+
       const dueTodayTasks = allTasks.filter(task => {
         if (!task.task_due_date || task.task_status === 'Done') return false;
         const dueDate = new Date(task.task_due_date);
         const dueDateStr = dueDate.toISOString().split('T')[0];
         return dueDateStr === todayStr;
       });
-      
+
       // Combine alerts (overdue first, then due today) and remove duplicates
       const allAlerts = [...overdueTasks, ...dueTodayTasks];
-      const uniqueAlerts = allAlerts.filter((task, index, self) => 
+      const uniqueAlerts = allAlerts.filter((task, index, self) =>
         index === self.findIndex(t => t.id === task.id)
       );
       setAlerts(uniqueAlerts.slice(0, 3)); // Show max 3 alerts
@@ -56,7 +56,7 @@ export default function Alerts() {
     };
 
     window.addEventListener('taskStatusChanged', handleTaskStatusChange);
-    
+
     return () => {
       window.removeEventListener('taskStatusChanged', handleTaskStatusChange);
     };
@@ -95,20 +95,17 @@ export default function Alerts() {
           alerts.map((task, index) => {
             const isOverdue = task.task_due_date && new Date(task.task_due_date) < new Date();
             const isDueToday = task.task_due_date && new Date(task.task_due_date).toISOString().split('T')[0] === new Date().toISOString().split('T')[0];
-            
+
             return (
-              <div 
+              <div
                 key={`${task.id}-${index}`}
-                className={`flex items-center space-x-3 p-3 rounded-lg ${
-                  isOverdue ? 'bg-red-50' : 'bg-yellow-50'
-                }`}
+                className={`flex items-center space-x-3 p-3 rounded-lg ${isOverdue ? 'bg-red-50' : 'bg-yellow-50'
+                  }`}
               >
-                <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${
-                  isOverdue ? 'bg-red-100' : 'bg-yellow-100'
-                }`}>
-                  <svg className={`w-4 h-4 ${
-                    isOverdue ? 'text-red-600' : 'text-yellow-600'
-                  }`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${isOverdue ? 'bg-red-100' : 'bg-yellow-100'
+                  }`}>
+                  <svg className={`w-4 h-4 ${isOverdue ? 'text-red-600' : 'text-yellow-600'
+                    }`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
                   </svg>
                 </div>
