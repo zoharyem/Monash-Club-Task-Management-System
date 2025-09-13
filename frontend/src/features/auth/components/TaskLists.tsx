@@ -1,9 +1,10 @@
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faPlus, faPencil} from "@fortawesome/free-solid-svg-icons";
-import { getUserTasks, Task } from "../api/tasksAPI";
+import { faEllipsisVertical, faPlus, faChevronDown} from "@fortawesome/free-solid-svg-icons";
+import { Task, TaskStatus, taskStatuses } from "../types";
 import { useState } from "react";
-
-type TaskStatus = "todo" | "in-progress" | "done";
+import { createPortal } from "react-dom";
+import { patchTask } from "../api/tasksAPI";
+import { testUser } from "../pages/TaskPage";
 
 interface TaskListProps {
   status: TaskStatus;
@@ -76,10 +77,10 @@ export function TaskList({ status, taskData }: TaskListProps) {
 
 export function KanBanTaskComponent({ task }: TaskProps) {
   return (
-    <div className="w-full text-left bg-white text-blue-500 border border-black-500 rounded-md p-2 hover:bg-gray-200 hover:text-gray-500">
+    <div className="w-full text-left bg-white text-blue-500 border border-black-500 rounded-md p-2">
       <div className="flex items-center justify-between">
         <h3 className="font-semibold text-xs">{task.task_name}</h3>
-        <EditTaskButton />
+        <InspectTaskButton task ={task}/>
       </div>
       <p className="text-[8px] text-gray-700">{`${task.club_name} - ${task.task_project}`}</p>
       <p className="text-[10px] text-gray-700">{task.task_desc}</p>
@@ -89,7 +90,7 @@ export function KanBanTaskComponent({ task }: TaskProps) {
 
 export function ListTaskComponent({ task }: TaskProps) {
   return (
-    <div className="flex items-center justify-between w-full bg-white border-b border-gray-200 px-3 py-2 hover:bg-gray-100">
+    <div className="flex items-center justify-between w-full bg-white text-blue-500 border-b bg-white text-blue-500 border border-black-500 rounded-md p-2">
       {/* Left side: task info */}
       <div className="flex flex-col flex-1">
         <div className="flex items-center gap-2">
@@ -100,7 +101,7 @@ export function ListTaskComponent({ task }: TaskProps) {
       </div>
 
       {/* Right side: actions */}
-      <EditTaskButton />
+      <InspectTaskButton task = {task} />
     </div>
   );
 }
@@ -117,7 +118,7 @@ function getListTaskComponents(filteredTasks: Task[]) {
   ));
 }
 
-function AddTaskButton() {
+export function AddTaskButton() {
   const [showAddTaskPopup, setshowAddTaskPopup] = useState(false) 
   return (
     <div>
@@ -132,19 +133,104 @@ function AddTaskButton() {
   );
 }
 
-function EditTaskButton() {
+interface InspectTaskPopupProps {
+  task: Task;
+  onClose: () => void;
+  onStatusChange: (newStatus: TaskStatus) => void;
+}
+
+
+function InspectTaskButton({ task }: { task: Task }) {
+  const [showPopup, setShowPopup] = useState(false);
+  const [currentStatus, setCurrentStatus] = useState(task.task_status);
+
   return (
-    <button onClick = {() => {console.log("edit-task button clicked"); editTask()}} className = "ml-auto text-black hover:bg-gray-300 rounded">
-      <span> <FontAwesomeIcon icon = {faPencil} size = "xs"/> </span>
-    </button>
+    <>
+      <button
+        onClick={() => setShowPopup(true)}
+        className="ml-auto text-black hover:bg-gray-300 rounded p-1"
+      >
+        <FontAwesomeIcon icon={faEllipsisVertical} size="xs" />
+      </button>
+
+      {showPopup && (
+        <InspectTaskPopup
+          task={{ ...task, task_status: currentStatus }}
+          onClose={() => setShowPopup(false)}
+          onStatusChange={async (newStatus) => {
+            try {
+              const updatedTask = await patchTask(testUser, task, {...task, task_status: newStatus});
+            } catch (err) {
+              console.log("failed to change status", err)
+            }
+          }}
+        />
+      )}
+    </>
   );
 }
 
 
-function editTask () {
-  // implement
-}
+export function InspectTaskPopup({ task, onClose, onStatusChange }: InspectTaskPopupProps) {
+  const [statusOpen, setStatusOpen] = useState(false);
 
-// function addTask(task: Task) {
-//   postUserTask()
-// }
+  const handleStatusSelect = (newStatus: TaskStatus) => {
+    onStatusChange(newStatus);
+    setStatusOpen(false);
+  };
+
+  return createPortal(
+    <div className="fixed inset-0 z-50 flex justify-end">
+      {/* Background overlay */}
+      <div
+        className="absolute inset-0 bg-black/30"
+        onClick={onClose}
+      />
+
+      {/* Popup panel */}
+      <div className="absolute top-0 right-0 h-full w-96 bg-white shadow-xl p-6 flex flex-col gap-4">
+        {/* Header */}
+        <div className="flex justify-between items-start">
+          <div>
+            <h2 className="text-xl font-bold truncate">{task.task_name}</h2>
+            <p className="text-sm text-gray-500">{task.club_name}</p>
+            <p className="text-sm text-gray-500">{task.task_project}</p>
+          </div>
+
+          {/* Status dropdown */}
+          <div className="relative">
+            <button
+              onClick={() => setStatusOpen(!statusOpen)}
+              className="px-3 py-1 border rounded flex items-center gap-1 hover:bg-gray-100"
+            >
+              {task.task_status}
+              <FontAwesomeIcon icon={faChevronDown} size="xs" />
+            </button>
+            {statusOpen && (
+              <div className="absolute right-0 mt-2 w-40 bg-white border rounded shadow-lg z-10">
+                {taskStatuses.map((status) => (
+                  <button
+                    key={status}
+                    className="w-full text-left px-3 py-2 hover:bg-gray-100"
+                    onClick={() => handleStatusSelect(status)}
+                  >
+                    {status}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Description */}
+        <div className="border p-3 rounded bg-gray-50 h-32 overflow-auto">
+          {task.task_desc}
+        </div>
+
+        {/* Due date */}
+        <p className="text-sm text-gray-600">Due: {task.task_due_date}</p>
+      </div>
+    </div>,
+    document.body
+  );
+}

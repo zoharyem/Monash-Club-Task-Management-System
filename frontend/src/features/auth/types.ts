@@ -27,6 +27,8 @@ export type DRFFieldErrors = Record<string, string[]>
 
 export type TaskStatus = "todo" | "in-progress" | "done"
 
+export const taskStatuses: TaskStatus[] = ["todo", "in-progress", "done"]
+
 //Tasks
 export interface Task {
   id: number;

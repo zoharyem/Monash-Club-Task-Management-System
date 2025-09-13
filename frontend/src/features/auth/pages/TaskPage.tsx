@@ -1,18 +1,19 @@
 import { useEffect, useState } from "react";
-import { getUserClubs, getUserProjects, getUserTasks, getUserMemeberships } from "../api/tasksAPI";
+import { getUserProjects, getUserTasks, getUserMemeberships } from "../api/tasksAPI";
 import { KanBanList, TaskList } from "../components/TaskLists";
-import { User, Task, Club, Project, Membership } from "../types";
-import { faCheck} from "@fortawesome/free-solid-svg-icons";
+import { User, Task, Club, Project, Membership, TaskStatus, taskStatuses } from "../types";
+import { faCheck } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { Tabs } from "@/shared/components/Tab"
 
-const u: User = {
+export const testUser: User = {
         username: "eenow_1",
         first_name: "iain",
         last_name: "hill-lynch",
         email: "@example.org"
     } // test user
-    
+
+  
 export function useFetchData<T>(
   getter: (user: User) => Promise<T[]>,
   setter: (data: T[]) => void,
@@ -34,16 +35,17 @@ export function useFetchData<T>(
 
 export function TaskPage() {
 
-    const [showFilterPopup, setShowFilterPopup] = useState(false);
     const [taskData, setTaskData] = useState<Task[]>([]);
     const [membershipData, setMembershipData] = useState<Membership[]>([]);
     const [projectData, setProjectData] = useState<Project[]>([]);
+
+    const [showFilterPopup, setShowFilterPopup] = useState(false);
     const [selectedClubs, setSelectedClubs] = useState<string[]>([]);
     const [selectedProjects, setSelectedProjects] = useState<string[]>([]); 
 
-    useFetchData(getUserTasks, setTaskData, u);
-    useFetchData(getUserMemeberships, setMembershipData, u);
-    useFetchData(getUserProjects, setProjectData, u);
+    useFetchData(getUserTasks, setTaskData, testUser);
+    useFetchData(getUserMemeberships, setMembershipData, testUser);
+    useFetchData(getUserProjects, setProjectData, testUser);
 
     const userClubs: string[] = membershipData.reduce<string[]>((acc, membership) => 
         acc.includes(membership.club) ? acc : [...acc, membership.club], []);
@@ -200,12 +202,4 @@ function FilterPopup({ clubs, projects, setSelectedClubs, setSelectedProjects, o
       </div>
     </div>
   );
-}
-
-interface AddTaskPopupProps {
-  clubs: string[];
-  projects: string[];
-  setSelectedClubs: React.Dispatch<React.SetStateAction<string[]>>
-  setSelectedProjects: React.Dispatch<React.SetStateAction<string[]>>
-  onClose: () => void;
 }
