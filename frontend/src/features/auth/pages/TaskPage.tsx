@@ -5,13 +5,16 @@ import { User, Task, Club, Project, Membership, TaskStatus, taskStatuses } from 
 import { faCheck } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { Tabs } from "@/shared/components/Tab"
+import { getCookie } from "@/shared/lib/cookies";
+import { Navigate } from "react-router-dom";
+import { useAuthCtx } from "../hooks/useAuth";
 
-export const testUser: User = {
-        username: "eenow_1",
-        first_name: "iain",
-        last_name: "hill-lynch",
-        email: "@example.org"
-    } // test user
+// export const user: User = {
+//         username: "eenow_1",
+//         first_name: "iain",
+//         last_name: "hill-lynch",
+//         email: "@example.org"
+//     } // test user
 
   
 export function useFetchData<T>(
@@ -22,13 +25,16 @@ export function useFetchData<T>(
   useEffect(() => {
     const fetchData = async () => {
       try {
+        console.log("Fetching with user:" + JSON.stringify(user));
         const ret = await getter(user);
         setter(ret);
-        console.log("Fetched:", ret);
       } catch (err) {
         console.error("Error fetching:", err);
       }
     };
+    if(!user){
+      return;
+    }
     fetchData();
   }, []);
 }
@@ -43,9 +49,11 @@ export default function TaskPage() {
     const [selectedClubs, setSelectedClubs] = useState<string[]>([]);
     const [selectedProjects, setSelectedProjects] = useState<string[]>([]); 
 
-    useFetchData(getUserTasks, setTaskData, testUser);
-    useFetchData(getUserMemeberships, setMembershipData, testUser);
-    useFetchData(getUserProjects, setProjectData, testUser);
+    const { user } = useAuthCtx();
+
+    useFetchData(getUserTasks, setTaskData, user);
+    useFetchData(getUserMemeberships, setMembershipData, user);
+    useFetchData(getUserProjects, setProjectData, user);
 
     const userClubs: string[] = membershipData.reduce<string[]>((acc, membership) => 
         acc.includes(membership.club) ? acc : [...acc, membership.club], []);

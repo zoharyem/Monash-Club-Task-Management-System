@@ -1,10 +1,11 @@
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faEllipsisVertical, faPlus, faChevronDown} from "@fortawesome/free-solid-svg-icons";
-import { Task, TaskStatus, taskStatuses } from "../types";
-import { useState } from "react";
+import { Task, TaskStatus, taskStatuses, User } from "../types";
+import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { patchTask } from "../api/tasksAPI";
-import { testUser } from "../pages/TaskPage";
+import getCurrentUser from "@/shared/lib/userUtils";
+import { useAuthCtx } from "../AuthProvider";
 
 interface TaskListProps {
   status: TaskStatus;
@@ -143,6 +144,7 @@ interface InspectTaskPopupProps {
 function InspectTaskButton({ task }: { task: Task }) {
   const [showPopup, setShowPopup] = useState(false);
   const [currentStatus, setCurrentStatus] = useState(task.task_status);
+  const user = useAuthCtx().user;
 
   return (
     <>
@@ -159,7 +161,7 @@ function InspectTaskButton({ task }: { task: Task }) {
           onClose={() => setShowPopup(false)}
           onStatusChange={async (newStatus) => {
             try {
-              const updatedTask = await patchTask(testUser, task, {...task, task_status: newStatus});
+              const updatedTask = await patchTask(user, task, {...task, task_status: newStatus});
             } catch (err) {
               console.log("failed to change status", err)
             }

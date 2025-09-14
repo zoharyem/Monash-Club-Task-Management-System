@@ -18,7 +18,7 @@ from rest_framework.renderers import JSONRenderer, BrowsableAPIRenderer
 from rest_framework.authtoken.views import ObtainAuthToken
 from rest_framework import status, viewsets
 from rest_framework.permissions import IsAuthenticated, IsAdminUser
-from rest_framework.authentication import TokenAuthentication
+# from rest_framework.authentication import TokenAuthentication
 
 
 def test(request):
@@ -69,14 +69,18 @@ class Signup(APIView):
 
 
 class ObtainAuthTokenBrowsable(ObtainAuthToken):
+    authentication_classes = [] # turn off authentication since this is for logging in
     renderer_classes = [
         JSONRenderer,
         BrowsableAPIRenderer,
     ]  # Add browsable API renderer
 
     def post(self, request, *args, **kwargs):
+        print("starting login")
         response = super().post(request, *args, **kwargs)
+        print("super class")
         token = Token.objects.get(key=response.data["token"])
+        print("TOKEN")
         print(token)
         
         # Create response with user data and token
@@ -84,7 +88,7 @@ class ObtainAuthTokenBrowsable(ObtainAuthToken):
             "access": token.key,
             "user": {
                 "id": token.user.id,
-                "name": token.user.username,
+                "username": token.user.username,
                 "email": token.user.email or ""
             }
         }
@@ -295,7 +299,7 @@ class ClubMembershipList(APIView):
 
 class UserProjects(APIView):
 
-    authentication_classes = [ TokenAuthentication ]
+    # authentication_classes = [ TokenAuthentication ]
     permission_classes = [ IsOwner]
 
     # permission_classes = [IsAuthenticated, IsOwner]
