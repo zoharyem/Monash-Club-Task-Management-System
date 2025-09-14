@@ -161,7 +161,7 @@ function InspectTaskButton({ task }: { task: Task }) {
           onClose={() => setShowPopup(false)}
           onStatusChange={async (newStatus) => {
             try {
-              const updatedTask = await patchTask(user, task, {...task, task_status: newStatus});
+              const updatedTask = await patchTask(task, {...task, task_status: newStatus});
             } catch (err) {
               console.log("failed to change status", err)
             }
