@@ -35,6 +35,7 @@ export interface Task {
   task_user: string;
   club_name: string;
   task_project: string;
+  task_project_id: number;
   task_status: TaskStatus;
   task_name: string;
   task_desc: string;
