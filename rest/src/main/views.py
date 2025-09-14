@@ -35,6 +35,7 @@ def test_api(request):
     })
 
 class Signup(APIView):
+    authentication_classes = [] # no need for signing up
 
     def post(self, request, format=None):
         serializer = SignupSerializer(data=request.data)
@@ -47,7 +48,7 @@ class Signup(APIView):
                 "access": token.key,
                 "user": {
                     "id": user.id,
-                    "name": user.username,
+                    "username": user.username,
                     "email": user.email or ""
                 }
             }
