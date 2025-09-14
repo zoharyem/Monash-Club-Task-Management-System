@@ -11,11 +11,12 @@ export default function Logout() {
     const logoutCall = async () => {
       await logout.mutate();
       setWaiting(false);
+      navigate("/");
     }
     logoutCall(); 
   }, []);
   if(!waiting){
-    return navigate("/");
+    return <></>;
   }
   return <>Logging out...</>;
 }

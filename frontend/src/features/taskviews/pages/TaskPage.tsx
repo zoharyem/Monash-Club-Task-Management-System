@@ -1,42 +1,34 @@
 import { useEffect, useState } from "react";
-import { getUserProjects, getUserTasks, getUserMemeberships } from "../api/tasksAPI";
+import { getUserProjects, getUserTasks, getUserMemeberships } from "../../auth/api/tasksAPI";
 import { KanBanList, TaskList } from "../components/TaskLists";
-import { User, Task, Club, Project, Membership, TaskStatus, taskStatuses } from "../types";
+import { User, Task, Club, Project, Membership, TaskStatus, taskStatuses } from "../../auth/types";
 import { faCheck } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { Tabs } from "@/shared/components/Tab"
-import { getCookie } from "@/shared/lib/cookies";
-import { Navigate } from "react-router-dom";
-import { useAuthCtx } from "../hooks/useAuth";
-
-// export const user: User = {
-//         username: "eenow_1",
-//         first_name: "iain",
-//         last_name: "hill-lynch",
-//         email: "@example.org"
-//     } // test user
-
+import { useAuthCtx } from "../../auth/hooks/useAuth";
   
 export function useFetchData<T>(
   getter: (user: User) => Promise<T[]>,
   setter: (data: T[]) => void,
-  user: User
+  user: User | null,
+  loginSignal: boolean
 ) {
   useEffect(() => {
+    if(!user){
+      // console.log("there was no user");
+      return;
+    }
     const fetchData = async () => {
       try {
-        console.log("Fetching with user:" + JSON.stringify(user));
         const ret = await getter(user);
         setter(ret);
+        console.log("Fetched:", ret);
       } catch (err) {
         console.error("Error fetching:", err);
       }
     };
-    if(!user){
-      return;
-    }
     fetchData();
-  }, []);
+  }, [loginSignal]);
 }
 
 export default function TaskPage() {
@@ -49,11 +41,11 @@ export default function TaskPage() {
     const [selectedClubs, setSelectedClubs] = useState<string[]>([]);
     const [selectedProjects, setSelectedProjects] = useState<string[]>([]); 
 
-    const { user } = useAuthCtx();
+    const { user, isAuthenticated } = useAuthCtx();
 
-    useFetchData(getUserTasks, setTaskData, user);
-    useFetchData(getUserMemeberships, setMembershipData, user);
-    useFetchData(getUserProjects, setProjectData, user);
+    useFetchData(getUserTasks, setTaskData, user, isAuthenticated);
+    useFetchData(getUserMemeberships, setMembershipData, user, isAuthenticated);
+    useFetchData(getUserProjects, setProjectData, user, isAuthenticated);
 
     const userClubs: string[] = membershipData.reduce<string[]>((acc, membership) => 
         acc.includes(membership.club) ? acc : [...acc, membership.club], []);
@@ -68,6 +60,8 @@ export default function TaskPage() {
             selectedProjects.length === 0 || selectedProjects.includes(task.task_project);
         return clubMatch && projectMatch;
     })
+
+    console.log(`FILTERED TASKS: ${filteredTasks}`)
 
     return (
         <div className ="flex flex-col flex-1">

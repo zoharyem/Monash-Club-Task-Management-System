@@ -1,4 +1,4 @@
-import TaskPage from "@/features/auth/pages/TaskPage";
+import TaskPage from "@/features/taskviews/pages/TaskPage";
 
 export default function Dashboard() {
   return (

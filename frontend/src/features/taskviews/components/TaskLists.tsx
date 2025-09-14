@@ -1,11 +1,10 @@
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faEllipsisVertical, faPlus, faChevronDown} from "@fortawesome/free-solid-svg-icons";
-import { Task, TaskStatus, taskStatuses, User } from "../types";
+import { Task, TaskStatus, taskStatuses, User } from "../../auth/types";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { patchTask } from "../api/tasksAPI";
-import getCurrentUser from "@/shared/lib/userUtils";
-import { useAuthCtx } from "../AuthProvider";
+import { patchTask } from "../../auth/api/tasksAPI";
+import { useAuthCtx } from "../../auth/AuthProvider";
 
 interface TaskListProps {
   status: TaskStatus;
@@ -37,6 +36,7 @@ const listColourMap = (status: TaskStatus): { base: string; border: string; head
 export function KanBanList({ status, taskData }: TaskListProps) {
   if(! taskData) return <>Loading</>;
   const matchingTasks: Task[] = getMatchingTaskStatuses(taskData, status)
+  console.log(`MATCHING TASKS: ${matchingTasks}`)
   const KanBanTaskComponents = getKanBanTaskComponents(matchingTasks);
 
   const listColour = listColourMap(status);
