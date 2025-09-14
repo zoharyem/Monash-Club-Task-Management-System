@@ -66,10 +66,13 @@ export default function TaskPage() {
     return (
         <div className ="flex flex-col flex-1">
             <div className="relative p-3">
-                <h1 className="text-2xl font-bold text-center">My Tasks</h1>
+                <h1 className="text-2xl font-bold text-center text-white mix-blend-difference">My Tasks</h1>
                 <button
                     onClick={() => setShowFilterPopup(true)}
-                    className="absolute right-0 top-1/2 transform -translate-y-1/2 px-3 py-1 border border-gray-400 rounded hover:shadow-lg hover:border-black transition-all duration-200"
+                    className="text-white mix-blend-difference absolute right-0
+                     top-1/2 transform -translate-y-1/2 px-3 py-1 
+                     border border-gray-400 rounded hover:shadow-lg hover:border-black transition-all 
+                     duration-200 hover:cursor-pointer"
                 >
                     Filter Tasks
                 </button>

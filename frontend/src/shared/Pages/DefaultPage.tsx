@@ -15,7 +15,7 @@ export function DefultPage({content}: PageProps) {
             </div>
             <div className="flex flex-row flex-1">
                 <NavigationPane className="flex-shrink-0"/>
-                <div className="flex flex-1 p-2">
+                <div className="flex flex-1 p-2 text-slate-900">
                     {content}
                 </div>
             </div>
