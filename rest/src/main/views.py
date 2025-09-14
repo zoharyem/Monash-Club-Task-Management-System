@@ -76,12 +76,9 @@ class ObtainAuthTokenBrowsable(ObtainAuthToken):
     ]  # Add browsable API renderer
 
     def post(self, request, *args, **kwargs):
-        print("starting login")
         response = super().post(request, *args, **kwargs)
-        print("super class")
         token = Token.objects.get(key=response.data["token"])
-        print("TOKEN")
-        print(token)
+        # print(token)
         
         # Create response with user data and token
         response_data = {
@@ -110,6 +107,7 @@ class ObtainAuthTokenBrowsable(ObtainAuthToken):
 
 class Logout(APIView):
     """Logout view that clears authentication cookies"""
+    authentication_classes = []
     
     def post(self, request, format=None):
         response = Response({"message": "Logged out successfully"})
@@ -192,9 +190,7 @@ class ClubRoleList(APIView):
     # permission_classes = [IsAuthenticated, IsClubAdmin]
     def get(self, request, club_name):
         club = get_object_or_404(Club, club_slug=club_name)
-        print(club)
         roles = ClubRole.objects.filter(club=club)
-        print(roles)
         serializer = ClubRoleSerilizer(roles, many=True)
         print(serializer.data)
         return Response(serializer.data)
@@ -239,7 +235,7 @@ class ClubRoleList(APIView):
 class UserMembershipList(APIView):
 
 
-    # permission_classes = [IsAuthenticated, IsOwner]
+    permission_classes = [IsAuthenticated, IsOwner]
 
     def get(self, request, username):
         user = get_object_or_404(User, username=username)
@@ -299,7 +295,6 @@ class ClubMembershipList(APIView):
 
 class UserProjects(APIView):
 
-    # authentication_classes = [ TokenAuthentication ]
     permission_classes = [ IsOwner]
 
     # permission_classes = [IsAuthenticated, IsOwner]

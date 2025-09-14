@@ -2,6 +2,7 @@ import { NavigationPaneButton } from "./NavigationButtons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faUser, faFolder, faList} from "@fortawesome/free-solid-svg-icons";
 import { useNavigate } from "react-router-dom";
+import { useLogout } from "@/features/auth/hooks/useLogout";
 
 interface NavigationPaneProps {
   className?: string;
@@ -27,6 +28,10 @@ export function NavigationPane({ className }: NavigationPaneProps) {
         label = "My Tasks"
         icon={<FontAwesomeIcon icon = {faList} size = "2x"/>}
         onClick={() => {console.log("My Tasks button clicked on navigation pane"), navigate("/tasks")}}
+      />
+      <NavigationPaneButton
+        label = "LOG OUT"
+        onClick={() => {console.log("Logging Out"); navigate("/logout")}}
       />
     </div>
   );

@@ -4,6 +4,7 @@ import Dashboard from "@/features/dashboard/pages/Dashboard"
 import NotFound from "@/shared/Pages/NotFound"
 import TaskPage from "@/features/auth/pages/TaskPage"
 import { DefultPage } from "@/shared/Pages/DefaultPage"
+import Logout from "@/features/auth/pages/Logout"
 
 
 export default function App() {
@@ -11,6 +12,7 @@ export default function App() {
     <Routes>
       <Route path="/" element={<OverlayAuthGate><DefultPage content= {<Dashboard />}/></OverlayAuthGate>} />
       <Route path= "/tasks" element = {<DefultPage content= {<TaskPage />}/>}/>
+      <Route path= "/logout" element = {<DefultPage content= {<Logout />}/>}/>
       <Route path="*" element={<DefultPage content= {<NotFound/>}/>} />
     </Routes>
   )

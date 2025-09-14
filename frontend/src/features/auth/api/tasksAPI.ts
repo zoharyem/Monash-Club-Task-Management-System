@@ -9,7 +9,7 @@ export async function getUserTasks(user: User): Promise<Task[]> {
 }
 
 export async function postUserTasks(user: User, task: Task): Promise<Task[]> {
-    const response = await api.post(`user/${user.username}/tasks/`, task)
+    const response = await api.post(`user/${user.username}/tasks`, task)
     return response.data
 }
 
