@@ -33,7 +33,7 @@ export function useFetchData<T>(
   }, []);
 }
 
-export function TaskPage() {
+export default function TaskPage() {
 
     const [taskData, setTaskData] = useState<Task[]>([]);
     const [membershipData, setMembershipData] = useState<Membership[]>([]);
