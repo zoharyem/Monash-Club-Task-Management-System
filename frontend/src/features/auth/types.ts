@@ -1,9 +1,9 @@
 // Canonical app user and auth
 export interface User {
-        name: string,
+        username: string,
         first_name: string,
         last_name: string,
-        email: string,
+        email: string
     }
 export interface AuthResponse { 
   access: string; 
@@ -27,12 +27,15 @@ export type DRFFieldErrors = Record<string, string[]>
 
 export type TaskStatus = "todo" | "in-progress" | "done"
 
+export const taskStatuses: TaskStatus[] = ["todo", "in-progress", "done"]
+
 //Tasks
 export interface Task {
   id: number;
   task_user: string;
   club_name: string;
   task_project: string;
+  task_project_id: number;
   task_status: TaskStatus;
   task_name: string;
   task_desc: string;
