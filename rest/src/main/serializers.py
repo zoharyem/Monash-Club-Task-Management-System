@@ -112,6 +112,7 @@ class TaskStatusSerializer(serializers.ModelSerializer):
 class TaskSerializer(serializers.ModelSerializer):
     username = serializers.CharField(write_only=True)
     club_name = serializers.CharField(source='task_project.club.club_name', read_only=True)
+    club_slug =  serializers.CharField(source='task_project.club.club_slug', read_only=True)
     task_user = serializers.StringRelatedField(read_only=True)
     task_project = serializers.StringRelatedField(read_only=True)
     task_project_id = serializers.IntegerField(source='task_project.id', read_only=True)
@@ -166,7 +167,7 @@ class TaskSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Task 
-        fields = ['id', 'task_user','club_name', 'task_project', 'task_project_id', 'task_status', 'task_name', 'task_desc', 'task_due_date', 'task_subtasks', 'username', 'task_status_name' ]
+        fields = ['id', 'task_user','club_name', 'club_slug', 'task_project', 'task_project_id', 'task_status', 'task_name', 'task_desc', 'task_due_date', 'task_subtasks', 'username', 'task_status_name' ]
 
  #  ecific endpoints
 class SignupSerializer(serializers.ModelSerializer):
