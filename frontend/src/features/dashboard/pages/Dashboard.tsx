@@ -13,7 +13,7 @@ export default function Dashboard() {
         {/* Header with Logout */}
         <div className="flex justify-between items-center mb-8">
           <h1 className="text-3xl font-bold text-gray-900">
-            Hello {user?.name || 'User'}
+            Hello {user?.username || 'User'}
           </h1>
           <button
             onClick={() => logout()}

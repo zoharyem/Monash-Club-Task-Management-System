@@ -9,11 +9,11 @@ export default function Alerts() {
   const [loading, setLoading] = useState(true);
 
   const loadAlerts = async () => {
-    if (!user?.name) return;
+    if (!user?.username) return;
     
     try {
       setLoading(true);
-      const allTasks = await fetchUserTasks(user.name);
+      const allTasks = await fetchUserTasks(user.username);
       
       // Find overdue tasks and tasks due today
       const today = new Date();

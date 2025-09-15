@@ -28,11 +28,11 @@ export default function MyTasks() {
   // Fetch tasks on component mount
   useEffect(() => {
     const loadTasks = async () => {
-      if (!user?.name) return;
+      if (!user?.username) return;
       
       try {
         setLoading(true);
-        const fetchedTasks = await fetchUserTasks(user.name);
+        const fetchedTasks = await fetchUserTasks(user.username);
         setTasks(fetchedTasks);
       } catch (err: any) {
         setError(err?.response?.data?.detail || 'Failed to load tasks');

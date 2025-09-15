@@ -9,11 +9,11 @@ export default function RecentTasks() {
   const [loading, setLoading] = useState(true);
 
   const loadRecentTasks = async () => {
-    if (!user?.name) return;
+    if (!user?.username) return;
     
     try {
       setLoading(true);
-      const allTasks = await fetchUserTasks(user.name);
+      const allTasks = await fetchUserTasks(user.username);
       // Get the 3 most recent tasks (assuming tasks are ordered by creation date)
       const recent = allTasks.slice(0, 3);
       setRecentTasks(recent);

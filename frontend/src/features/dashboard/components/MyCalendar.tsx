@@ -39,11 +39,11 @@ export default function MyCalendar() {
 
   // Load tasks
   const loadTasks = async () => {
-    if (!user?.name) return;
+    if (!user?.username) return;
     
     try {
       setLoading(true);
-      const fetchedTasks = await fetchUserTasks(user.name);
+      const fetchedTasks = await fetchUserTasks(user.username);
       setTasks(fetchedTasks);
     } catch (error) {
       console.error('Failed to load tasks:', error);
