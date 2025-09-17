@@ -13,8 +13,7 @@ export async function postUserTasks(user: User, task: Task): Promise<Task[]> {
     return response.data
 }
 
-export async function patchTask(user: User, task: Task, updates: { task_status: string }): Promise<Task> {
-    //get project id
+export async function patchTask(user: { username: string }, task: Task, updates: Task): Promise<Task> {
   const response = await api.patch(`user/${user.username}/${task.club_slug}/${task.task_project_id}/${task.id}/`, updates);
   return response.data;
 }

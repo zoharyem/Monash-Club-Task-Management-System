@@ -1,13 +1,9 @@
 import { Routes, Route } from "react-router-dom"
 import OverlayAuthGate from "@/features/auth/components/OverlayAuthGate"
 import Dashboard from "@/features/dashboard/pages/Dashboard"
-import NotFound from "@/shared/pages/NotFound"
-import TaskPage from "@/features/taskviews/pages/TaskPage"
-import ProjectsPage from "@/features/projects/pages/ProjectsPage"
-import ProjectOverview from "@/features/projects/pages/ProjectOverview"
-import { DefultPage } from "@/shared/pages/DefaultPage"
-import Logout from "@/features/auth/pages/Logout"
-
+import NotFound from "@/shared/Pages/NotFound"
+import { Page } from "@/shared/Pages/DefaultPage"
+import { TaskPage } from "@/features/auth/pages/TaskPage"
 
 export default function App() {
   return (
