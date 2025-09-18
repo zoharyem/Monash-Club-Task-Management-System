@@ -27,7 +27,7 @@ class User(AbstractUser):
         return Membership.objects.filter(user=self)
 
     def get_tasks(self) -> QuerySet['Task']:
-        return Task.objects.filter(user=self)
+        return Task.objects.filter(task_user=self)
 
 
 
@@ -146,7 +146,7 @@ class Task(models.Model):
     task_status = models.ForeignKey(TaskStatus, blank=True, null=True, on_delete=models.CASCADE)
 
     def __str__(self):
-        return f"{self.task_name}, {self.task_subtasks}"
+        return f"Task: {self.task_name}\n Due: {self.task_due_date}\n Description: {self.task_desc}\n"
 
 
     class Meta:
