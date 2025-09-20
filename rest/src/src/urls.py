@@ -18,12 +18,15 @@ Including another URLconf
 from django.contrib import admin
 from django.urls import path, include, re_path
 from rest_framework import routers, serializers, viewsets
-from django.contrib.auth import get_user_model
+from django.views.defaults import page_not_found
 
+def not_found(req):
+  return page_not_found(req, "This api does not exist")
 
 urlpatterns = [
     path('admin/', admin.site.urls),
     path('api-auth/', include('rest_framework.urls')),
     path('api/', include('main.urls')),
+    re_path('api/*', not_found),
     re_path('.*', include('produrls.urls')),
 ]

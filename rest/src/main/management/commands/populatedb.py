@@ -277,7 +277,7 @@ class Command(BaseCommand):
             project = Project.objects.create(
                 club=club,
                 project_name=project_name[:40],  # Respect max_length
-                projet_desc=self.fake.text(max_nb_chars=100)
+                project_desc=self.fake.text(max_nb_chars=100)
             )
             projects.append(project)
         
@@ -384,7 +384,7 @@ class Command(BaseCommand):
         """Create task statuses for projects"""
         self.stdout.write('Creating task statuses...')
         
-        standard_statuses = ['To Do', 'In Progress', 'Review', 'Done', 'Blocked']
+        standard_statuses = ['todo', 'in-rogress', 'done']
         
         task_statuses = {}
         for project in projects:

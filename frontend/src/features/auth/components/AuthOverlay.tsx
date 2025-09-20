@@ -23,7 +23,6 @@ export default function AuthOverlay({ initialMode = "signup" }: { initialMode?: 
         <div className="h-full w-full filter blur-md scale-[1.02]">
           <Dashboard />
         </div>
-        <div className="absolute inset-0 bg-black/20" />
       </div>
 
       {/* modal */}
@@ -38,7 +37,7 @@ export default function AuthOverlay({ initialMode = "signup" }: { initialMode?: 
             </p>
           </div>
 
-          <div className="pt-2">
+          <div className="pt-2 text-slate-600">
             {mode === "signup" ? <SignupForm /> : <LoginForm />}
           </div>
 

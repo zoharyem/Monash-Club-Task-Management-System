@@ -1,6 +1,6 @@
 import { useState } from "react"
-import { logout } from "../api/authAPI"
 import { useAuthCtx } from "../AuthProvider"
+import { logout } from "../api/authApi"
 
 export function useLogout() {
   const { clearAuth } = useAuthCtx()

@@ -103,7 +103,8 @@ class IsOwner(permissions.BasePermission):
         # assumes your model has a `user` field
 
         print(view.kwargs.get('username'))
-        print(request.user.username)
+        print(request.auth)
+        print(request.user)
         return view.kwargs.get('username') == request.user.username
 
 # Club permission subclasses

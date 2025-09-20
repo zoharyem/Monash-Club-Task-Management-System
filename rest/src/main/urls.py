@@ -11,12 +11,13 @@ app_name = "main"
 
 urlpatterns = [
     path('login/',  views.ObtainAuthTokenBrowsable.as_view(), name="login"),
+    path('logout/',  views.Logout.as_view(), name="logout"),
     path('signup/', views.Signup.as_view(), name="signup"),
     path('user/', views.UserList.as_view(), name="user view"),
     path('user/<str:username>/', views.UserDetail.as_view(), name="user view"),
     path('user/<str:username>/projects', views.UserProjects.as_view(), name="projects the user is a part of"),
-    path('user/<str:username>/memberships/', views.UserMembershipList.as_view(), name="user view"),
-    path('user/<str:username>/tasks/', views.UserTaskListView.as_view(), name="user view"),
+    path('user/<str:username>/memberships', views.UserMembershipList.as_view(), name="user view"),
+    path('user/<str:username>/tasks', views.UserTaskListView.as_view(), name="user view"),
     path('club/', views.ClubList.as_view(), name="club view"),
     path("club/<str:club_name>", views.ClubDetail.as_view(), name="club detail view"),
     path(
