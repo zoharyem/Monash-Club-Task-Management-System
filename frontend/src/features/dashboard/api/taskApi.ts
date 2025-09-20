@@ -31,7 +31,7 @@ export const fetchUserTasks = async (username: string): Promise<Task[]> => {
   }
   
   try {
-    const response = await api.get(`/api/user/${username}/projects/tasks/`);
+    const response = await api.get(`user/${username}/tasks`);
     return response.data;
   } catch (error) {
     // Return mock data for development if API fails
@@ -44,7 +44,7 @@ export const fetchUserTasks = async (username: string): Promise<Task[]> => {
         task_project: '1',
         task_project_name: 'UniGames Project',
         task_status: 'To Do',
-        task_due_date: new Date().toISOString().split('T')[0],
+        task_due_date: new Date().toISOString().split('T')[0]!,
         club_name: 'Monash Judo'
       },
       {

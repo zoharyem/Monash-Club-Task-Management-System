@@ -16,6 +16,12 @@
   :root { color: #213547; background-color: #ffffff; }
 }
 
+@layer base {
+  button {
+    @apply hover:cursor-pointer;
+  }
+}
+
 /* Custom scrollbar styles for better UX */
 .scrollbar-thin::-webkit-scrollbar {
   width: 8px;

@@ -57,6 +57,9 @@ WORKDIR /backend/src
 
 EXPOSE 8000
 
+RUN python3 manage.py makemigrations
+RUN python3 manage.py migrate
+RUN python3 manage.py populatedb
 RUN python3 manage.py collectstatic
 
 # CMD ["/bin/ls", "-R"]
