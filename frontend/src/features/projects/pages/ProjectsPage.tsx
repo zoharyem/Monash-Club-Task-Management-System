@@ -22,13 +22,13 @@ const ProjectsPage: React.FC = () => {
     }
 
     return (
-        <div className="space-y-8 p-6">
+        <div className="space-y-8 p-4">
             {/* My Admin Projects Section */}
             <div>
                 <div className="mb-6">
                     <h2 className="text-2xl font-bold text-gray-800 dark:text-gray-200">My Admin Projects</h2>
                 </div>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
                     {adminProjects.length > 0 ? (
                         adminProjects.map((project) => (
                             <ProjectCard
@@ -42,7 +42,7 @@ const ProjectsPage: React.FC = () => {
                             />
                         ))
                     ) : (
-                        <div className="col-span-2 text-center text-gray-500 dark:text-gray-400 py-12 bg-gray-50 dark:bg-gray-800 rounded-lg">
+                        <div className="col-span-full text-center text-gray-500 dark:text-gray-400 py-12 bg-gray-50 dark:bg-gray-800 rounded-lg">
                             <div className="text-lg font-medium mb-2">No admin projects found</div>
                             <div className="text-sm">You don't have any projects where you're an admin or owner</div>
                         </div>

@@ -15,7 +15,7 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({
 }) => {
     const cardClasses = `
     ${isClickable ? 'cursor-pointer hover:shadow-lg hover:scale-105 transition-all duration-200' : ''}
-    bg-yellow-100 dark:bg-yellow-900 rounded-lg p-6 min-h-[140px] flex flex-col justify-center items-center
+    bg-yellow-100 dark:bg-yellow-900 rounded-lg p-4 min-h-[140px] flex flex-col justify-center items-center
     border border-yellow-200 dark:border-yellow-700 shadow-sm
   `;
 
