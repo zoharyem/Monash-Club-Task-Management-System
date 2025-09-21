@@ -117,7 +117,7 @@ class TaskSerializer(serializers.ModelSerializer):
     task_project = serializers.StringRelatedField(read_only=True)
     task_project_id = serializers.IntegerField(source='task_project.id', read_only=True)
     task_status_name = serializers.CharField(write_only=True, required=False, allow_blank=True)
-    task_status = serializers.StringRelatedField(read_only=True)
+    task_status = serializers.StringRelatedField()
     
     def validate_task_status_name(self, value):
         # This will be handled in the create method

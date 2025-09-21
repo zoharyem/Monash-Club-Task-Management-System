@@ -6,13 +6,22 @@ WORKDIR /frontend
 
 COPY frontend/package.json .
 COPY frontend/package-lock.json .
+
+RUN npm i
+
+FROM node:22.14 AS frontend_build
+
+WORKDIR /frontend
+
 COPY frontend/vite.config.ts .
 COPY frontend/index.html .
 COPY frontend/src/ ./src/
 COPY frontend/public/ ./public/
+COPY frontend/package.json .
+COPY frontend/package-lock.json .
+COPY --from=frontend_builder /frontend/node_modules/ /frontend/node_modules
 
-RUN npm i
-
+# RUN ls
 RUN npm run build
 
 # BACKEND APP
@@ -40,7 +49,7 @@ RUN useradd appuser && mkdir /backend && chown -R appuser /backend
 COPY --from=builder /usr/local/lib/python3.9/site-packages/ /usr/local/lib/python3.9/site-packages/
 COPY --from=builder /usr/local/bin/ /usr/local/bin/
 RUN mkdir frontend
-COPY --from=frontend_builder frontend/dist /frontend/dist
+COPY --from=frontend_build /frontend/dist /frontend/dist
 
 WORKDIR /backend
 
@@ -57,6 +66,9 @@ WORKDIR /backend/src
 
 EXPOSE 8000
 
+RUN python3 manage.py makemigrations
+RUN python3 manage.py migrate
+RUN python3 manage.py populatedb
 RUN python3 manage.py collectstatic
 
 # CMD ["/bin/ls", "-R"]

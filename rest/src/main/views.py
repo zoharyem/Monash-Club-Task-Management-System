@@ -12,13 +12,34 @@ from rest_framework.response import Response
 from rest_framework import status, generics
 # Create your views here.
 from rest_framework.authtoken.models import Token
-from main.serializers import EventSerializer, MembershipSerializer, ProjectMembershipSerializer, ProjectRoleSerializer, ProjectSerializer, TaskSerializer, UserSerializer, ClubSerializer, SignupSerializer, ClubRoleSerilizer, MembershipSerializer
-from main.models import Project, ProjectMembership, ProjectRole, Task, User, Club, ClubRole, Membership, Event, TaskStatus
+from main.serializers import (
+    MembershipSerializer,
+    ProjectMembershipSerializer,
+    ProjectRoleSerializer,
+    ProjectSerializer,
+    TaskSerializer,
+    UserSerializer,
+    ClubSerializer,
+    SignupSerializer,
+    ClubRoleSerilizer,
+    MembershipSerializer,
+)
+from main.models import (
+    Project,
+    ProjectMembership,
+    ProjectRole,
+    Task,
+    TaskStatus,
+    User,
+    Club,
+    ClubRole,
+    Membership,
+)
+from main.serializers import EventSerializer, MembershipSerializer, ProjectMembershipSerializer, ProjectRoleSerializer, ProjectSerializer, ProjectWithMembersSerializer, TaskSerializer, UserSerializer, ClubSerializer, SignupSerializer, ClubRoleSerilizer, MembershipSerializer
 from rest_framework.renderers import JSONRenderer, BrowsableAPIRenderer
 from rest_framework.authtoken.views import ObtainAuthToken
 from rest_framework import status, viewsets
 from rest_framework.permissions import IsAuthenticated, IsAdminUser
-# from rest_framework.authentication import TokenAuthentication
 
 
 def test(request):
@@ -35,7 +56,9 @@ def test_api(request):
     })
 
 class Signup(APIView):
-    authentication_classes = [] # no need for signing up
+
+    permission_classes = []
+    authentication_classes = []
 
     def post(self, request, format=None):
         serializer = SignupSerializer(data=request.data)
@@ -70,16 +93,16 @@ class Signup(APIView):
 
 
 class ObtainAuthTokenBrowsable(ObtainAuthToken):
-    authentication_classes = [] # turn off authentication since this is for logging in
     renderer_classes = [
         JSONRenderer,
         BrowsableAPIRenderer,
     ]  # Add browsable API renderer
 
+    permission_classes = []
+    authentication_classes = []
     def post(self, request, *args, **kwargs):
         response = super().post(request, *args, **kwargs)
         token = Token.objects.get(key=response.data["token"])
-        # print(token)
         
         # Create response with user data and token
         response_data = {
@@ -108,8 +131,9 @@ class ObtainAuthTokenBrowsable(ObtainAuthToken):
 
 class Logout(APIView):
     """Logout view that clears authentication cookies"""
-    authentication_classes = []
     
+    permission_classes = []
+    authentication_classes = []
     def post(self, request, format=None):
         response = Response({"message": "Logged out successfully"})
         
@@ -122,7 +146,7 @@ class Logout(APIView):
 
 
 class UserList(APIView):
-   # # permission_classes = [IsAuthenticated] #removed for testing
+   # permission_classes = [IsAuthenticated] #removed for testing
     
     def get(self, request, format=None):
         users = User.objects.all()
@@ -142,7 +166,7 @@ class UserDetail(APIView):
     Retrieve, update or delete a user instance.
     """
 
-    # permission_classes = [IsOwner, IsAuthenticated]
+    permission_classes = [IsOwner, IsAuthenticated]
 
     def get_object(self, username):
         try:
@@ -171,7 +195,7 @@ class UserDetail(APIView):
 
 class ClubList(generics.ListCreateAPIView):
     
-    # permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated]
     queryset = Club.objects.all()
     serializer_class = ClubSerializer
 
@@ -188,12 +212,14 @@ class ClubDetail(generics.RetrieveUpdateDestroyAPIView):
 class ClubRoleList(APIView):
     
 
-    # permission_classes = [IsAuthenticated, IsClubAdmin]
+    permission_classes = [IsAuthenticated, IsClubAdmin]
     def get(self, request, club_name):
         club = get_object_or_404(Club, club_slug=club_name)
+
         roles = ClubRole.objects.filter(club=club)
+
         serializer = ClubRoleSerilizer(roles, many=True)
-        print(serializer.data)
+
         return Response(serializer.data)
 
     def post(self, request, club_name):
@@ -220,7 +246,6 @@ class ClubRoleList(APIView):
 
     def patch(self, request, club_name):
         club = get_object_or_404(Club, club_slug=club_name)
-        print(request.data)
         club_role = get_object_or_404(ClubRole, id=request.data.get("id"))
         serializer = ClubRoleSerilizer(club_role, data=request.data)
         
@@ -275,7 +300,7 @@ class UserMembershipList(APIView):
 
 class ClubMembershipList(APIView):
 
-    # permission_classes = [IsAuthenticated, IsClubAdmin]
+    permission_classes = [IsAuthenticated, IsClubAdmin]
 
     def get(self, request, club_name):
         club = get_object_or_404(Club, club_slug=club_name)
@@ -296,9 +321,8 @@ class ClubMembershipList(APIView):
 
 class UserProjects(APIView):
 
-    permission_classes = [ IsOwner]
 
-    # permission_classes = [IsAuthenticated, IsOwner]
+    permission_classes = [IsAuthenticated, IsOwner]
     def get(self, request, username):
         user = get_object_or_404(User, username=username)
         projects = ProjectMembership.objects.filter(user=user)
@@ -307,7 +331,7 @@ class UserProjects(APIView):
 
 
 class ClubProjects(APIView):
-    # permission_classes = [IsAuthenticated, IsClubAdmin]
+    permission_classes = [IsAuthenticated, IsClubAdmin]
     
     def get(self, request, club_name):
         club = get_object_or_404(Club, club_slug=club_name)
@@ -347,7 +371,7 @@ class ClubProjects(APIView):
 class ProjectDetailView(APIView):
 
 
-    # permission_classes = [IsAuthenticated, IsClubAdminOrProjectMember]
+    permission_classes = [IsAuthenticated, IsClubAdminOrProjectMember]
     def get(self, request, club_name, project_id):
         # club = get_object_or_404(Club, club_slug=club_name)
         # project = get_object_or_404(Project, id=project_id)
@@ -360,7 +384,7 @@ class ProjectDetailView(APIView):
 class ProjectMembershipView(APIView):
 
 
-    # permission_classes = [IsAuthenticated, IsProjectAdmin]
+    permission_classes = [IsAuthenticated, IsProjectAdmin]
 
     def get(self, request, club_name, project_id):
         project = get_object_or_404(Project, id=project_id)
@@ -387,7 +411,7 @@ class ProjectMembershipView(APIView):
 class ProjectRolesView(APIView):
 
 
-    # permission_classes = [IsAuthenticated, IsProjectAdmin]
+    permission_classes = [IsAuthenticated, IsProjectAdmin]
 
     def get(self, request, club_name, project_id):
         project = get_object_or_404(Project, id=project_id)
@@ -412,7 +436,7 @@ class ProjectRolesView(APIView):
 class ProjectListTasksView(APIView):
 
 
-    # permission_classes = [IsAuthenticated, IsProjectMember]
+    permission_classes = [IsAuthenticated, IsProjectMember]
 
     def get(self, request, club_name, project_id):
         project = get_object_or_404(Project, id=project_id)
@@ -423,7 +447,7 @@ class ProjectListTasksView(APIView):
     def post(self, request, club_name, project_id):
         data = request.data.copy()
         data['task_project'] = project_id
-        print(request.data)
+
         serializer = TaskSerializer(data=data)
         if serializer.is_valid():
             serializer.save()
@@ -433,7 +457,7 @@ class ProjectListTasksView(APIView):
 class TaskDetailView(APIView):
 
 
-    # permission_classes = [IsAuthenticated, IsProjectMember]
+    permission_classes = [IsAuthenticated, IsProjectMember]
 
     def get(self, request, club_name, project_id, task_id):
         task = get_object_or_404(Task, id=task_id)
@@ -443,27 +467,17 @@ class TaskDetailView(APIView):
 class UserTaskListView(APIView):
 
 
-    # permission_classes = [IsAuthenticated, IsOwner]
+    permission_classes = [IsAuthenticated, IsOwner]
 
     def get(self, request, username):
         user = get_object_or_404(User, username=username)
         tasks = Task.objects.filter(task_user=user)
         serializer = TaskSerializer(tasks, many=True)
         return Response(serializer.data)
-    
-# class UserTaskListStatusView(APIView):
-
-#     def get(self, request, task_status):
-#         user = get_object_or_404(User, username="eenow_1") # here we would know whos logged in
-#         task_status_obj = TaskStatus.objects.get(task_status_name=task_status)
-#         # print(task_status_obj)
-#         tasks = Task.objects.filter(task_user=user).filter(task_status=task_status_obj)
-#         serializer = TaskSerializer(tasks, many=True)
-#         return Response(serializer.data)
 
 class EventsListView(APIView):
 
-    # permission_classes = [IsAuthenticated, IsClubAdminOrProjectAdmin]
+    permission_classes = [IsAuthenticated, IsClubAdminOrProjectAdmin]
 
     def get(self, request, club_name, project_id):
         project = get_object_or_404(Project, id=project_id)
@@ -474,7 +488,7 @@ class EventsListView(APIView):
     def post(self, request, club_name, project_id):
         data = request.data.copy()
         data['event_project'] = project_id
-        print(request.data)
+
         serializer = EventSerializer(data=data)
         if serializer.is_valid():
             serializer.save()
@@ -487,7 +501,7 @@ class EventsListView(APIView):
 
 class ProjectMembershipDetailView(APIView):
     """Individual project membership operations (GET, PUT, PATCH, DELETE)"""
-    # permission_classes = [IsAuthenticated, IsClubAdminOrProjectAdmin]
+    permission_classes = [IsAuthenticated, IsClubAdminOrProjectAdmin]
     
     def get_object(self, club_name, project_id, membership_id):
         project = get_object_or_404(Project, id=project_id)
@@ -525,7 +539,7 @@ class ProjectMembershipDetailView(APIView):
 
 class ProjectRoleDetailView(APIView):
     """Individual project role operations (GET, PUT, PATCH, DELETE)"""
-    # permission_classes = [IsAuthenticated, IsClubAdminOrProjectAdmin]
+    permission_classes = [IsAuthenticated, IsClubAdminOrProjectAdmin]
     
     def get_object(self, club_name, project_id, role_id):
         project = get_object_or_404(Project, id=project_id)
@@ -568,7 +582,7 @@ class ProjectRoleDetailView(APIView):
 
 class EventDetailView(APIView):
     """Individual event operations"""
-    # permission_classes = [IsAuthenticated, IsClubAdminOrProjectMember]  # View access
+    permission_classes = [IsAuthenticated, IsClubAdminOrProjectMember]  # View access
     
     def get_object(self, club_name, project_id, event_id):
         project = get_object_or_404(Project, id=project_id)
@@ -646,7 +660,7 @@ class EventDetailView(APIView):
 
 class UserClubProjectsView(APIView):
     """Get all projects for a specific club that a user is part of or create new projects"""
-    # permission_classes = [IsAuthenticated, IsOwner]
+    permission_classes = [IsAuthenticated, IsOwner]
     
     def get(self, request, username, club_slug):
         user = get_object_or_404(User, username=username)
@@ -703,7 +717,7 @@ class UserClubProjectsView(APIView):
 
 class UserClubProjectDetailView(APIView):
     """Get, update, or delete a specific project for a user in a specific club"""
-    # permission_classes = [IsAuthenticated, IsOwner]
+    permission_classes = [IsAuthenticated, IsOwner]
     
     def get(self, request, username, club_slug, project_id):
         user = get_object_or_404(User, username=username)
@@ -799,7 +813,7 @@ class UserClubProjectDetailView(APIView):
 
 class UserClubProjectTasksView(APIView):
     """Get all tasks for a specific project or create new tasks"""
-    # permission_classes = [IsAuthenticated, IsOwner]
+    permission_classes = [IsAuthenticated, IsOwner]
     
     def get(self, request, username, club_slug, project_id):
         user = get_object_or_404(User, username=username)
@@ -849,7 +863,7 @@ class UserClubProjectTasksView(APIView):
 
 class UserClubProjectTaskDetailView(APIView):
     """Get, update, or delete a specific task for a user in a specific project"""
-    # permission_classes = [IsAuthenticated, IsOwner]
+    permission_classes = [IsAuthenticated, IsOwner]
     
     def get(self, request, username, club_slug, project_id, task_pk):
         user = get_object_or_404(User, username=username)
@@ -892,21 +906,26 @@ class UserClubProjectTaskDetailView(APIView):
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
     
     def patch(self, request, username, club_slug, project_id, task_pk):
+
         user = get_object_or_404(User, username=username)
         club = get_object_or_404(Club, club_slug=club_slug)
         project = get_object_or_404(Project, id=project_id, club=club)
         task = get_object_or_404(Task, id=task_pk, task_project=project)
-        
         # Check if user can edit this task
         if not self._can_edit_task(request.user, task, project, club):
             return Response(
                 {'error': 'You can only edit your own tasks unless you are an admin'}, 
                 status=status.HTTP_403_FORBIDDEN
             )
-        
-        serializer = TaskSerializer(task, data=request.data, partial=True)
+        data = request.data.copy()
+
+
+        data['task_status'] = get_object_or_404(TaskStatus, task_status_name=data['task_status'], task_status_project=project)
+
+        serializer = TaskSerializer(task, data=data, partial=True)
+
         if serializer.is_valid():
-            serializer.save()
+            serializer.save(task_status=data['task_status'])
             return Response(serializer.data)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
     
@@ -953,7 +972,7 @@ class UserClubProjectTaskDetailView(APIView):
 
 class UserClubProjectSubtaskView(APIView):
     """Create subtasks for a specific task"""
-    # permission_classes = [IsAuthenticated, IsOwner]
+    permission_classes = [IsAuthenticated, IsOwner]
     
     def post(self, request, username, club_slug, project_id, task_pk):
         user = get_object_or_404(User, username=username)

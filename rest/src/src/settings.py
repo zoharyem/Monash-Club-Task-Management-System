@@ -37,11 +37,21 @@ ALLOWED_HOSTS = [
     "localhost",
 ]
 
+EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
+EMAIL_HOST = 'smtp.gmail.com'
+EMAIL_PORT = 587
+EMAIL_USE_TLS = True
+EMAIL_HOST_USER = 'cs17fyp@gmail.com'  # Your Gmail address
+EMAIL_HOST_PASSWORD = 'ybug fwne ravq pzfd'  # App password, not regular password
+DEFAULT_FROM_EMAIL = 'cs17fyp@gmail.com'
+
+
 REST_FRAMEWORK = {
     # Use Django's standard `django.contrib.auth` permissions,
     # or allow read-only access for unauthenticated users.
     "DEFAULT_AUTHENTICATION_CLASSES": [
-        'rest_framework.authentication.TokenAuthentication'
+        'rest_framework.authentication.TokenAuthentication',
+        'rest_framework.authentication.SessionAuthentication'
     ],
     "DEFAULT_PERMISSION_CLASSES": [
         #        'rest_framework.permissions.DjangoModelPermissionsOrAnonReadOnly'
