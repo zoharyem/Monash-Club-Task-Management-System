@@ -18,6 +18,7 @@ urlpatterns = [
     path('user/<str:username>/projects', views.UserProjects.as_view(), name="projects the user is a part of"),
     path('user/<str:username>/memberships', views.UserMembershipList.as_view(), name="user view"),
     path('user/<str:username>/tasks', views.UserTaskListView.as_view(), name="user view"),
+    path('project/<int:project_id>/', views.ProjectDetailById.as_view(), name="project detail by id"),
     path('club/', views.ClubList.as_view(), name="club view"),
     path("club/<str:club_name>", views.ClubDetail.as_view(), name="club detail view"),
     path(

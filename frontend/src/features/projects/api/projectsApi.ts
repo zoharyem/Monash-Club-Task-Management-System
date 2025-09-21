@@ -15,10 +15,10 @@ export interface Project {
 }
 
 export interface ProjectWithRole extends Project {
-  user_role: string[];
-  isAdmin: boolean;
-  assignedBy?: string;
-  projectOwner?: string;
+    user_role: string[];
+    isAdmin: boolean;
+    assignedBy?: string;
+    projectOwner?: string;
 }
 
 // Fetch all projects for the current user with their roles
@@ -28,76 +28,66 @@ export const fetchUserProjects = async (username: string): Promise<ProjectWithRo
     }
 
     try {
+        // Use the existing user projects endpoint
         const response = await api.get(`user/${username}/projects`);
-        const memberships: ProjectMembership[] = response.data;
+        const memberships = response.data;
 
-        // Transform the data to include role information
-        const projectsWithRoles: ProjectWithRole[] = memberships.map(membership => {
-            const isAdmin = membership.user_role.some(role =>
-                role.toLowerCase().includes('admin') ||
-                role.toLowerCase().includes('owner') ||
-                role.toLowerCase().includes('project admin')
-            );
+        console.log('User projects response:', memberships);
 
-            return {
-                id: membership.id, // This is the membership ID, we'll need to get the actual project
-                project_name: membership.project,
-                projet_desc: '', // We'll need to fetch this separately or modify the API
-                club: '', // We'll need to fetch this separately or modify the API
-        user_role: membership.user_role,
-        isAdmin,
-        assignedBy: 'John Smith', // Mock data for now
-        projectOwner: 'Jane Doe' // Mock data for now
-            };
-        });
+        if (!memberships || memberships.length === 0) {
+            console.log('No projects found for user:', username);
+            return [];
+        }
 
-        return projectsWithRoles;
+        // For each membership, fetch the detailed project information
+        const allProjects: ProjectWithRole[] = [];
+
+        for (const membership of memberships) {
+            try {
+                // Get the project ID from the membership
+                const projectId = membership.project_id;
+
+                if (!projectId) {
+                    console.warn('No project ID found for membership:', membership);
+                    continue;
+                }
+
+                // Fetch detailed project information
+                const projectResponse = await api.get(`project/${projectId}/`);
+                const projectDetails = projectResponse.data;
+
+                console.log(`Project details for ID ${projectId}:`, projectDetails);
+
+                // Determine admin status from roles
+                const isAdmin = membership.user_role.some((role: string) =>
+                    role.toLowerCase().includes('admin') ||
+                    role.toLowerCase().includes('owner')
+                );
+
+                const projectWithRole: ProjectWithRole = {
+                    id: projectDetails.id,
+                    project_name: projectDetails.project_name,
+                    projet_desc: projectDetails.project_desc, // Fixed: use project_desc from API
+                    club: projectDetails.club, // This will be the club name from the API
+                    user_role: membership.user_role,
+                    isAdmin,
+                    projectOwner: isAdmin ? 'You' : undefined
+                };
+
+                console.log('Adding project:', projectWithRole);
+                allProjects.push(projectWithRole);
+
+            } catch (error) {
+                console.warn(`Failed to fetch details for project membership ${membership.id}:`, error);
+                // Continue with other projects
+            }
+        }
+
+        console.log('Final processed projects:', allProjects);
+        return allProjects;
     } catch (error) {
         console.error('Error fetching user projects:', error);
-
-        // Return mock data for development/demo purposes
-        return [
-            {
-                id: 1,
-                project_name: 'Website Redesign',
-                projet_desc: 'Complete overhaul of the club website with modern design',
-                club: 'Tech Innovators Club',
-        user_role: ['admin'],
-        isAdmin: true,
-        assignedBy: 'John Smith',
-        projectOwner: 'Alice Johnson'
-            },
-            {
-                id: 2,
-                project_name: 'Event Management System',
-                projet_desc: 'Build a system to manage club events and registrations',
-                club: 'Tech Innovators Club',
-        user_role: ['owner'],
-        isAdmin: true,
-        assignedBy: 'Jane Doe',
-        projectOwner: 'Bob Wilson'
-            },
-            {
-                id: 3,
-                project_name: 'Mobile App Development',
-                projet_desc: 'Create a mobile app for club members',
-                club: 'Tech Innovators Club',
-        user_role: ['member'],
-        isAdmin: false,
-        assignedBy: 'Mike Johnson',
-        projectOwner: 'Sarah Davis'
-            },
-            {
-                id: 4,
-                project_name: 'Database Migration',
-                projet_desc: 'Migrate legacy database to new system',
-                club: 'Tech Innovators Club',
-        user_role: ['member'],
-        isAdmin: false,
-        assignedBy: 'Sarah Wilson',
-        projectOwner: 'Tom Brown'
-            }
-        ];
+        throw error;
     }
 };
 

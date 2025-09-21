@@ -20,13 +20,17 @@ export const ProjectListItem: React.FC<ProjectListItemProps> = ({ project }) => 
                         {project.project_name}
                     </span>
                     <span className="text-gray-500 dark:text-gray-400 hidden sm:inline">•</span>
-                    <span className="text-gray-600 dark:text-gray-300 truncate" title={project.club || 'Team Name'}>
-                        {project.club || 'Team Name'}
+                    <span className="text-gray-600 dark:text-gray-300 truncate" title={project.club || 'Club Name'}>
+                        {project.club || 'Club Name'}
                     </span>
-                    <span className="text-gray-500 dark:text-gray-400 hidden sm:inline">•</span>
-                    <span className="text-gray-500 dark:text-gray-400 text-sm truncate" title={`Assigned by: ${project.assignedBy || 'John Smith'}`}>
-                        Assigned by: {project.assignedBy || 'John Smith'}
-                    </span>
+                    {project.projectOwner && (
+                        <>
+                            <span className="text-gray-500 dark:text-gray-400 hidden sm:inline">•</span>
+                            <span className="text-gray-500 dark:text-gray-400 text-sm truncate" title={`Project Admin: ${project.projectOwner}`}>
+                                Project Admin: {project.projectOwner}
+                            </span>
+                        </>
+                    )}
                 </div>
             </div>
         </div>
