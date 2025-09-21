@@ -27,6 +27,6 @@ urlpatterns = [
     path('admin/', admin.site.urls),
     path('api-auth/', include('rest_framework.urls')),
     path('api/', include('main.urls')),
-    # re_path('api/*', not_found),
-    # re_path('.*', include('produrls.urls')),
+    re_path('api/*', not_found),
+    re_path('.*', include('produrls.urls')),
 ]
