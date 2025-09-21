@@ -215,11 +215,11 @@ class ClubRoleList(APIView):
     permission_classes = [IsAuthenticated, IsClubAdmin]
     def get(self, request, club_name):
         club = get_object_or_404(Club, club_slug=club_name)
-        print(club)
+
         roles = ClubRole.objects.filter(club=club)
-        print(roles)
+
         serializer = ClubRoleSerilizer(roles, many=True)
-        print(serializer.data)
+
         return Response(serializer.data)
 
     def post(self, request, club_name):
@@ -246,7 +246,6 @@ class ClubRoleList(APIView):
 
     def patch(self, request, club_name):
         club = get_object_or_404(Club, club_slug=club_name)
-        print(request.data)
         club_role = get_object_or_404(ClubRole, id=request.data.get("id"))
         serializer = ClubRoleSerilizer(club_role, data=request.data)
         
@@ -448,7 +447,7 @@ class ProjectListTasksView(APIView):
     def post(self, request, club_name, project_id):
         data = request.data.copy()
         data['task_project'] = project_id
-        print(request.data)
+
         serializer = TaskSerializer(data=data)
         if serializer.is_valid():
             serializer.save()
@@ -489,7 +488,7 @@ class EventsListView(APIView):
     def post(self, request, club_name, project_id):
         data = request.data.copy()
         data['event_project'] = project_id
-        print(request.data)
+
         serializer = EventSerializer(data=data)
         if serializer.is_valid():
             serializer.save()
