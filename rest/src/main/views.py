@@ -57,6 +57,9 @@ def test_api(request):
 
 class Signup(APIView):
 
+    permission_classes = []
+    authentication_classes = []
+
     def post(self, request, format=None):
         serializer = SignupSerializer(data=request.data)
         if serializer.is_valid():
@@ -95,6 +98,8 @@ class ObtainAuthTokenBrowsable(ObtainAuthToken):
         BrowsableAPIRenderer,
     ]  # Add browsable API renderer
 
+    permission_classes = []
+    authentication_classes = []
     def post(self, request, *args, **kwargs):
         response = super().post(request, *args, **kwargs)
         token = Token.objects.get(key=response.data["token"])
@@ -127,6 +132,8 @@ class ObtainAuthTokenBrowsable(ObtainAuthToken):
 class Logout(APIView):
     """Logout view that clears authentication cookies"""
     
+    permission_classes = []
+    authentication_classes = []
     def post(self, request, format=None):
         response = Response({"message": "Logged out successfully"})
         
