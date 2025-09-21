@@ -21,6 +21,7 @@ export function Tabs({ tabs }: TabsProps) {
         {tabs.map((tab) => (
           <button
             key={tab.id}
+            data-tab-id={tab.id}
             onClick={() => !tab.disabled && setActiveTab(tab.id)}
             disabled={tab.disabled}
             className={`px-4 py-2 rounded-t-lg transition-all ${tab.disabled
