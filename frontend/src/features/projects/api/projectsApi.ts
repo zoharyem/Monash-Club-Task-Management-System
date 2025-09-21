@@ -12,6 +12,7 @@ export interface Project {
     project_name: string;
     projet_desc: string;
     club: string;
+    club_slug?: string;
 }
 
 export interface ProjectWithRole extends Project {
@@ -99,5 +100,17 @@ export const fetchProjectDetails = async (clubSlug: string, projectId: number): 
     } catch (error) {
         console.error('Error fetching project details:', error);
         throw error;
+    }
+};
+
+export const fetchClubSlug = async (clubName: string): Promise<string | null> => {
+    try {
+        const response = await api.get('club/');
+        const clubs = response.data;
+        const club = clubs.find((c: any) => c.club_name === clubName);
+        return club ? club.club_slug : null;
+    } catch (error) {
+        console.error(`Error fetching club slug for ${clubName}:`, error);
+        return null;
     }
 };

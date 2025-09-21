@@ -1,4 +1,5 @@
 import React from 'react';
+import { useNavigate } from 'react-router-dom';
 import { ProjectWithRole } from '../api/projectsApi';
 import { RoleChip } from './RoleChip';
 
@@ -13,6 +14,17 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({
     onClick,
     isClickable = false
 }) => {
+    const navigate = useNavigate();
+
+    const handleClick = () => {
+        if (isClickable) {
+            if (onClick) {
+                onClick();
+            } else {
+                navigate(`/projects/${project.id}`);
+            }
+        }
+    };
     const cardClasses = `
     ${isClickable ? 'cursor-pointer hover:shadow-lg hover:scale-105 transition-all duration-200' : ''}
     bg-yellow-100 dark:bg-yellow-900 rounded-lg p-4 min-h-[140px] flex flex-col justify-center items-center
@@ -20,7 +32,7 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({
   `;
 
     return (
-        <div className={cardClasses} onClick={isClickable ? onClick : undefined}>
+        <div className={cardClasses} onClick={handleClick}>
             <div className="text-center w-full">
                 <h3 className="font-semibold text-gray-800 dark:text-gray-200 text-lg mb-2 break-words" title={project.project_name}>
                     {project.project_name}

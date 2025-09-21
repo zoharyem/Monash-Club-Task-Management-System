@@ -35,10 +35,6 @@ const ProjectsPage: React.FC = () => {
                                 key={project.id}
                                 project={project}
                                 isClickable={true}
-                                onClick={() => {
-                                    console.log('Navigate to project:', project.project_name);
-                                    // TODO: Navigate to project overview
-                                }}
                             />
                         ))
                     ) : (
