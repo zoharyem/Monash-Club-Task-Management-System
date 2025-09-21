@@ -9,6 +9,7 @@ from main import serializers
 from main.permissions import (
     IsClubAdmin,
     IsClubAdminOrProjectAdmin,
+    IsClubAdminOrProjectAdminReadOnly,
     IsClubAdminOrProjectMember,
     IsClubMember,
     IsOwner,
@@ -318,7 +319,7 @@ class UserMembershipList(APIView):
 
 class ClubMembershipList(APIView):
 
-    permission_classes = [IsAuthenticated, IsClubAdmin]
+    permission_classes = [IsAuthenticated, IsClubAdminOrProjectAdminReadOnly]
 
     def get(self, request, club_name):
         club = get_object_or_404(Club, club_slug=club_name)
@@ -574,6 +575,52 @@ class ProjectMembershipDetailView(APIView):
         membership = self.get_object(club_name, project_id, membership_id)
         membership.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class PromoteToAdminView(APIView):
+    """Promote a user to admin in a project"""
+
+    permission_classes = [IsAuthenticated, IsClubAdminOrProjectAdmin]
+
+    def post(self, request, club_name, project_id):
+        project = get_object_or_404(Project, id=project_id)
+        username = request.data.get("username")
+
+        if not username:
+            return Response(
+                {"error": "Username is required"}, status=status.HTTP_400_BAD_REQUEST
+            )
+
+        try:
+            user = User.objects.get(username=username)
+        except User.DoesNotExist:
+            return Response(
+                {"error": "User not found"}, status=status.HTTP_404_NOT_FOUND
+            )
+
+        try:
+            # Get or create the project membership
+            membership, created = ProjectMembership.objects.get_or_create(
+                user=user, project=project
+            )
+
+            # Get or create the admin role for this project
+            admin_role, created = ProjectRole.objects.get_or_create(
+                project=project, role_name="admin"
+            )
+
+            # Add admin role to the membership
+            membership.user_role.add(admin_role)
+
+            # Return the updated membership
+            serializer = ProjectMembershipSerializer(membership)
+            return Response(serializer.data, status=status.HTTP_200_OK)
+
+        except Exception as e:
+            return Response(
+                {"error": f"Failed to promote user: {str(e)}"},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            )
 
 
 class ProjectRoleDetailView(APIView):
