@@ -221,7 +221,7 @@ export default function MyCalendar() {
               
               {/* Tasks for this day */}
               <div className="space-y-1">
-                {tasksForDay.slice(0, 2).map((task) => (
+                {tasksForDay.slice(0, 1).map((task) => (
                   <div
                     key={task.id}
                     className="relative group"
@@ -231,11 +231,11 @@ export default function MyCalendar() {
                     <div
                       className="text-xs p-1 rounded truncate text-white font-medium cursor-pointer transition-all duration-200 hover:scale-105"
                       style={{
-                        backgroundColor: getProjectColor(task.task_project_name || task.task_project),
+                        backgroundColor: getProjectColor(task.task_project || task.task_project),
                         border: `4px solid ${getClubColor(task.club_name)}`,
                         borderRightWidth: '8px'
                       }}
-                      title={`${task.task_name} - ${task.task_status}\nClub: ${task.club_name}\nProject: ${task.task_project_name || task.task_project}`}
+                      title={`${task.task_name} - ${task.task_status}\nClub: ${task.club_name}\nProject: ${task.task_project || task.task_project}`}
                     >
                       {task.task_name}
                     </div>
@@ -268,12 +268,12 @@ export default function MyCalendar() {
                               <div className="flex items-center space-x-2 mt-1">
                                 <input
                                   type="color"
-                                  value={getProjectColor(task.task_project_name || task.task_project)}
-                                  onChange={(e) => changeProjectColor(task.task_project_name || task.task_project, e.target.value)}
+                                  value={getProjectColor(task.task_project || task.task_project)}
+                                  onChange={(e) => changeProjectColor(task.task_project || task.task_project, e.target.value)}
                                   className="w-6 h-6 rounded border"
                                 />
                                 <span className="text-xs text-gray-600">
-                                  {task.task_project_name || task.task_project}
+                                  {task.task_project || task.task_project}
                                 </span>
                               </div>
                             </div>
@@ -283,9 +283,9 @@ export default function MyCalendar() {
                     )}
                   </div>
                 ))}
-                {tasksForDay.length > 2 && (
+                {tasksForDay.length > 1 && (
                   <div className="text-xs text-gray-500 text-center">
-                    +{tasksForDay.length - 2} more
+                    +{tasksForDay.length - 1} more
                   </div>
                 )}
               </div>
