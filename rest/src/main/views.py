@@ -71,7 +71,7 @@ class Signup(APIView):
                 "access": token.key,
                 "user": {
                     "id": user.id,
-                    "name": user.username,
+                    "username": user.username,
                     "email": user.email or ""
                 }
             }
@@ -109,7 +109,7 @@ class ObtainAuthTokenBrowsable(ObtainAuthToken):
             "access": token.key,
             "user": {
                 "id": token.user.id,
-                "name": token.user.username,
+                "username": token.user.username,
                 "email": token.user.email or ""
             }
         }
