@@ -32,7 +32,7 @@ export function NavigationPane({ className }: NavigationPaneProps) {
       <NavigationPaneButton
         label = "Managment"
         icon={<FontAwesomeIcon icon = {faBarsProgress} size = "2x"/>}
-        onClick={() => {console.log("Management button clicked on navigation pane"), navigate("/tasks")}}
+        onClick={() => {console.log("Management button clicked on navigation pane"), navigate("/management")}}
       />
       <NavigationPaneButton
         label = "LOG OUT"
