@@ -384,7 +384,7 @@ class Command(BaseCommand):
         """Create task statuses for projects"""
         self.stdout.write('Creating task statuses...')
         
-        standard_statuses = ['todo', 'in-rogress', 'done']
+        standard_statuses = ['todo', 'in-progress', 'done']
         
         task_statuses = {}
         for project in projects:

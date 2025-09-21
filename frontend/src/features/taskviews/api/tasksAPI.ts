@@ -1,5 +1,5 @@
 import { api } from "@/shared/lib/api"
-import type { User, Club, Project, Task as _Task, Membership } from "../types"
+import type { User, Club, Project, Task as _Task, Membership } from "../../auth/types"
 
 export type Task = _Task
 
@@ -13,7 +13,7 @@ export async function postUserTasks(user: User, task: Task): Promise<Task[]> {
     return response.data
 }
 
-export async function patchTask(user: User, task: Task, updates: Task): Promise<Task> {
+export async function patchTask(user: User, task: Task, updates: { task_status: string }): Promise<Task> {
     //get project id
   const response = await api.patch(`user/${user.username}/${task.club_slug}/${task.task_project_id}/${task.id}/`, updates);
   return response.data;

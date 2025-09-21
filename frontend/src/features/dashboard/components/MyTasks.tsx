@@ -47,7 +47,7 @@ export default function MyTasks() {
   // Handle task status toggle
   const handleTaskToggle = async (task: Task) => {
     try {
-      const newStatus = task.task_status === 'Done' ? 'To Do' : 'Done';
+      const newStatus = task.task_status === 'done' ? 'todo' : 'done';
       
       // Optimistically update the UI
       setTasks(prevTasks => 

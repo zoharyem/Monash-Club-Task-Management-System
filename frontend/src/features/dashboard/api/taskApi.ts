@@ -55,7 +55,7 @@ export const fetchUserTasks = async (username: string): Promise<Task[]> => {
         task_project: '1',
         task_project_name: 'UniGames Project',
         task_status: 'Done',
-        task_due_date: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+        task_due_date: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString().split('T')[0]!,
         club_name: 'Monash Judo'
       },
       {
@@ -66,7 +66,7 @@ export const fetchUserTasks = async (username: string): Promise<Task[]> => {
         task_project: '2',
         task_project_name: 'Chess Club Website',
         task_status: 'To Do',
-        task_due_date: new Date(Date.now() + 2 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+        task_due_date: new Date(Date.now() + 2 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]!,
         club_name: 'Chess Club'
       }
     ];
@@ -75,7 +75,7 @@ export const fetchUserTasks = async (username: string): Promise<Task[]> => {
 
 // Fetch tasks for a specific project
 export const fetchProjectTasks = async (clubSlug: string, projectId: number): Promise<Task[]> => {
-  const response = await api.get(`/api/club/${clubSlug}/${projectId}/tasks/`);
+  const response = await api.get(`club/${clubSlug}/${projectId}/tasks/`);
   return response.data;
 };
 
@@ -87,7 +87,7 @@ export const updateTaskStatus = async (
   status: string
 ): Promise<Task> => {
   try {
-    const response = await api.patch(`/api/club/${clubSlug}/${projectId}/${taskId}/`, {
+    const response = await api.patch(`club/${clubSlug}/${projectId}/${taskId}/`, {
       task_status: status
     });
     return response.data;
@@ -102,7 +102,7 @@ export const updateTaskStatus = async (
       task_project: projectId.toString(),
       task_project_name: 'Mock Project',
       task_status: status,
-      task_due_date: new Date().toISOString().split('T')[0],
+      task_due_date: new Date().toISOString().split('T')[0]!,
       club_name: clubSlug
     };
   }
@@ -116,7 +116,7 @@ export const getAvailableTaskStatuses = (): string[] => {
 // Fetch all projects for the current user
 export const fetchUserProjects = async (username: string): Promise<Project[]> => {
   try {
-    const response = await api.get(`/api/user/${username}/projects/`);
+    const response = await api.get(`user/${username}/projects/`);
     return response.data;
   } catch (error) {
     // Return mock data for development
@@ -137,6 +137,6 @@ export const fetchUserProjects = async (username: string): Promise<Project[]> =>
 
 // Fetch task statuses for a project
 export const fetchProjectTaskStatuses = async (clubSlug: string, projectId: number): Promise<TaskStatus[]> => {
-  const response = await api.get(`/api/club/${clubSlug}/${projectId}/task-statuses/`);
+  const response = await api.get(`club/${clubSlug}/${projectId}/task-statuses/`);
   return response.data;
 };

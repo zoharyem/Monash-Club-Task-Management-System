@@ -3,7 +3,7 @@ import { faEllipsisVertical, faPlus, faChevronDown} from "@fortawesome/free-soli
 import { Task, TaskStatus, taskStatuses, User } from "../../auth/types";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { patchTask } from "../../auth/api/tasksAPI";
+import { patchTask } from "../api/tasksAPI";
 import { useAuthCtx } from "../../auth/AuthProvider";
 
 interface TaskListProps {
@@ -161,7 +161,8 @@ function InspectTaskButton({ task }: { task: Task }) {
           onClose={() => setShowPopup(false)}
           onStatusChange={async (newStatus) => {
             try {
-              const updatedTask = await patchTask(user!, task, {...task, task_status: newStatus});
+              const updatedTask = await patchTask(user!, task, { task_status: newStatus});
+              window.location.reload();
             } catch (err) {
               console.log("failed to change status", err)
             }
@@ -203,13 +204,13 @@ export function InspectTaskPopup({ task, onClose, onStatusChange }: InspectTaskP
           <div className="relative">
             <button
               onClick={() => setStatusOpen(!statusOpen)}
-              className="px-3 py-1 border rounded flex items-center gap-1 hover:bg-gray-100"
+              className="px-3 py-1 border rounded text-black flex items-center gap-1 hover:bg-gray-100"
             >
               {task.task_status}
               <FontAwesomeIcon icon={faChevronDown} size="xs" />
             </button>
             {statusOpen && (
-              <div className="absolute right-0 mt-2 w-40 bg-white border rounded shadow-lg z-10">
+              <div className="absolute right-0 mt-2 w-40 text-black bg-white border rounded shadow-lg z-10">
                 {taskStatuses.map((status) => (
                   <button
                     key={status}

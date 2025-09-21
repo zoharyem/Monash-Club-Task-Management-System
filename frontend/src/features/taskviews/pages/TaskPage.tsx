@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { getUserProjects, getUserTasks, getUserMemeberships } from "../../auth/api/tasksAPI";
+import { getUserProjects, getUserTasks, getUserMemeberships } from "../api/tasksAPI";
 import { KanBanList, TaskList } from "../components/TaskLists";
 import { User, Task, Club, Project, Membership, TaskStatus, taskStatuses } from "../../auth/types";
 import { faCheck } from "@fortawesome/free-solid-svg-icons";
