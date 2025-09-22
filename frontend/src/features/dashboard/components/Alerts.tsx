@@ -1,77 +1,53 @@
 import React, { useState, useEffect } from 'react';
 import DashboardCard from './DashboardCard';
-import { Task, fetchUserTasks } from '../api/taskApi';
-import { useAuthCtx } from '../../auth/AuthProvider';
+import { Task } from '../api/taskApi';
+import { addRecentTask } from '../../../shared/lib/recentTasks';
+import { useTaskContext } from '../context/TaskContext';
 
 export default function Alerts() {
-  const { user } = useAuthCtx();
+  const { tasks, loading } = useTaskContext();
   const [alerts, setAlerts] = useState<Task[]>([]);
-  const [loading, setLoading] = useState(true);
 
-  const loadAlerts = async () => {
-    if (!user?.name) return;
+  const loadAlerts = () => {
+    // Find overdue tasks and tasks due today
+    const today = new Date();
+    const todayStr = today.toISOString().split('T')[0];
 
-    try {
-      setLoading(true);
-      const allTasks = await fetchUserTasks(user.name);
+    const overdueTasks = tasks.filter(task => {
+      if (!task.task_due_date || task.task_status === 'done') return false;
+      const dueDate = new Date(task.task_due_date);
+      return dueDate < today;
+    });
 
-      // Find overdue tasks and tasks due today
-      const today = new Date();
-      const todayStr = today.toISOString().split('T')[0];
+    const dueTodayTasks = tasks.filter(task => {
+      if (!task.task_due_date || task.task_status === 'done') return false;
+      const dueDate = new Date(task.task_due_date);
+      const dueDateStr = dueDate.toISOString().split('T')[0];
+      return dueDateStr === todayStr;
+    });
 
-      const overdueTasks = allTasks.filter(task => {
-        if (!task.task_due_date || task.task_status === 'Done') return false;
-        const dueDate = new Date(task.task_due_date);
-        return dueDate < today;
-      });
-
-      const dueTodayTasks = allTasks.filter(task => {
-        if (!task.task_due_date || task.task_status === 'Done') return false;
-        const dueDate = new Date(task.task_due_date);
-        const dueDateStr = dueDate.toISOString().split('T')[0];
-        return dueDateStr === todayStr;
-      });
-
-      // Combine alerts (overdue first, then due today) and remove duplicates
-      const allAlerts = [...overdueTasks, ...dueTodayTasks];
-      const uniqueAlerts = allAlerts.filter((task, index, self) =>
-        index === self.findIndex(t => t.id === task.id)
-      );
-      setAlerts(uniqueAlerts.slice(0, 3)); // Show max 3 alerts
-    } catch (error) {
-      console.error('Failed to load alerts:', error);
-    } finally {
-      setLoading(false);
-    }
+    // Combine alerts (overdue first, then due today) and remove duplicates
+    const allAlerts = [...overdueTasks, ...dueTodayTasks];
+    const uniqueAlerts = allAlerts.filter((task, index, self) =>
+      index === self.findIndex(t => t.id === task.id)
+    );
+    setAlerts(uniqueAlerts.slice(0, 3)); // Show max 3 alerts
   };
 
   useEffect(() => {
     loadAlerts();
-  }, [user]);
-
-  // Listen for task status changes
-  useEffect(() => {
-    const handleTaskStatusChange = () => {
-      loadAlerts();
-    };
-
-    window.addEventListener('taskStatusChanged', handleTaskStatusChange);
-
-    return () => {
-      window.removeEventListener('taskStatusChanged', handleTaskStatusChange);
-    };
-  }, [user]);
+  }, [tasks]);
 
   // Get status chip color
   const getStatusChipColor = (status: string) => {
     switch (status) {
-      case 'Done':
+      case 'done':
         return 'bg-green-100 text-green-800 border-green-200';
-      case 'To Do':
+      case 'todo':
         return 'bg-blue-100 text-blue-800 border-blue-200';
-      case 'In Progress':
+      case 'in-progress':
         return 'bg-yellow-100 text-yellow-800 border-yellow-200';
-      case 'Blocked':
+      case 'blocked':
         return 'bg-red-100 text-red-800 border-red-200';
       default:
         return 'bg-gray-100 text-gray-800 border-gray-200';
@@ -99,8 +75,9 @@ export default function Alerts() {
             return (
               <div
                 key={`${task.id}-${index}`}
-                className={`flex items-center space-x-3 p-3 rounded-lg ${isOverdue ? 'bg-red-50' : 'bg-yellow-50'
+                className={`flex items-center space-x-3 p-3 rounded-lg cursor-pointer hover:opacity-80 transition-opacity ${isOverdue ? 'bg-red-50' : 'bg-yellow-50'
                   }`}
+                onClick={() => addRecentTask(task, 'viewed')}
               >
                 <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${isOverdue ? 'bg-red-100' : 'bg-yellow-100'
                   }`}>

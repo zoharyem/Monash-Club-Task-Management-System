@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import DashboardCard from './DashboardCard';
-import { Task, fetchUserTasks } from '../api/taskApi';
-import { useAuthCtx } from '../../auth/AuthProvider';
+import { Task } from '../api/taskApi';
+import { addRecentTask } from '../../../shared/lib/recentTasks';
+import { useTaskContext } from '../context/TaskContext';
 
 // Color schemes for clubs and projects
 const CLUB_COLORS = {
@@ -17,10 +18,8 @@ const PROJECT_COLORS = {
 };
 
 export default function MyCalendar() {
-  const { user } = useAuthCtx();
-  const [tasks, setTasks] = useState<Task[]>([]);
+  const { tasks, loading } = useTaskContext();
   const [currentDate, setCurrentDate] = useState(new Date());
-  const [loading, setLoading] = useState(true);
   const [hoveredTask, setHoveredTask] = useState<Task | null>(null);
   const [customColors, setCustomColors] = useState<{
     clubs: Record<string, string>;
@@ -36,38 +35,6 @@ export default function MyCalendar() {
   ];
 
   const daysOfWeek = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-
-  // Load tasks
-  const loadTasks = async () => {
-    if (!user?.name) return;
-
-    try {
-      setLoading(true);
-      const fetchedTasks = await fetchUserTasks(user.name);
-      setTasks(fetchedTasks);
-    } catch (error) {
-      console.error('Failed to load tasks:', error);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    loadTasks();
-  }, [user]);
-
-  // Listen for task status changes
-  useEffect(() => {
-    const handleTaskStatusChange = () => {
-      loadTasks();
-    };
-
-    window.addEventListener('taskStatusChanged', handleTaskStatusChange);
-
-    return () => {
-      window.removeEventListener('taskStatusChanged', handleTaskStatusChange);
-    };
-  }, [user]);
 
   // Get the first day of the month and total days
   const firstDayOfMonth = new Date(currentDate.getFullYear(), currentDate.getMonth(), 1);
@@ -234,6 +201,7 @@ export default function MyCalendar() {
                         borderRightWidth: '8px'
                       }}
                       title={`${task.task_name} - ${task.task_status}\nClub: ${task.club_name}\nProject: ${task.task_project_name || task.task_project}`}
+                      onClick={() => addRecentTask(task, 'viewed')}
                     >
                       {task.task_name}
                     </div>

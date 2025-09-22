@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { KanBanList } from '../../taskviews/components/TaskLists';
 import { Task } from '../../auth/types';
 import { api } from '../../../shared/lib/api';
+import { addRecentTask } from '../../../shared/lib/recentTasks';
 
 interface ProjectTasksTabProps {
     projectId: number;

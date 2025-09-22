@@ -17,6 +17,15 @@ api.interceptors.request.use((config) => {
   // since both auth methods are baked in its difficult for us to extract a TOKEN from the cookies
   // For now I am reinserting the authorization headers
   config.headers.Authorization = "Token " + getCookie("auth_token");
+
+  // Add CSRF token for non-GET requests
+  if (config.method !== 'get') {
+    const csrfToken = getCookie('csrftoken');
+    if (csrfToken) {
+      config.headers['X-CSRFToken'] = csrfToken;
+    }
+  }
+
   return config
 })
 
