@@ -72,3 +72,21 @@ export const fetchProjectTaskStatuses = async (clubSlug: string, projectId: numb
   const response = await api.get(`club/${clubSlug}/${projectId}/task-statuses/`);
   return response.data;
 };
+
+// Fetch user memberships with notification flags
+export const fetchUserMemberships = async (username: string): Promise<{
+  club_memberships: any[];
+  project_memberships: any[];
+}> => {
+  const response = await api.get(`user/${username}/memberships/`);
+  return response.data;
+};
+
+// Dismiss a notification
+export const dismissNotification = async (
+  username: string,
+  notificationType: string,
+  membershipId: number
+): Promise<void> => {
+  await api.post(`user/${username}/dismiss/${notificationType}/${membershipId}/`);
+};
