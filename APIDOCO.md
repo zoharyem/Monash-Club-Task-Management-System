@@ -6,19 +6,28 @@ Below are all the endpoints, their available methods, the data they expect and a
 
 ## Permission Classes
 
+### Basic Role Permissions
 | Permission Class | Description |
 |------------------|-------------|
 | `IsAuthenticated` | User must be logged in |
 | `IsOwner` | User must be the owner of the resource |
 | `IsClubAdmin` | User must be a club admin |
+| `IsClubMember` | User must be a club member |
 | `IsProjectAdmin` | User must be a project admin |
-| `IsProjectAdminOrClubAdmin` | User must be either a project admin or club admin |
-| `IsClubAdminOrProjectMember` | User must be either a club admin or project member |
-| `IsClubAdminOrProjectAdmin` | User must be either a club admin or project admin |
-| `IsClubAdminOrProjectAdminReadOnly` | Read-only access for club admins or project admins |
-| `IsClubAdminOrProjectAdminForAddMember` | Special permission for adding members |
-| `IsClubMember` | User must be a member of the club |
-| `IsProjectMember` | User must be a member of the project |
+| `IsProjectMember` | User must be a project member |
+
+### Combined Permissions
+| Permission Class | Description | Use Case |
+|------------------|-------------|----------|
+| `IsClubAdminOrProjectAdmin` | User must be either a club admin OR a project admin | Project management operations |
+| `IsProjectAdminOrClubAdmin` | User must be either a project admin (any project in club) OR club admin | Accessing club resources as project admin |
+| `IsClubAdminOrProjectMember` | User must be either a club admin OR a member of any project in the club | General club access |
+
+### Specialized Permissions
+| Permission Class | Description | Use Case |
+|------------------|-------------|----------|
+| `IsClubAdminOrProjectAdminForAddMember` | User must be club admin OR project admin to add members | Member addition operations |
+| `IsClubAdminOrProjectAdminReadOnly` | Club admin (full access) OR project admin (read-only) | Read-only operations where project admins can view but not modify |
 
 ## Authentication
 

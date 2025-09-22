@@ -5,7 +5,7 @@ from rest_framework import permissions
 
 class HasClubRole(permissions.BasePermission):
     """
-    Custom permission to check if user has a specific club role.
+    Base permission to check if user has a specific club role.
     """
 
     required_role = None  # Override in subclasses
@@ -22,32 +22,31 @@ class HasClubRole(permissions.BasePermission):
         try:
             club = Club.objects.get(club_slug=club_identifier)
             membership = Membership.objects.get(user=request.user, club=club)
-
-            # Check if user has the required role
             has_role = membership.roles.filter(role_name=self.required_role).exists()
 
-            # Debug prints (remove these in production)
-            print(f"User: {request.user.username}")
-            print(f"Club: {club.club_name}")
-            print(f"Required role: {self.required_role}")
-            print(f"User roles: {[role.role_name for role in membership.roles.all()]}")
-            print(f"Has required role: {has_role}")
+            # Debug logging
+            print(f"HasClubRole - User: {request.user.username}")
+            print(f"HasClubRole - Club: {club.club_name}")
+            print(f"HasClubRole - Required role: {self.required_role}")
+            print(
+                f"HasClubRole - User roles: {[role.role_name for role in membership.roles.all()]}"
+            )
+            print(f"HasClubRole - Has required role: {has_role}")
 
             return has_role
-
         except Club.DoesNotExist:
-            print(f"Club '{club_identifier}' not found")
+            print(f"HasClubRole - Club '{club_identifier}' not found")
             return False
         except Membership.DoesNotExist:
             print(
-                f"User '{request.user.username}' not a member of club '{club_identifier}'"
+                f"HasClubRole - User '{request.user.username}' not a member of club '{club_identifier}'"
             )
             return False
 
 
 class HasProjectRole(permissions.BasePermission):
     """
-    Custom permission to check if user has a specific project role.
+    Base permission to check if user has a specific project role.
     """
 
     required_role = None  # Override in subclasses
@@ -56,7 +55,6 @@ class HasProjectRole(permissions.BasePermission):
         if not request.user.is_authenticated:
             return False
 
-        # Get project identifier from URL (now using project_id)
         project_id = view.kwargs.get("project_id")
         club_identifier = view.kwargs.get("club_name") or view.kwargs.get("club_slug")
 
@@ -64,45 +62,38 @@ class HasProjectRole(permissions.BasePermission):
             return False
 
         try:
-            # Find the project by ID
             if club_identifier:
-                # URL pattern like: /clubs/tech-club/projects/123/
                 club = Club.objects.get(club_slug=club_identifier)
                 project = Project.objects.get(id=project_id, club=club)
             else:
-                # URL pattern like: /projects/123/
                 project = Project.objects.get(id=project_id)
 
-            # Check if user has membership in this project
             project_membership = ProjectMembership.objects.get(
                 user=request.user, project=project
             )
-
-            # Check if user has the required role
             has_role = project_membership.user_role.filter(
                 role_name=self.required_role
             ).exists()
 
-            # Debug prints (remove these in production)
-            print(f"User: {request.user.username}")
-            print(f"Project: {project.project_name}")
-            print(f"Required role: {self.required_role}")
+            # Debug logging
+            print(f"HasProjectRole - User: {request.user.username}")
+            print(f"HasProjectRole - Project: {project.project_name}")
+            print(f"HasProjectRole - Required role: {self.required_role}")
             print(
-                f"User roles: {[role.role_name for role in project_membership.user_role.all()]}"
+                f"HasProjectRole - User roles: {[role.role_name for role in project_membership.user_role.all()]}"
             )
-            print(f"Has required role: {has_role}")
+            print(f"HasProjectRole - Has required role: {has_role}")
 
             return has_role
-
         except Club.DoesNotExist:
-            print(f"Club '{club_name}' not found")
+            print(f"HasProjectRole - Club '{club_identifier}' not found")
             return False
         except Project.DoesNotExist:
-            print(f"Project not found")
+            print(f"HasProjectRole - Project {project_id} not found")
             return False
         except ProjectMembership.DoesNotExist:
             print(
-                f"User '{request.user.username}' not a member of project '{project.project_name}'"
+                f"HasProjectRole - User '{request.user.username}' not a member of project '{project.project_name}'"
             )
             return False
 
@@ -113,111 +104,107 @@ class IsOwner(permissions.BasePermission):
     """
 
     def has_permission(self, request, view):
-        # assumes your model has a `user` field
         return view.kwargs.get("username") == request.user.username
 
 
-# Club permission subclasses
+# =============================================================================
+# BASIC ROLE PERMISSIONS
+# =============================================================================
+
+
 class IsClubAdmin(HasClubRole):
+    """User must be a club admin"""
+
     required_role = "admin"
 
 
 class IsClubMember(HasClubRole):
+    """User must be a club member"""
+
     required_role = "Member"
 
 
-# Project permission subclasses
 class IsProjectAdmin(HasProjectRole):
+    """User must be a project admin"""
+
     required_role = "admin"
 
 
 class IsProjectMember(HasProjectRole):
+    """User must be a project member"""
+
     required_role = "Member"
 
 
-class IsProjectAdminOrClubAdmin(permissions.BasePermission):
-    """
-    Permission that allows project admins (of any project in the club) or club admins to access club resources.
-    """
-
-    def has_permission(self, request, view):
-        if not request.user or not request.user.is_authenticated:
-            return False
-
-        # Get club identifier from URL parameters
-        club_identifier = view.kwargs.get("club_name") or view.kwargs.get("club_slug")
-
-        if not club_identifier:
-            return False
-
-        try:
-            club = Club.objects.get(club_slug=club_identifier)
-
-            # Check if user is a club admin
-            try:
-                membership = Membership.objects.get(user=request.user, club=club)
-                if membership.roles.filter(role_name="admin").exists():
-                    return True
-            except Membership.DoesNotExist:
-                pass
-
-            # Check if user is a project admin of any project in this club
-            project_memberships = ProjectMembership.objects.filter(
-                user=request.user, project__club=club
-            )
-
-            for project_membership in project_memberships:
-                if project_membership.user_role.filter(role_name="admin").exists():
-                    return True
-
-            return False
-
-        except Club.DoesNotExist:
-            return False
+# =============================================================================
+# COMBINED PERMISSIONS
+# =============================================================================
 
 
 class IsClubAdminOrProjectAdmin(permissions.BasePermission):
     """
-    Permission that allows both club admins and project admins to access project resources.
+    User must be either a club admin OR a project admin.
+    Used for project management operations.
     """
 
     def has_permission(self, request, view):
-        if not request.user or not request.user.is_authenticated:
+        if not request.user.is_authenticated:
+            print(f"IsClubAdminOrProjectAdmin - User not authenticated")
             return False
 
-        # Get club and project from URL parameters
-        club_slug = view.kwargs.get("club_slug")
+        club_identifier = view.kwargs.get("club_name") or view.kwargs.get("club_slug")
         project_id = view.kwargs.get("project_id")
 
-        if not club_slug:
+        if not club_identifier:
+            print(f"IsClubAdminOrProjectAdmin - No club identifier found")
             return False
 
         try:
-            club = Club.objects.get(club_slug=club_slug)
-        except Club.DoesNotExist:
+            club = Club.objects.get(club_slug=club_identifier)
+            print(
+                f"IsClubAdminOrProjectAdmin - Checking permissions for user {request.user.username} in club {club.club_name}"
+            )
+
+            # Check if user is club admin
+            is_club_admin = self._is_club_admin(request.user, club)
+            print(f"IsClubAdminOrProjectAdmin - Is club admin: {is_club_admin}")
+            if is_club_admin:
+                return True
+
+            # If there's a project_id, check if user is project admin
+            if project_id:
+                try:
+                    project = Project.objects.get(id=project_id, club=club)
+                    is_project_admin = self._is_project_admin(request.user, project)
+                    print(
+                        f"IsClubAdminOrProjectAdmin - Is project admin: {is_project_admin}"
+                    )
+                    return is_project_admin
+                except Project.DoesNotExist:
+                    print(f"IsClubAdminOrProjectAdmin - Project {project_id} not found")
+                    return False
+
+            print(
+                f"IsClubAdminOrProjectAdmin - No project_id provided and not club admin"
+            )
             return False
-
-        # Check if user is club admin
-        if self._is_club_admin(request.user, club):
-            return True
-
-        # If there's a project_id, check if user is project admin
-        if project_id:
-            try:
-                project = Project.objects.get(id=project_id, club=club)
-                return self._is_project_admin(request.user, project)
-            except Project.DoesNotExist:
-                return False
-
-        return False
+        except Club.DoesNotExist:
+            print(f"IsClubAdminOrProjectAdmin - Club '{club_identifier}' not found")
+            return False
 
     def _is_club_admin(self, user, club):
         """Check if user is a club admin"""
         try:
             membership = Membership.objects.get(user=user, club=club)
-            admin_roles = membership.roles.filter(role_name__icontains="admin")
-            return admin_roles.exists()
+            is_admin = membership.roles.filter(role_name="admin").exists()
+            print(
+                f"IsClubAdminOrProjectAdmin._is_club_admin - User {user.username} is club admin: {is_admin}"
+            )
+            return is_admin
         except Membership.DoesNotExist:
+            print(
+                f"IsClubAdminOrProjectAdmin._is_club_admin - User {user.username} not a member of club {club.club_name}"
+            )
             return False
 
     def _is_project_admin(self, user, project):
@@ -226,293 +213,310 @@ class IsClubAdminOrProjectAdmin(permissions.BasePermission):
             project_membership = ProjectMembership.objects.get(
                 user=user, project=project
             )
-            admin_roles = project_membership.user_role.filter(
-                role_name__icontains="admin"
+            is_admin = project_membership.user_role.filter(role_name="admin").exists()
+            print(
+                f"IsClubAdminOrProjectAdmin._is_project_admin - User {user.username} is project admin: {is_admin}"
             )
-            return admin_roles.exists()
+            return is_admin
         except ProjectMembership.DoesNotExist:
+            print(
+                f"IsClubAdminOrProjectAdmin._is_project_admin - User {user.username} not a member of project {project.project_name}"
+            )
             return False
 
 
-class IsClubAdminOrProjectMember(permissions.BasePermission):
+class IsProjectAdminOrClubAdmin(permissions.BasePermission):
     """
-    Permission that allows club admins, project admins, and project members to access project resources.
+    User must be either a project admin (of any project in the club) OR a club admin.
+    Used for accessing club resources as a project admin.
     """
 
     def has_permission(self, request, view):
         if not request.user or not request.user.is_authenticated:
+            print(f"IsProjectAdminOrClubAdmin - User not authenticated")
             return False
 
         club_identifier = view.kwargs.get("club_name") or view.kwargs.get("club_slug")
-        project_id = view.kwargs.get("project_id")
-
         if not club_identifier:
+            print(f"IsProjectAdminOrClubAdmin - No club identifier found")
             return False
 
         try:
             club = Club.objects.get(club_slug=club_identifier)
-        except Club.DoesNotExist:
+            print(
+                f"IsProjectAdminOrClubAdmin - Checking permissions for user {request.user.username} in club {club.club_name}"
+            )
+
+            # Check if user is a club admin
+            is_club_admin = self._is_club_admin(request.user, club)
+            print(f"IsProjectAdminOrClubAdmin - Is club admin: {is_club_admin}")
+            if is_club_admin:
+                return True
+
+            # Check if user is a project admin of any project in this club
+            project_memberships = ProjectMembership.objects.filter(
+                user=request.user, project__club=club
+            )
+            print(
+                f"IsProjectAdminOrClubAdmin - Found {project_memberships.count()} project memberships"
+            )
+
+            for project_membership in project_memberships:
+                is_project_admin = project_membership.user_role.filter(
+                    role_name="admin"
+                ).exists()
+                print(
+                    f"IsProjectAdminOrClubAdmin - Project {project_membership.project.project_name} admin: {is_project_admin}"
+                )
+                if is_project_admin:
+                    return True
+
+            print(
+                f"IsProjectAdminOrClubAdmin - User {request.user.username} is neither club admin nor project admin"
+            )
             return False
-
-        # Check if user is club admin (highest permission)
-        if self._is_club_admin(request.user, club):
-            return True
-
-        # If there's a project_id, check project membership
-        if project_id:
-            try:
-                project = Project.objects.get(id=project_id, club=club)
-                return self._is_project_member(request.user, project)
-            except Project.DoesNotExist:
-                return False
-
-        return False
+        except Club.DoesNotExist:
+            print(f"IsProjectAdminOrClubAdmin - Club '{club_identifier}' not found")
+            return False
 
     def _is_club_admin(self, user, club):
         """Check if user is a club admin"""
         try:
             membership = Membership.objects.get(user=user, club=club)
-            admin_roles = membership.roles.filter(role_name__icontains="admin")
-            return admin_roles.exists()
-        except Membership.DoesNotExist:
-            return False
-
-    def _is_project_member(self, user, project):
-        """Check if user is a project member (includes admins)"""
-        return ProjectMembership.objects.filter(user=user, project=project).exists()
-
-
-# Bonus: Combined permissions for complex scenarios
-class IsClubOrProjectAdmin(permissions.BasePermission):
-    """
-    User must be either a club admin OR a project admin
-    """
-
-    def has_permission(self, request, view):
-        if not request.user.is_authenticated:
-            return False
-
-        # Check club admin permission
-        club_admin_check = IsClubAdmin().has_permission(request, view)
-        if club_admin_check:
-            return True
-
-        # Check project admin permission
-        project_admin_check = IsProjectAdmin().has_permission(request, view)
-        return project_admin_check
-
-
-class IsClubAdminOrProjectMember(permissions.BasePermission):
-    """
-    User must be a club admin OR at least a project member
-    """
-
-    def has_permission(self, request, view):
-        if not request.user.is_authenticated:
-            return False
-
-        # Check club admin permission
-        club_admin_check = IsClubAdmin().has_permission(request, view)
-        if club_admin_check:
-            return True
-
-        # Check project member permission
-        project_member_check = IsProjectMember().has_permission(request, view)
-        return project_member_check
-
-
-class IsClubAdminOrProjectAdminReadOnly(permissions.BasePermission):
-    """
-    User must be a club admin (full access) OR a project admin (read-only access)
-    """
-
-    def has_permission(self, request, view):
-        if not request.user.is_authenticated:
-            return False
-
-        club_slug = view.kwargs.get("club_slug")
-        if not club_slug:
-            return False
-
-        try:
-            club = Club.objects.get(club_slug=club_slug)
-        except Club.DoesNotExist:
-            return False
-
-        # Check if user is club admin (full access)
-        if self._is_club_admin(request.user, club):
-            return True
-
-        # Check if user is project admin (read-only access)
-        if request.method in permissions.SAFE_METHODS and self._is_project_admin(
-            request.user, club
-        ):
-            return True
-
-        return False
-
-    def _is_club_admin(self, user, club):
-        """Check if user is a club admin"""
-        try:
-            membership = Membership.objects.get(user=user, club=club)
-            admin_roles = membership.roles.filter(role_name__icontains="admin")
-            return admin_roles.exists()
-        except Membership.DoesNotExist:
-            return False
-
-    def _is_project_admin(self, user, club):
-        """Check if user is a project admin for any project in this club"""
-        try:
-            # Get all projects for this club
-            projects = Project.objects.filter(club=club)
-
-            # Check if user is admin of any project in this club
-            for project in projects:
-                try:
-                    membership = ProjectMembership.objects.get(
-                        user=user, project=project
-                    )
-                    admin_roles = membership.user_role.filter(
-                        role_name__icontains="admin"
-                    )
-                    if admin_roles.exists():
-                        return True
-                except ProjectMembership.DoesNotExist:
-                    continue
-
-            return False
-        except Exception:
-            return False
-
-
-class IsClubAdminOrProjectMember(permissions.BasePermission):
-    """
-    User must be a club admin OR a member of any project in the club
-    """
-
-    def has_permission(self, request, view):
-        if not request.user.is_authenticated:
-            print(f"Permission denied: User not authenticated")
-            return False
-
-        club_slug = view.kwargs.get("club_slug")
-        if not club_slug:
-            print(f"Permission denied: No club_slug in kwargs")
-            return False
-
-        try:
-            club = Club.objects.get(club_slug=club_slug)
-            print(f"Found club: {club.club_name} (slug: {club.club_slug})")
-        except Club.DoesNotExist:
-            print(f"Permission denied: Club with slug '{club_slug}' not found")
-            return False
-
-        # Check if user is club admin (full access)
-        is_club_admin = self._is_club_admin(request.user, club)
-        print(f"User {request.user.username} is club admin: {is_club_admin}")
-        if is_club_admin:
-            return True
-
-        # Check if user is a member of any project in this club
-        is_project_member = self._is_project_member(request.user, club)
-        print(f"User {request.user.username} is project member: {is_project_member}")
-        if is_project_member:
-            return True
-
-        print(
-            f"Permission denied: User {request.user.username} is neither club admin nor project member"
-        )
-        return False
-
-    def _is_club_admin(self, user, club):
-        """Check if user is a club admin"""
-        try:
-            membership = Membership.objects.get(user=user, club=club)
-            print(f"Found membership for user {user.username} in club {club.club_name}")
-            admin_roles = membership.roles.filter(role_name__icontains="admin")
-            has_admin_role = admin_roles.exists()
-            print(f"User {user.username} has admin roles: {has_admin_role}")
-            if has_admin_role:
-                print(f"Admin roles: {[role.role_name for role in admin_roles]}")
-            return has_admin_role
+            is_admin = membership.roles.filter(role_name="admin").exists()
+            print(
+                f"IsProjectAdminOrClubAdmin._is_club_admin - User {user.username} is club admin: {is_admin}"
+            )
+            return is_admin
         except Membership.DoesNotExist:
             print(
-                f"No membership found for user {user.username} in club {club.club_name}"
+                f"IsProjectAdminOrClubAdmin._is_club_admin - User {user.username} not a member of club {club.club_name}"
+            )
+            return False
+
+
+class IsClubAdminOrProjectMember(permissions.BasePermission):
+    """
+    User must be either a club admin OR a member of any project in the club.
+    Used for general club access.
+    """
+
+    def has_permission(self, request, view):
+        if not request.user.is_authenticated:
+            print(f"IsClubAdminOrProjectMember - User not authenticated")
+            return False
+
+        club_identifier = view.kwargs.get("club_name") or view.kwargs.get("club_slug")
+        if not club_identifier:
+            print(f"IsClubAdminOrProjectMember - No club identifier found")
+            return False
+
+        try:
+            club = Club.objects.get(club_slug=club_identifier)
+            print(
+                f"IsClubAdminOrProjectMember - Checking permissions for user {request.user.username} in club {club.club_name}"
+            )
+
+            # Check if user is club admin
+            is_club_admin = self._is_club_admin(request.user, club)
+            print(f"IsClubAdminOrProjectMember - Is club admin: {is_club_admin}")
+            if is_club_admin:
+                return True
+
+            # Check if user is a member of any project in this club
+            is_project_member = self._is_project_member(request.user, club)
+            print(
+                f"IsClubAdminOrProjectMember - Is project member: {is_project_member}"
+            )
+            return is_project_member
+        except Club.DoesNotExist:
+            print(f"IsClubAdminOrProjectMember - Club '{club_identifier}' not found")
+            return False
+
+    def _is_club_admin(self, user, club):
+        """Check if user is a club admin"""
+        try:
+            membership = Membership.objects.get(user=user, club=club)
+            is_admin = membership.roles.filter(role_name="admin").exists()
+            print(
+                f"IsClubAdminOrProjectMember._is_club_admin - User {user.username} is club admin: {is_admin}"
+            )
+            return is_admin
+        except Membership.DoesNotExist:
+            print(
+                f"IsClubAdminOrProjectMember._is_club_admin - User {user.username} not a member of club {club.club_name}"
             )
             return False
 
     def _is_project_member(self, user, club):
         """Check if user is a member of any project in this club"""
-        try:
-            # Get all projects for this club
-            projects = Project.objects.filter(club=club)
-            print(f"Found {projects.count()} projects in club {club.club_name}")
+        is_member = ProjectMembership.objects.filter(
+            user=user, project__club=club
+        ).exists()
+        print(
+            f"IsClubAdminOrProjectMember._is_project_member - User {user.username} is project member: {is_member}"
+        )
+        return is_member
 
-            # Check if user is a member of any project in this club
-            for project in projects:
-                is_member = ProjectMembership.objects.filter(
-                    user=user, project=project
-                ).exists()
-                print(
-                    f"User {user.username} is member of project {project.project_name}: {is_member}"
-                )
-                if is_member:
-                    return True
 
-            print(
-                f"User {user.username} is not a member of any project in club {club.club_name}"
-            )
-            return False
-        except Exception as e:
-            print(f"Error checking project membership: {e}")
-            return False
+# =============================================================================
+# SPECIALIZED PERMISSIONS
+# =============================================================================
 
 
 class IsClubAdminOrProjectAdminForAddMember(permissions.BasePermission):
     """
-    User must be a club admin OR a project admin to add members to projects
+    User must be a club admin OR a project admin to add members to projects.
+    Specialized permission for member addition operations.
     """
 
     def has_permission(self, request, view):
         if not request.user.is_authenticated:
+            print(f"IsClubAdminOrProjectAdminForAddMember - User not authenticated")
             return False
 
         club_slug = view.kwargs.get("club_slug")
         project_id = view.kwargs.get("project_id")
 
         if not club_slug or not project_id:
+            print(
+                f"IsClubAdminOrProjectAdminForAddMember - Missing club_slug or project_id"
+            )
             return False
 
         try:
             club = Club.objects.get(club_slug=club_slug)
             project = Project.objects.get(id=project_id, club=club)
+            print(
+                f"IsClubAdminOrProjectAdminForAddMember - Checking permissions for user {request.user.username} in club {club.club_name}, project {project.project_name}"
+            )
         except (Club.DoesNotExist, Project.DoesNotExist):
+            print(f"IsClubAdminOrProjectAdminForAddMember - Club or project not found")
             return False
 
-        # Check if user is club admin (full access)
-        if self._is_club_admin(request.user, club):
+        # Check if user is club admin
+        is_club_admin = self._is_club_admin(request.user, club)
+        print(f"IsClubAdminOrProjectAdminForAddMember - Is club admin: {is_club_admin}")
+        if is_club_admin:
             return True
 
         # Check if user is project admin
-        if self._is_project_admin(request.user, project):
-            return True
-
-        return False
+        is_project_admin = self._is_project_admin(request.user, project)
+        print(
+            f"IsClubAdminOrProjectAdminForAddMember - Is project admin: {is_project_admin}"
+        )
+        return is_project_admin
 
     def _is_club_admin(self, user, club):
         """Check if user is a club admin"""
         try:
             membership = Membership.objects.get(user=user, club=club)
-            admin_roles = membership.roles.filter(role_name__icontains="admin")
-            return admin_roles.exists()
+            is_admin = membership.roles.filter(role_name="admin").exists()
+            print(
+                f"IsClubAdminOrProjectAdminForAddMember._is_club_admin - User {user.username} is club admin: {is_admin}"
+            )
+            return is_admin
         except Membership.DoesNotExist:
+            print(
+                f"IsClubAdminOrProjectAdminForAddMember._is_club_admin - User {user.username} not a member of club {club.club_name}"
+            )
             return False
 
     def _is_project_admin(self, user, project):
         """Check if user is a project admin"""
         try:
             membership = ProjectMembership.objects.get(user=user, project=project)
-            admin_roles = membership.user_role.filter(role_name__icontains="admin")
-            return admin_roles.exists()
+            is_admin = membership.user_role.filter(role_name="admin").exists()
+            print(
+                f"IsClubAdminOrProjectAdminForAddMember._is_project_admin - User {user.username} is project admin: {is_admin}"
+            )
+            return is_admin
         except ProjectMembership.DoesNotExist:
+            print(
+                f"IsClubAdminOrProjectAdminForAddMember._is_project_admin - User {user.username} not a member of project {project.project_name}"
+            )
             return False
+
+
+class IsClubAdminOrProjectAdminReadOnly(permissions.BasePermission):
+    """
+    User must be a club admin (full access) OR a project admin (read-only access).
+    Used for read-only operations where project admins can view but not modify.
+    """
+
+    def has_permission(self, request, view):
+        if not request.user.is_authenticated:
+            print(f"IsClubAdminOrProjectAdminReadOnly - User not authenticated")
+            return False
+
+        club_slug = view.kwargs.get("club_slug")
+        if not club_slug:
+            print(f"IsClubAdminOrProjectAdminReadOnly - No club_slug found")
+            return False
+
+        try:
+            club = Club.objects.get(club_slug=club_slug)
+            print(
+                f"IsClubAdminOrProjectAdminReadOnly - Checking permissions for user {request.user.username} in club {club.club_name}, method: {request.method}"
+            )
+        except Club.DoesNotExist:
+            print(f"IsClubAdminOrProjectAdminReadOnly - Club '{club_slug}' not found")
+            return False
+
+        # Check if user is club admin (full access)
+        is_club_admin = self._is_club_admin(request.user, club)
+        print(f"IsClubAdminOrProjectAdminReadOnly - Is club admin: {is_club_admin}")
+        if is_club_admin:
+            return True
+
+        # Check if user is project admin (read-only access)
+        if request.method in permissions.SAFE_METHODS:
+            is_project_admin = self._is_project_admin(request.user, club)
+            print(
+                f"IsClubAdminOrProjectAdminReadOnly - Is project admin (read-only): {is_project_admin}"
+            )
+            return is_project_admin
+        else:
+            print(
+                f"IsClubAdminOrProjectAdminReadOnly - Non-safe method {request.method} requires club admin"
+            )
+            return False
+
+    def _is_club_admin(self, user, club):
+        """Check if user is a club admin"""
+        try:
+            membership = Membership.objects.get(user=user, club=club)
+            is_admin = membership.roles.filter(role_name="admin").exists()
+            print(
+                f"IsClubAdminOrProjectAdminReadOnly._is_club_admin - User {user.username} is club admin: {is_admin}"
+            )
+            return is_admin
+        except Membership.DoesNotExist:
+            print(
+                f"IsClubAdminOrProjectAdminReadOnly._is_club_admin - User {user.username} not a member of club {club.club_name}"
+            )
+            return False
+
+    def _is_project_admin(self, user, club):
+        """Check if user is a project admin for any project in this club"""
+        project_memberships = ProjectMembership.objects.filter(
+            user=user, project__club=club
+        )
+        print(
+            f"IsClubAdminOrProjectAdminReadOnly._is_project_admin - Found {project_memberships.count()} project memberships for user {user.username}"
+        )
+
+        for project_membership in project_memberships:
+            is_project_admin = project_membership.user_role.filter(
+                role_name="admin"
+            ).exists()
+            print(
+                f"IsClubAdminOrProjectAdminReadOnly._is_project_admin - Project {project_membership.project.project_name} admin: {is_project_admin}"
+            )
+            if is_project_admin:
+                return True
+
+        print(
+            f"IsClubAdminOrProjectAdminReadOnly._is_project_admin - User {user.username} is not a project admin of any project in club {club.club_name}"
+        )
+        return False
