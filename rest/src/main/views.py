@@ -352,7 +352,7 @@ class UserProjects(APIView):
 class ProjectDetailById(APIView):
     """Get project details by project ID only"""
 
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, IsProjectMember]
 
     def get(self, request, project_id):
         try:
@@ -433,7 +433,7 @@ class ProjectMembershipView(APIView):
         serializer = ProjectMembershipSerializer(projectMembership, many=True)
         return Response(serializer.data)
 
-    def post(self, request, club_name, project_id):
+    def post(self, request, club_slug, project_id):
         project = get_object_or_404(Project, id=project_id)
         # data = request.data.copy()
         # data['project'] = project_id
@@ -460,7 +460,7 @@ class ProjectRolesView(APIView):
         serializer = ProjectRoleSerializer(roles, many=True)
         return Response(serializer.data)
 
-    def post(self, request, club_name, project_id):
+    def post(self, request, club_slug, project_id):
         data = request.data.copy()
         data["project"] = project_id
         serializer = ProjectRoleSerializer(data=data)
@@ -486,7 +486,7 @@ class ProjectListTasksView(APIView):
         serializer = TaskSerializer(tasks, many=True)
         return Response(serializer.data)
 
-    def post(self, request, club_name, project_id):
+    def post(self, request, club_slug, project_id):
         data = request.data.copy()
         data["task_project"] = project_id
 
@@ -528,7 +528,7 @@ class EventsListView(APIView):
         serializer = EventSerializer(events, many=True)
         return Response(serializer.data)
 
-    def post(self, request, club_name, project_id):
+    def post(self, request, club_slug, project_id):
         data = request.data.copy()
         data["event_project"] = project_id
 
@@ -582,7 +582,7 @@ class PromoteToAdminView(APIView):
 
     permission_classes = [IsAuthenticated, IsClubAdminOrProjectAdmin]
 
-    def post(self, request, club_name, project_id):
+    def post(self, request, club_slug, project_id):
         project = get_object_or_404(Project, id=project_id)
         username = request.data.get("username")
 
@@ -619,6 +619,63 @@ class PromoteToAdminView(APIView):
         except Exception as e:
             return Response(
                 {"error": f"Failed to promote user: {str(e)}"},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            )
+
+
+class DemoteFromAdminView(APIView):
+    """Demote a user from admin in a project"""
+
+    permission_classes = [IsAuthenticated, IsClubAdminOrProjectAdmin]
+
+    def post(self, request, club_slug, project_id):
+        project = get_object_or_404(Project, id=project_id)
+        username = request.data.get("username")
+
+        if not username:
+            return Response(
+                {"error": "Username is required"}, status=status.HTTP_400_BAD_REQUEST
+            )
+
+        try:
+            user = User.objects.get(username=username)
+        except User.DoesNotExist:
+            return Response(
+                {"error": "User not found"}, status=status.HTTP_404_NOT_FOUND
+            )
+
+        try:
+            # Get the project membership
+            membership = ProjectMembership.objects.get(user=user, project=project)
+
+            # Get the admin role for this project
+            try:
+                admin_role = ProjectRole.objects.get(project=project, role_name="admin")
+                # Remove admin role from the membership
+                membership.user_role.remove(admin_role)
+            except ProjectRole.DoesNotExist:
+                # Admin role doesn't exist, nothing to remove
+                pass
+
+            # If user has no roles left, add default member role
+            if membership.user_role.count() == 0:
+                member_role, created = ProjectRole.objects.get_or_create(
+                    project=project, role_name="Member"
+                )
+                membership.user_role.add(member_role)
+
+            # Return the updated membership
+            serializer = ProjectMembershipSerializer(membership)
+            return Response(serializer.data, status=status.HTTP_200_OK)
+
+        except ProjectMembership.DoesNotExist:
+            return Response(
+                {"error": "User is not a member of this project"},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+        except Exception as e:
+            return Response(
+                {"error": f"Failed to demote user: {str(e)}"},
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR,
             )
 

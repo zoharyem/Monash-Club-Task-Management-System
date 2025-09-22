@@ -144,14 +144,14 @@ class IsClubAdminOrProjectAdmin(permissions.BasePermission):
             return False
 
         # Get club and project from URL parameters
-        club_name = view.kwargs.get("club_name")
+        club_slug = view.kwargs.get("club_slug")
         project_id = view.kwargs.get("project_id")
 
-        if not club_name:
+        if not club_slug:
             return False
 
         try:
-            club = Club.objects.get(club_slug=club_name)
+            club = Club.objects.get(club_slug=club_slug)
         except Club.DoesNotExist:
             return False
 

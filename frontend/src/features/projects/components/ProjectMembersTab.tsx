@@ -28,6 +28,7 @@ export const ProjectMembersTab: React.FC<ProjectMembersTabProps> = ({ projectId,
     const [clubMembers, setClubMembers] = useState<ClubMember[]>([]);
     const [loading, setLoading] = useState(true);
     const [promotingMember, setPromotingMember] = useState<string | null>(null);
+    const [demotingMember, setDemotingMember] = useState<string | null>(null);
 
     useEffect(() => {
         const fetchProjectData = async () => {
@@ -74,6 +75,24 @@ export const ProjectMembersTab: React.FC<ProjectMembersTabProps> = ({ projectId,
             console.error('Error promoting member to admin:', error);
         } finally {
             setPromotingMember(null);
+        }
+    };
+
+    const handleDemoteFromAdmin = async (username: string) => {
+        try {
+            setDemotingMember(username);
+            // Use the new demote-admin endpoint
+            await api.post(`club/${clubSlug}/${projectId}/demote-admin/`, {
+                username: username
+            });
+
+            // Refresh the members list
+            const response = await api.get(`club/${clubSlug}/${projectId}/members/`);
+            setMembers(response.data);
+        } catch (error) {
+            console.error('Error demoting member from admin:', error);
+        } finally {
+            setDemotingMember(null);
         }
     };
 
@@ -178,7 +197,7 @@ export const ProjectMembersTab: React.FC<ProjectMembersTabProps> = ({ projectId,
                                         </span>
                                     ))}
                                 </div>
-                                {!isAdmin && (
+                                {!isAdmin ? (
                                     <button
                                         onClick={() => handlePromoteToAdmin(member.user)}
                                         disabled={promotingMember === member.user}
@@ -194,6 +213,25 @@ export const ProjectMembersTab: React.FC<ProjectMembersTabProps> = ({ projectId,
                                             <>
                                                 <FontAwesomeIcon icon={faCrown} />
                                                 <span>Make Admin</span>
+                                            </>
+                                        )}
+                                    </button>
+                                ) : (
+                                    <button
+                                        onClick={() => handleDemoteFromAdmin(member.user)}
+                                        disabled={demotingMember === member.user}
+                                        className="ml-2 px-3 py-1 bg-red-500 hover:bg-red-600 disabled:bg-red-300 text-white text-xs font-medium rounded-full transition-colors flex items-center space-x-1"
+                                        title="Demote from admin"
+                                    >
+                                        {demotingMember === member.user ? (
+                                            <>
+                                                <FontAwesomeIcon icon={faChevronDown} className="animate-spin" />
+                                                <span>Demoting...</span>
+                                            </>
+                                        ) : (
+                                            <>
+                                                <FontAwesomeIcon icon={faUser} />
+                                                <span>Remove Admin</span>
                                             </>
                                         )}
                                     </button>

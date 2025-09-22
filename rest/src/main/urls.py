@@ -115,9 +115,14 @@ urlpatterns = [
         name="Individual project membership operations",
     ),
     path(
-        "club/<str:club_name>/<int:project_id>/promote-admin/",
+        "club/<str:club_slug>/<int:project_id>/promote-admin/",
         views.PromoteToAdminView.as_view(),
         name="Promote user to admin",
+    ),
+    path(
+        "club/<str:club_slug>/<int:project_id>/demote-admin/",
+        views.DemoteFromAdminView.as_view(),
+        name="Demote user from admin",
     ),
     path(
         "club/<str:club_name>/<int:project_id>/roles/<int:role_id>/",
