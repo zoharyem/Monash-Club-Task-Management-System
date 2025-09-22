@@ -476,3 +476,146 @@ specific task. ill change this to pk i should also change project_name to pk as 
 list all events
 
 ## {DN}/api/club/\<club_slug\>/\<project_name\>/\<event_name\>
+
+## Club Admin and Invite Code Endpoints
+
+### GET `/api/user/<username>/memberships/`
+Get user's club and project memberships with notification flags. Used to determine admin clubs.
+
+**Response:**
+```json
+{
+    "club_memberships": [
+        {
+            "id": 1,
+            "club_name": "Tech Club",
+            "club_slug": "tech-club",
+            "is_new_member": false,
+            "status_changed": false,
+            "roles": ["admin", "member"],
+            "joined": "2024-01-15"
+        }
+    ],
+    "project_memberships": [...]
+}
+```
+
+### GET `/api/club/<club_slug>/invite-codes/`
+Get all invite codes for a club (admin only).
+
+**Response:**
+```json
+[
+    {
+        "id": 1,
+        "code": "ABC12345",
+        "club": 1,
+        "club_name": "Tech Club",
+        "created_by": 1,
+        "created_by_username": "admin_user",
+        "created_at": "2024-01-15T10:00:00Z",
+        "expires_at": "2024-01-22T10:00:00Z",
+        "is_used": false,
+        "used_by": null,
+        "used_by_username": null,
+        "used_at": null,
+        "is_expired": false
+    }
+]
+```
+
+### POST `/api/club/<club_slug>/invite-codes/`
+Create a new invite code for a club (admin only).
+
+**Response:**
+```json
+{
+    "id": 2,
+    "code": "XYZ67890",
+    "club": 1,
+    "club_name": "Tech Club",
+    "created_by": 1,
+    "created_by_username": "admin_user",
+    "created_at": "2024-01-15T10:00:00Z",
+    "expires_at": "2024-01-22T10:00:00Z",
+    "is_used": false,
+    "used_by": null,
+    "used_by_username": null,
+    "used_at": null,
+    "is_expired": false
+}
+```
+
+### POST `/api/join-club/`
+Join a club using an invite code.
+
+**Request:**
+```json
+{
+    "invite_code": "ABC12345"
+}
+```
+
+**Response:**
+```json
+{
+    "message": "Successfully joined the club!",
+    "membership": {
+        "id": 1,
+        "user": "new_user",
+        "club": "Tech Club",
+        "roles": ["Member"],
+        "joined": "2024-01-15",
+        "is_new_member": true,
+        "status_changed": true,
+        "status": "pending"
+    }
+}
+```
+
+### GET `/api/club/<club_slug>/members/`
+Get all club members (admin only).
+
+**Response:**
+```json
+{
+    "members": [
+        {
+            "id": 1,
+            "user_id": 1,
+            "username": "member1",
+            "first_name": "John",
+            "last_name": "Doe",
+            "email": "john@example.com",
+            "status": "active",
+            "roles": ["admin"],
+            "joined": "2024-01-15"
+        }
+    ]
+}
+```
+
+### PATCH `/api/club/<club_slug>/members/<membership_id>/`
+Update club member status or roles (admin only).
+
+**Request:**
+```json
+{
+    "status": "active",
+    "roles": ["admin", "member"]
+}
+```
+
+**Response:**
+```json
+{
+    "id": 1,
+    "user": "member1",
+    "club": "Tech Club",
+    "roles": ["admin", "member"],
+    "joined": "2024-01-15",
+    "is_new_member": false,
+    "status_changed": true,
+    "status": "active"
+}
+```

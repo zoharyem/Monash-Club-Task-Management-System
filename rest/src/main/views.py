@@ -34,6 +34,8 @@ from main.serializers import (
     SignupSerializer,
     ClubRoleSerilizer,
     MembershipSerializer,
+    InviteCodeSerializer,
+    JoinClubSerializer,
 )
 from main.models import (
     Project,
@@ -45,6 +47,7 @@ from main.models import (
     Club,
     ClubRole,
     Membership,
+    InviteCode,
 )
 from main.serializers import (
     EventSerializer,
@@ -1335,5 +1338,175 @@ class DismissNotification(APIView):
         except Exception as e:
             return Response(
                 {"error": f"Failed to dismiss notification: {str(e)}"},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            )
+
+
+class InviteCodeListView(APIView):
+    """List and create invite codes for a club"""
+
+    permission_classes = [IsAuthenticated, IsClubAdmin]
+
+    def get(self, request, club_slug):
+        try:
+            club = get_object_or_404(Club, club_slug=club_slug)
+            invite_codes = InviteCode.objects.filter(club=club).order_by("-created_at")
+            serializer = InviteCodeSerializer(invite_codes, many=True)
+            return Response(serializer.data)
+
+        except Exception as e:
+            return Response(
+                {"error": f"Failed to fetch invite codes: {str(e)}"},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            )
+
+    def post(self, request, club_slug):
+        try:
+            club = get_object_or_404(Club, club_slug=club_slug)
+
+            # Create invite code
+            data = {
+                "club": club.id,
+                "created_by": request.user.id,
+            }
+
+            serializer = InviteCodeSerializer(data=data)
+            if serializer.is_valid():
+                invite_code = serializer.save()
+                return Response(
+                    InviteCodeSerializer(invite_code).data,
+                    status=status.HTTP_201_CREATED,
+                )
+
+            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+        except Exception as e:
+            return Response(
+                {"error": f"Failed to create invite code: {str(e)}"},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            )
+
+
+class JoinClubView(APIView):
+    """Join a club using an invite code"""
+
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        try:
+            serializer = JoinClubSerializer(data=request.data)
+            if not serializer.is_valid():
+                return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+            invite_code_str = serializer.validated_data["invite_code"]
+            invite_code = InviteCode.objects.get(code=invite_code_str)
+
+            # Check if user is already a member of this club
+            if Membership.objects.filter(
+                user=request.user, club=invite_code.club
+            ).exists():
+                return Response(
+                    {"error": "You are already a member of this club"},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+            # Create membership with pending status
+            membership = Membership.objects.create(
+                user=request.user, club=invite_code.club, status="pending"
+            )
+
+            # Add default member role
+            default_role, _ = ClubRole.objects.get_or_create(
+                club=invite_code.club, role_name="Member"
+            )
+            membership.roles.add(default_role)
+
+            # Mark invite code as used
+            from django.utils import timezone
+
+            invite_code.is_used = True
+            invite_code.used_by = request.user
+            invite_code.used_at = timezone.now()
+            invite_code.save()
+
+            # Return membership data
+            membership_serializer = MembershipSerializer(membership)
+            return Response(
+                {
+                    "message": "Successfully joined the club!",
+                    "membership": membership_serializer.data,
+                },
+                status=status.HTTP_201_CREATED,
+            )
+
+        except InviteCode.DoesNotExist:
+            return Response(
+                {"error": "Invalid invite code"},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+        except Exception as e:
+            return Response(
+                {"error": f"Failed to join club: {str(e)}"},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            )
+
+
+class ClubMembershipManagementView(APIView):
+    """Manage club memberships - approve pending members, change roles, etc."""
+
+    permission_classes = [IsAuthenticated, IsClubAdmin]
+
+    def get(self, request, club_slug):
+        try:
+            club = get_object_or_404(Club, club_slug=club_slug)
+            memberships = Membership.objects.filter(club=club).select_related("user")
+
+            members_data = []
+            for membership in memberships:
+                members_data.append(
+                    {
+                        "id": membership.id,
+                        "user_id": membership.user.id,
+                        "username": membership.user.username,
+                        "first_name": membership.user.first_name,
+                        "last_name": membership.user.last_name,
+                        "email": membership.user.email,
+                        "status": membership.status,
+                        "roles": [role.role_name for role in membership.roles.all()],
+                        "joined": membership.joined,
+                    }
+                )
+
+            return Response({"members": members_data})
+
+        except Exception as e:
+            return Response(
+                {"error": f"Failed to fetch club members: {str(e)}"},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            )
+
+    def patch(self, request, club_slug, membership_id):
+        try:
+            club = get_object_or_404(Club, club_slug=club_slug)
+            membership = get_object_or_404(Membership, id=membership_id, club=club)
+
+            # Update membership status or roles
+            if "status" in request.data:
+                membership.status = request.data["status"]
+                membership.status_changed = True
+                membership.save()
+
+            if "roles" in request.data:
+                # Update roles
+                role_names = request.data["roles"]
+                roles = ClubRole.objects.filter(club=club, role_name__in=role_names)
+                membership.roles.set(roles)
+
+            membership_serializer = MembershipSerializer(membership)
+            return Response(membership_serializer.data)
+
+        except Exception as e:
+            return Response(
+                {"error": f"Failed to update membership: {str(e)}"},
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR,
             )

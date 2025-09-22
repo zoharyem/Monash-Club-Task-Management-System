@@ -180,6 +180,27 @@ urlpatterns = [
         views.DismissNotification.as_view(),
         name="dismiss notification",
     ),
+    # Club admin and invite code endpoints
+    path(
+        "club/<str:club_slug>/invite-codes/",
+        views.InviteCodeListView.as_view(),
+        name="club invite codes",
+    ),
+    path(
+        "join-club/",
+        views.JoinClubView.as_view(),
+        name="join club with invite code",
+    ),
+    path(
+        "club/<str:club_slug>/members/",
+        views.ClubMembershipManagementView.as_view(),
+        name="club membership management",
+    ),
+    path(
+        "club/<str:club_slug>/members/<int:membership_id>/",
+        views.ClubMembershipManagementView.as_view(),
+        name="club membership detail",
+    ),
 ]
 
 urlpatterns = format_suffix_patterns(urlpatterns)

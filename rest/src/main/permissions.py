@@ -14,12 +14,13 @@ class HasClubRole(permissions.BasePermission):
         if not request.user.is_authenticated:
             return False
 
-        club_name = view.kwargs.get("club_name")
-        if not club_name:
+        # Check for both club_name and club_slug in URL kwargs
+        club_identifier = view.kwargs.get("club_name") or view.kwargs.get("club_slug")
+        if not club_identifier:
             return False
 
         try:
-            club = Club.objects.get(club_slug=club_name)
+            club = Club.objects.get(club_slug=club_identifier)
             membership = Membership.objects.get(user=request.user, club=club)
 
             # Check if user has the required role
@@ -35,10 +36,12 @@ class HasClubRole(permissions.BasePermission):
             return has_role
 
         except Club.DoesNotExist:
-            print(f"Club '{club_name}' not found")
+            print(f"Club '{club_identifier}' not found")
             return False
         except Membership.DoesNotExist:
-            print(f"User '{request.user.username}' not a member of club '{club_name}'")
+            print(
+                f"User '{request.user.username}' not a member of club '{club_identifier}'"
+            )
             return False
 
 
@@ -55,18 +58,16 @@ class HasProjectRole(permissions.BasePermission):
 
         # Get project identifier from URL (now using project_id)
         project_id = view.kwargs.get("project_id")
-        club_name = view.kwargs.get(
-            "club_name"
-        )  # Often projects are nested under clubs
+        club_identifier = view.kwargs.get("club_name") or view.kwargs.get("club_slug")
 
         if not project_id:
             return False
 
         try:
             # Find the project by ID
-            if club_name:
+            if club_identifier:
                 # URL pattern like: /clubs/tech-club/projects/123/
-                club = Club.objects.get(club_slug=club_name)
+                club = Club.objects.get(club_slug=club_identifier)
                 project = Project.objects.get(id=project_id, club=club)
             else:
                 # URL pattern like: /projects/123/
@@ -201,14 +202,14 @@ class IsClubAdminOrProjectMember(permissions.BasePermission):
         if not request.user or not request.user.is_authenticated:
             return False
 
-        club_name = view.kwargs.get("club_name")
+        club_identifier = view.kwargs.get("club_name") or view.kwargs.get("club_slug")
         project_id = view.kwargs.get("project_id")
 
-        if not club_name:
+        if not club_identifier:
             return False
 
         try:
-            club = Club.objects.get(club_slug=club_name)
+            club = Club.objects.get(club_slug=club_identifier)
         except Club.DoesNotExist:
             return False
 

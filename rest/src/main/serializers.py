@@ -14,6 +14,7 @@ from main.models import (
     Membership,
     Project,
     ProjectRole,
+    InviteCode,
 )
 
 
@@ -55,6 +56,7 @@ class MembershipSerializer(serializers.ModelSerializer):
             "joined",
             "is_new_member",
             "status_changed",
+            "status",
         ]
 
     def create(self, validated_data):
@@ -274,3 +276,88 @@ class ProjectWithMembersSerializer(serializers.ModelSerializer):
 
     def get_member_count(self, obj):
         return ProjectMembership.objects.filter(project=obj).count()
+
+
+class InviteCodeSerializer(serializers.ModelSerializer):
+    club_name = serializers.CharField(source="club.club_name", read_only=True)
+    created_by_username = serializers.CharField(
+        source="created_by.username", read_only=True
+    )
+    used_by_username = serializers.CharField(source="used_by.username", read_only=True)
+    is_expired = serializers.SerializerMethodField()
+
+    class Meta:
+        model = InviteCode
+        fields = [
+            "id",
+            "code",
+            "club",
+            "club_name",
+            "created_by",
+            "created_by_username",
+            "created_at",
+            "expires_at",
+            "is_used",
+            "used_by",
+            "used_by_username",
+            "used_at",
+            "is_expired",
+        ]
+        read_only_fields = [
+            "id",
+            "code",
+            "created_at",
+            "is_used",
+            "used_by",
+            "used_at",
+            "expires_at",
+        ]
+
+    def get_is_expired(self, obj):
+        from django.utils import timezone
+
+        return timezone.now() > obj.expires_at
+
+    def create(self, validated_data):
+        import secrets
+        import string
+        from datetime import datetime, timedelta
+        from django.utils import timezone
+
+        # Generate a unique invite code
+        while True:
+            code = "".join(
+                secrets.choice(string.ascii_uppercase + string.digits) for _ in range(8)
+            )
+            if not InviteCode.objects.filter(code=code).exists():
+                break
+
+        # Set expiration to 7 days from now
+        expires_at = timezone.now() + timedelta(days=7)
+
+        # Add the generated fields to validated_data
+        validated_data["code"] = code
+        validated_data["expires_at"] = expires_at
+
+        return super().create(validated_data)
+
+
+class JoinClubSerializer(serializers.Serializer):
+    invite_code = serializers.CharField(max_length=20)
+
+    def validate_invite_code(self, value):
+        try:
+            invite_code = InviteCode.objects.get(code=value)
+            if invite_code.is_used:
+                raise serializers.ValidationError(
+                    "This invite code has already been used."
+                )
+
+            from django.utils import timezone
+
+            if timezone.now() > invite_code.expires_at:
+                raise serializers.ValidationError("This invite code has expired.")
+
+            return value
+        except InviteCode.DoesNotExist:
+            raise serializers.ValidationError("Invalid invite code.")
