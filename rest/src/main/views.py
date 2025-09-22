@@ -10,6 +10,7 @@ from main.permissions import (
     IsClubAdmin,
     IsClubAdminOrProjectAdmin,
     IsClubAdminOrProjectAdminReadOnly,
+    IsClubAdminOrProjectAdminForAddMember,
     IsClubAdminOrProjectMember,
     IsClubMember,
     IsOwner,
@@ -319,16 +320,16 @@ class UserMembershipList(APIView):
 
 class ClubMembershipList(APIView):
 
-    permission_classes = [IsAuthenticated, IsClubAdminOrProjectAdminReadOnly]
+    permission_classes = [IsAuthenticated, IsClubAdminOrProjectMember]
 
-    def get(self, request, club_name):
-        club = get_object_or_404(Club, club_slug=club_name)
+    def get(self, request, club_slug):
+        club = get_object_or_404(Club, club_slug=club_slug)
         memberships = Membership.objects.filter(club=club)
         serializer = MembershipSerializer(memberships, many=True)
         return Response(serializer.data)
 
-    def post(self, request, club_name):
-        club = get_object_or_404(Club, club_slug=club_name)
+    def post(self, request, club_slug):
+        club = get_object_or_404(Club, club_slug=club_slug)
         serializer = MembershipSerializer(data=request.data)
 
         if serializer.is_valid():
@@ -1168,3 +1169,56 @@ class UserClubProjectSubtaskView(APIView):
 
             return Response(serializer.data, status=status.HTTP_201_CREATED)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+
+class AddMemberToProjectView(APIView):
+    """Add a member to a project"""
+
+    permission_classes = [IsAuthenticated, IsClubAdminOrProjectAdminForAddMember]
+
+    def post(self, request, club_slug, project_id):
+        project = get_object_or_404(Project, id=project_id)
+        username = request.data.get("username")
+
+        if not username:
+            return Response(
+                {"error": "Username is required"}, status=status.HTTP_400_BAD_REQUEST
+            )
+
+        try:
+            user = User.objects.get(username=username)
+        except User.DoesNotExist:
+            return Response(
+                {"error": "User not found"}, status=status.HTTP_404_NOT_FOUND
+            )
+
+        # Check if user is already a member of the project
+        if ProjectMembership.objects.filter(user=user, project=project).exists():
+            return Response(
+                {"error": "User is already a member of this project"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        try:
+            # Create project membership with default "Member" role
+            membership, created = ProjectMembership.objects.get_or_create(
+                user=user, project=project
+            )
+            if created:
+                member_role, created = ProjectRole.objects.get_or_create(
+                    project=project, role_name="Member"
+                )
+                membership.user_role.add(member_role)
+
+                # Set status change flag
+                membership.status_changed = True
+                membership.save()
+
+            serializer = ProjectMembershipSerializer(membership)
+            return Response(serializer.data, status=status.HTTP_201_CREATED)
+
+        except Exception as e:
+            return Response(
+                {"error": f"Failed to add member: {str(e)}"},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            )

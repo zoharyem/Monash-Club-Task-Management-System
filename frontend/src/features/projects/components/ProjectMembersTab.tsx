@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faUser, faCrown, faUserTie, faChevronDown, faCheck, faTrash, faTimes } from '@fortawesome/free-solid-svg-icons';
+import { faUser, faCrown, faUserTie, faChevronDown, faCheck, faTrash, faTimes, faPlus } from '@fortawesome/free-solid-svg-icons';
 import { api } from '../../../shared/lib/api';
+import { MemberSearchDropdown } from './MemberSearchDropdown';
 
 interface ProjectMember {
     id: number;
@@ -32,6 +33,7 @@ export const ProjectMembersTab: React.FC<ProjectMembersTabProps> = ({ projectId,
     const [removingMember, setRemovingMember] = useState<string | null>(null);
     const [showRemoveConfirm, setShowRemoveConfirm] = useState(false);
     const [memberToRemove, setMemberToRemove] = useState<ProjectMember | null>(null);
+    const [showAddMemberModal, setShowAddMemberModal] = useState(false);
 
     useEffect(() => {
         const fetchProjectData = async () => {
@@ -129,6 +131,16 @@ export const ProjectMembersTab: React.FC<ProjectMembersTabProps> = ({ projectId,
         setMemberToRemove(null);
     };
 
+    const handleMemberAdded = async () => {
+        // Refresh the members list
+        try {
+            const response = await api.get(`club/${clubSlug}/${projectId}/members/`);
+            setMembers(response.data);
+        } catch (error) {
+            console.error('Error refreshing members list:', error);
+        }
+    };
+
     if (loading) {
         return (
             <div className="flex justify-center items-center h-64">
@@ -176,8 +188,12 @@ export const ProjectMembersTab: React.FC<ProjectMembersTabProps> = ({ projectId,
                 <h3 className="text-lg font-semibold text-gray-800 dark:text-gray-200">
                     Project Members ({members.length})
                 </h3>
-                <button className="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors">
-                    Add Member
+                <button
+                    onClick={() => setShowAddMemberModal(true)}
+                    className="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors flex items-center space-x-2"
+                >
+                    <FontAwesomeIcon icon={faPlus} />
+                    <span>Add Member</span>
                 </button>
             </div>
 
@@ -340,6 +356,16 @@ export const ProjectMembersTab: React.FC<ProjectMembersTabProps> = ({ projectId,
                         </div>
                     </div>
                 </div>
+            )}
+
+            {/* Add Member Modal */}
+            {showAddMemberModal && (
+                <MemberSearchDropdown
+                    clubSlug={clubSlug}
+                    projectId={projectId}
+                    onMemberAdded={handleMemberAdded}
+                    onClose={() => setShowAddMemberModal(false)}
+                />
             )}
         </div>
     );

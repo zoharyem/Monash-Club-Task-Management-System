@@ -18,7 +18,9 @@ const ProjectOverview: React.FC = () => {
             if (foundProject) {
                 setProject(foundProject);
                 // Fetch club slug for the project
+                console.log('Fetching club slug for club name:', foundProject.club);
                 fetchClubSlug(foundProject.club).then(slug => {
+                    console.log('Club slug result:', slug);
                     setClubSlug(slug);
                 });
             } else {

@@ -102,7 +102,7 @@ urlpatterns = [
         name="List and add members to a project",
     ),
     path(
-        "club/<str:club_name>/members/",
+        "club/<str:club_slug>/members/",
         views.ClubMembershipList.as_view(),
         name="club detail view",
     ),
@@ -123,6 +123,11 @@ urlpatterns = [
         "club/<str:club_slug>/<int:project_id>/demote-admin/",
         views.DemoteFromAdminView.as_view(),
         name="Demote user from admin",
+    ),
+    path(
+        "club/<str:club_slug>/<int:project_id>/add-member/",
+        views.AddMemberToProjectView.as_view(),
+        name="Add member to project",
     ),
     path(
         "club/<str:club_name>/<int:project_id>/roles/<int:role_id>/",

@@ -105,9 +105,12 @@ export const fetchProjectDetails = async (clubSlug: string, projectId: number): 
 
 export const fetchClubSlug = async (clubName: string): Promise<string | null> => {
     try {
+        console.log('fetchClubSlug called with clubName:', clubName);
         const response = await api.get('club/');
         const clubs = response.data;
+        console.log('Available clubs:', clubs);
         const club = clubs.find((c: any) => c.club_name === clubName);
+        console.log('Found club:', club);
         return club ? club.club_slug : null;
     } catch (error) {
         console.error(`Error fetching club slug for ${clubName}:`, error);
