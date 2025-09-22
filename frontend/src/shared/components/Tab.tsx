@@ -4,6 +4,7 @@ interface Tab {
   id: string;
   title: string;
   content: React.ReactNode;
+  disabled?: boolean;
 }
 
 interface TabsProps {
@@ -20,12 +21,15 @@ export function Tabs({ tabs }: TabsProps) {
         {tabs.map((tab) => (
           <button
             key={tab.id}
-            onClick={() => setActiveTab(tab.id)}
-            className={`px-4 py-2 rounded-t-lg transition-all hover:cursor-pointer ${
-              activeTab === tab.id
-                ? "bg-white border-x border-t border-gray-300 -mb-px font-semibold"
-                : "bg-gray-100 hover:bg-gray-200 text-gray-600"
-            }`}
+            data-tab-id={tab.id}
+            onClick={() => !tab.disabled && setActiveTab(tab.id)}
+            disabled={tab.disabled}
+            className={`px-4 py-2 rounded-t-lg transition-all ${tab.disabled
+              ? "bg-gray-100 text-gray-400 cursor-not-allowed"
+              : activeTab === tab.id
+                ? "bg-white border-x border-t border-gray-300 -mb-px font-semibold cursor-pointer"
+                : "bg-gray-100 hover:bg-gray-200 text-gray-600 cursor-pointer"
+              }`}
           >
             {tab.title}
           </button>

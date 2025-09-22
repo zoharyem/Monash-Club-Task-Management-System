@@ -12,13 +12,26 @@
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
+
 @media (prefers-color-scheme: light) {
-  :root { color: #213547; background-color: #ffffff; }
+  :root {
+    color: #213547;
+    background-color: #ffffff;
+  }
 }
 
 @layer base {
   button {
     @apply hover:cursor-pointer;
+  }
+}
+
+@layer utilities {
+  .line-clamp-2 {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
   }
 }
 

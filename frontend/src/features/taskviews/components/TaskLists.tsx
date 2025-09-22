@@ -1,5 +1,5 @@
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faEllipsisVertical, faPlus, faChevronDown} from "@fortawesome/free-solid-svg-icons";
+import { faEllipsisVertical, faPlus, faChevronDown } from "@fortawesome/free-solid-svg-icons";
 import { Task, TaskStatus, taskStatuses, User } from "../../auth/types";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
@@ -16,25 +16,25 @@ interface TaskProps {
 }
 
 const listColourMap = (status: TaskStatus): { base: string; border: string; header: string } => {
-    switch (status) {
-      case "todo":
-        return { base: "bg-blue-100", border: "border-blue-300", header: "bg-blue-300" };
-      case "in-progress":
-        return { base: "bg-yellow-100", border: "border-yellow-300", header: "bg-yellow-300" };
-      case "done":
-        return { base: "bg-green-100", border: "border-green-300", header: "bg-green-300" };
-      default:
-        return { base: "bg-gray-100", border: "border-gray-300", header: "bg-gray-300" };
-    }
-  };
-
-  const getMatchingTaskStatuses = (taskData: Task[], status: TaskStatus): Task[] => {
-      return taskData.filter((task) => task.task_status === status)
+  switch (status) {
+    case "todo":
+      return { base: "bg-blue-100", border: "border-blue-300", header: "bg-blue-300" };
+    case "in-progress":
+      return { base: "bg-yellow-100", border: "border-yellow-300", header: "bg-yellow-300" };
+    case "done":
+      return { base: "bg-green-100", border: "border-green-300", header: "bg-green-300" };
+    default:
+      return { base: "bg-gray-100", border: "border-gray-300", header: "bg-gray-300" };
   }
+};
+
+const getMatchingTaskStatuses = (taskData: Task[], status: TaskStatus): Task[] => {
+  return taskData.filter((task) => task.task_status === status)
+}
 
 
 export function KanBanList({ status, taskData }: TaskListProps) {
-  if(! taskData) return <>Loading</>;
+  if (!taskData) return <>Loading</>;
   const matchingTasks: Task[] = getMatchingTaskStatuses(taskData, status)
   console.log(`MATCHING TASKS: ${matchingTasks}`)
   const KanBanTaskComponents = getKanBanTaskComponents(matchingTasks);
@@ -57,7 +57,7 @@ export function KanBanList({ status, taskData }: TaskListProps) {
 }
 
 export function TaskList({ status, taskData }: TaskListProps) {
-  if(! taskData) return <>Loading</>;
+  if (!taskData) return <>Loading</>;
   const matchingTasks: Task[] = getMatchingTaskStatuses(taskData, status)
   const listTaskComponents = getListTaskComponents(matchingTasks);
   const listColour = listColourMap(status);
@@ -78,10 +78,10 @@ export function TaskList({ status, taskData }: TaskListProps) {
 
 export function KanBanTaskComponent({ task }: TaskProps) {
   return (
-    <div className="w-full text-left bg-white text-blue-500 border border-black-500 rounded-md p-2">
+    <div className="w-full text-left bg-white text-blue-500 border border-black-500 rounded-md p-2" data-task-id={task.id}>
       <div className="flex items-center justify-between">
         <h3 className="font-semibold text-xs">{task.task_name}</h3>
-        <InspectTaskButton task ={task}/>
+        <InspectTaskButton task={task} />
       </div>
       <p className="text-[8px] text-gray-700">{`${task.club_name} - ${task.task_project}`}</p>
       <p className="text-[10px] text-gray-700">{task.task_desc}</p>
@@ -91,7 +91,7 @@ export function KanBanTaskComponent({ task }: TaskProps) {
 
 export function ListTaskComponent({ task }: TaskProps) {
   return (
-    <div className="flex items-center justify-between w-full bg-white text-blue-500 border-b bg-white text-blue-500 border border-black-500 rounded-md p-2">
+    <div className="flex items-center justify-between w-full bg-white text-blue-500 border-b border border-black-500 rounded-md p-2" data-task-id={task.id}>
       {/* Left side: task info */}
       <div className="flex flex-col flex-1">
         <div className="flex items-center gap-2">
@@ -102,7 +102,7 @@ export function ListTaskComponent({ task }: TaskProps) {
       </div>
 
       {/* Right side: actions */}
-      <InspectTaskButton task = {task} />
+      <InspectTaskButton task={task} />
     </div>
   );
 }
@@ -120,15 +120,16 @@ function getListTaskComponents(filteredTasks: Task[]) {
 }
 
 export function AddTaskButton() {
-  const [showAddTaskPopup, setshowAddTaskPopup] = useState(false) 
+  const [showAddTaskPopup, setshowAddTaskPopup] = useState(false)
   return (
     <div>
-      <button onClick = {() => {
+      <button onClick={() => {
 
-        console.log("add task button clicked"); 
-        setshowAddTaskPopup(true)}} 
-        className = "ml-auto text-black hover:bg-gray-300 rounded">
-          <span> <FontAwesomeIcon icon = {faPlus} size = "sm"/> </span>
+        console.log("add task button clicked");
+        setshowAddTaskPopup(true)
+      }}
+        className="ml-auto text-black hover:bg-gray-300 rounded">
+        <span> <FontAwesomeIcon icon={faPlus} size="sm" /> </span>
       </button>
     </div>
   );
@@ -151,6 +152,7 @@ function InspectTaskButton({ task }: { task: Task }) {
       <button
         onClick={() => setShowPopup(true)}
         className="ml-auto text-black hover:bg-gray-300 rounded p-1"
+        data-inspect-button
       >
         <FontAwesomeIcon icon={faEllipsisVertical} size="xs" />
       </button>
@@ -161,7 +163,7 @@ function InspectTaskButton({ task }: { task: Task }) {
           onClose={() => setShowPopup(false)}
           onStatusChange={async (newStatus) => {
             try {
-              const updatedTask = await patchTask(user!, task, { task_status: newStatus});
+              const updatedTask = await patchTask(user!, task, { task_status: newStatus });
               window.location.reload();
             } catch (err) {
               console.log("failed to change status", err)
