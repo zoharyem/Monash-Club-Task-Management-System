@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import DashboardCard from './DashboardCard';
 import { Task } from '../api/taskApi';
 import { addRecentTask } from '../../../shared/lib/recentTasks';
@@ -21,6 +22,7 @@ export default function MyCalendar() {
   const { tasks, loading } = useTaskContext();
   const [currentDate, setCurrentDate] = useState(new Date());
   const [hoveredTask, setHoveredTask] = useState<Task | null>(null);
+  const [mousePosition, setMousePosition] = useState({ x: 0, y: 0 });
   const [customColors, setCustomColors] = useState<{
     clubs: Record<string, string>;
     projects: Record<string, string>;
@@ -57,8 +59,27 @@ export default function MyCalendar() {
 
   // Get tasks for a specific date
   const getTasksForDate = (day: number) => {
-    const dateStr = new Date(currentDate.getFullYear(), currentDate.getMonth(), day).toISOString().split('T')[0];
-    return tasks.filter(task => task.task_due_date === dateStr);
+    // Create date in local timezone
+    const targetDate = new Date(currentDate.getFullYear(), currentDate.getMonth(), day);
+    const dateStr = `${targetDate.getFullYear()}-${String(targetDate.getMonth() + 1).padStart(2, '0')}-${String(targetDate.getDate()).padStart(2, '0')}`;
+
+    const tasksForDay = tasks.filter(task => {
+      // Handle different date formats more robustly
+      if (!task.task_due_date) return false;
+
+      const dueDate = task.task_due_date as string;
+      let taskDateStr = dueDate;
+
+      // If the date includes time, extract just the date part
+      if (dueDate?.includes('T')) {
+        taskDateStr = dueDate.split('T')[0] ?? dueDate;
+      }
+
+
+      return taskDateStr === dateStr;
+    });
+
+    return tasksForDay;
   };
 
   // Get color for club (border)
@@ -176,39 +197,50 @@ export default function MyCalendar() {
           return (
             <div
               key={`day-${day}`}
-              className={`h-20 p-1 border border-gray-100 rounded-lg ${isToday ? 'bg-blue-50 border-blue-200' : ''
+              className={`h-24 p-1 border border-gray-100 rounded-lg flex flex-col ${isToday ? 'bg-blue-50 border-blue-200' : ''
                 }`}
             >
-              <div className={`text-sm font-medium mb-1 ${isToday ? 'text-blue-600' : isSunday ? 'text-red-500' : 'text-gray-900'
+              <div className={`text-sm font-medium mb-1 flex-shrink-0 ${isToday ? 'text-blue-600' : isSunday ? 'text-red-500' : 'text-gray-900'
                 }`}>
                 {day}
               </div>
 
               {/* Tasks for this day */}
-              <div className="space-y-1">
-                {tasksForDay.slice(0, 2).map((task) => (
+              <div className="flex-1 overflow-hidden space-y-0.5">
+                {tasksForDay.slice(0, 3).map((task) => (
                   <div
                     key={task.id}
                     className="relative group"
-                    onMouseEnter={() => setHoveredTask(task)}
+                    onMouseEnter={(e) => {
+                      setHoveredTask(task);
+                      setMousePosition({ x: e.clientX, y: e.clientY });
+                    }}
                     onMouseLeave={() => setHoveredTask(null)}
                   >
                     <div
-                      className="text-xs p-1 rounded truncate text-white font-medium cursor-pointer transition-all duration-200 hover:scale-105"
+                      className="text-xs px-1 py-0.5 rounded text-white font-medium cursor-pointer transition-all duration-200 hover:scale-105 overflow-hidden"
                       style={{
                         backgroundColor: getProjectColor(task.task_project_name || task.task_project),
-                        border: `4px solid ${getClubColor(task.club_name)}`,
-                        borderRightWidth: '8px'
+                        border: `2px solid ${getClubColor(task.club_name)}`,
+                        borderRightWidth: '4px',
+                        maxHeight: '20px',
+                        lineHeight: '1.2'
                       }}
                       title={`${task.task_name} - ${task.task_status}\nClub: ${task.club_name}\nProject: ${task.task_project_name || task.task_project}`}
                       onClick={() => addRecentTask(task, 'viewed')}
                     >
-                      {task.task_name}
+                      <span className="block truncate">{task.task_name}</span>
                     </div>
 
-                    {/* Hover tooltip with color picker */}
-                    {hoveredTask?.id === task.id && (
-                      <div className="absolute z-50 bg-white border border-gray-200 rounded-lg shadow-lg p-3 min-w-64">
+                    {/* Hover tooltip with color picker - rendered via portal */}
+                    {hoveredTask?.id === task.id && createPortal(
+                      <div className="fixed z-[9999] bg-white border border-gray-200 rounded-lg shadow-lg p-3 min-w-64"
+                        style={{
+                          top: mousePosition.y + 10,
+                          left: mousePosition.x + 10,
+                          maxWidth: '300px',
+                          pointerEvents: 'auto'
+                        }}>
                         <div className="space-y-2">
                           <div>
                             <h4 className="font-medium text-gray-900">{task.task_name}</h4>
@@ -245,13 +277,14 @@ export default function MyCalendar() {
                             </div>
                           </div>
                         </div>
-                      </div>
+                      </div>,
+                      document.body
                     )}
                   </div>
                 ))}
-                {tasksForDay.length > 2 && (
+                {tasksForDay.length > 3 && (
                   <div className="text-xs text-gray-500 text-center">
-                    +{tasksForDay.length - 2} more
+                    +{tasksForDay.length - 3} more
                   </div>
                 )}
               </div>
