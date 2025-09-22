@@ -1,6 +1,6 @@
 import { NavigationPaneButton } from "./NavigationButtons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faUser, faFolder, faList, faCrown } from "@fortawesome/free-solid-svg-icons";
+import { faUser, faFolder, faList, faCrown, faSignOutAlt } from "@fortawesome/free-solid-svg-icons";
 import { useNavigate } from "react-router-dom";
 import { useLogout } from "@/features/auth/hooks/useLogout";
 import { useAdminClubs } from "@/features/clubadmin/hooks/useAdminClubs";
@@ -16,7 +16,7 @@ export function NavigationPane({ className }: NavigationPaneProps) {
   const { adminClubs } = useAdminClubs()
 
   return (
-    <div className={`bg-gray-200 p-1 ${className || ""}`} >
+    <div className={`bg-gray-50 border-r border-gray-200 p-2 ${className || ""}`} >
       <NavigationPaneButton
         label="My DashBoard"
         icon={<FontAwesomeIcon icon={faUser} size="2x" />}
@@ -35,8 +35,8 @@ export function NavigationPane({ className }: NavigationPaneProps) {
 
       {/* Club Admin Section */}
       {adminClubs && adminClubs.length > 0 && (
-        <div className="border-t border-gray-300 my-2 pt-2">
-          <div className="text-xs font-semibold text-gray-600 mb-1 px-2">Club Admin</div>
+        <div className="border-t border-gray-200 my-3 pt-3">
+          <div className="text-xs font-bold text-gray-700 mb-2 px-2 uppercase tracking-wide">Club Admin</div>
           {adminClubs.map((club) => (
             <NavigationPaneButton
               key={club.id}
@@ -48,14 +48,23 @@ export function NavigationPane({ className }: NavigationPaneProps) {
         </div>
       )}
 
-      <div className="border-t border-gray-300 my-2 pt-2">
+      <div className="border-t border-gray-200 my-3 pt-3">
         <InviteCodeInput />
       </div>
 
-      <NavigationPaneButton
-        label="LOG OUT"
-        onClick={() => { console.log("Logging Out"); navigate("/logout") }}
-      />
+      <div className="border-t border-gray-200 my-3 pt-3">
+        <button
+          onClick={() => { console.log("Logging Out"); navigate("/logout") }}
+          className="flex flex-col items-center justify-center w-16 h-16 p-1 m-2 text-red-600 text-xs cursor-pointer hover:bg-red-50 hover:text-red-700 rounded-lg border border-red-200 hover:border-red-300 transition-all duration-200 group"
+        >
+          <FontAwesomeIcon
+            icon={faSignOutAlt}
+            size="lg"
+            className="mb-1 group-hover:scale-110 transition-transform duration-200"
+          />
+          <span className="font-semibold text-center leading-tight">Logout</span>
+        </button>
+      </div>
     </div>
   );
 }
