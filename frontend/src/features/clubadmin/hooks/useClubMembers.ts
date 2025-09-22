@@ -12,7 +12,7 @@ export const useClubMembers = (clubSlug: string) => {
             setLoading(true);
             setError(null);
             const response = await getClubMembers(clubSlug);
-            setMembers(response.members);
+            setMembers(response.members || []);
         } catch (err: any) {
             if (err?.response?.status === 403) {
                 setError('You do not have admin permissions for this club');

@@ -1476,7 +1476,6 @@ class ClubMembershipManagementView(APIView):
                         "joined": membership.joined,
                     }
                 )
-
             return Response({"members": members_data})
 
         except Exception as e:
