@@ -4,7 +4,7 @@ import SignupForm from "./SignupForm"
 import Dashboard from "@/features/dashboard/pages/Dashboard"
 
 type Mode = "login" | "signup"
-export default function AuthOverlay({ initialMode = "signup" }: { initialMode?: Mode }) {
+export default function AuthOverlay({ initialMode = "login" }: { initialMode?: Mode }) {
   const [mode, setMode] = useState<Mode>(initialMode)
 
   useEffect(() => {
