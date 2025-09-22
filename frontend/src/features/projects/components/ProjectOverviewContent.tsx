@@ -115,8 +115,28 @@ export const ProjectOverviewContent: React.FC<ProjectOverviewContentProps> = ({ 
                         <span className="text-sm font-medium text-gray-600 dark:text-gray-400">Progress</span>
                         <span className="text-sm text-gray-500 dark:text-gray-500">{completionPercentage}% Complete</span>
                     </div>
-                    <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-3">
-                        <div className="bg-blue-500 h-3 rounded-full" style={{ width: `${completionPercentage}%` }}></div>
+                    <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-3 flex overflow-hidden">
+                        {/* To Do segment - Blue */}
+                        {todoTasks.length > 0 && (
+                            <div
+                                className="bg-blue-500 h-3"
+                                style={{ width: `${(todoTasks.length / totalTasks) * 100}%` }}
+                            ></div>
+                        )}
+                        {/* In Progress segment - Yellow */}
+                        {inProgressTasks.length > 0 && (
+                            <div
+                                className="bg-yellow-500 h-3"
+                                style={{ width: `${(inProgressTasks.length / totalTasks) * 100}%` }}
+                            ></div>
+                        )}
+                        {/* Done segment - Green */}
+                        {doneTasks.length > 0 && (
+                            <div
+                                className="bg-green-500 h-3"
+                                style={{ width: `${(doneTasks.length / totalTasks) * 100}%` }}
+                            ></div>
+                        )}
                     </div>
                     <div className="flex justify-between mt-3 text-sm">
                         <div className="flex items-center">

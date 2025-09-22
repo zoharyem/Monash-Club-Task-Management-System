@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faUser, faCrown, faUserTie, faChevronDown, faCheck } from '@fortawesome/free-solid-svg-icons';
+import { faUser, faCrown, faUserTie, faChevronDown, faCheck, faTrash, faTimes } from '@fortawesome/free-solid-svg-icons';
 import { api } from '../../../shared/lib/api';
 
 interface ProjectMember {
@@ -29,6 +29,9 @@ export const ProjectMembersTab: React.FC<ProjectMembersTabProps> = ({ projectId,
     const [loading, setLoading] = useState(true);
     const [promotingMember, setPromotingMember] = useState<string | null>(null);
     const [demotingMember, setDemotingMember] = useState<string | null>(null);
+    const [removingMember, setRemovingMember] = useState<string | null>(null);
+    const [showRemoveConfirm, setShowRemoveConfirm] = useState(false);
+    const [memberToRemove, setMemberToRemove] = useState<ProjectMember | null>(null);
 
     useEffect(() => {
         const fetchProjectData = async () => {
@@ -94,6 +97,36 @@ export const ProjectMembersTab: React.FC<ProjectMembersTabProps> = ({ projectId,
         } finally {
             setDemotingMember(null);
         }
+    };
+
+    const handleRemoveMember = (member: ProjectMember) => {
+        setMemberToRemove(member);
+        setShowRemoveConfirm(true);
+    };
+
+    const confirmRemoveMember = async () => {
+        if (!memberToRemove) return;
+
+        try {
+            setRemovingMember(memberToRemove.user);
+            // Use the project membership detail endpoint to remove the member
+            await api.delete(`club/${clubSlug}/${projectId}/members/${memberToRemove.id}/`);
+
+            // Refresh the members list
+            const response = await api.get(`club/${clubSlug}/${projectId}/members/`);
+            setMembers(response.data);
+        } catch (error) {
+            console.error('Error removing member:', error);
+        } finally {
+            setRemovingMember(null);
+            setShowRemoveConfirm(false);
+            setMemberToRemove(null);
+        }
+    };
+
+    const cancelRemoveMember = () => {
+        setShowRemoveConfirm(false);
+        setMemberToRemove(null);
     };
 
     if (loading) {
@@ -236,11 +269,78 @@ export const ProjectMembersTab: React.FC<ProjectMembersTabProps> = ({ projectId,
                                         )}
                                     </button>
                                 )}
+                                {/* Remove Member Button */}
+                                <button
+                                    onClick={() => handleRemoveMember(member)}
+                                    disabled={removingMember === member.user}
+                                    className="ml-2 px-3 py-1 bg-red-600 hover:bg-red-700 disabled:bg-red-400 text-white text-xs font-medium rounded-full transition-colors flex items-center space-x-1"
+                                    title="Remove member from project"
+                                >
+                                    {removingMember === member.user ? (
+                                        <>
+                                            <FontAwesomeIcon icon={faChevronDown} className="animate-spin" />
+                                            <span>Removing...</span>
+                                        </>
+                                    ) : (
+                                        <>
+                                            <FontAwesomeIcon icon={faTrash} />
+                                            <span>Remove</span>
+                                        </>
+                                    )}
+                                </button>
                             </div>
                         </div>
                     );
                 })}
             </div>
+
+            {/* Remove Member Confirmation Popup */}
+            {showRemoveConfirm && memberToRemove && (
+                <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+                    <div className="bg-white dark:bg-gray-800 rounded-lg p-6 max-w-md w-full mx-4">
+                        <div className="flex items-center justify-between mb-4">
+                            <h3 className="text-lg font-semibold text-gray-800 dark:text-gray-200">
+                                Remove Member
+                            </h3>
+                            <button
+                                onClick={cancelRemoveMember}
+                                className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300"
+                            >
+                                <FontAwesomeIcon icon={faTimes} />
+                            </button>
+                        </div>
+                        <p className="text-gray-600 dark:text-gray-300 mb-6">
+                            Are you sure you want to remove <strong>{memberToRemove.user}</strong> from this project?
+                            This action cannot be undone.
+                        </p>
+                        <div className="flex space-x-3">
+                            <button
+                                onClick={cancelRemoveMember}
+                                className="flex-1 px-4 py-2 bg-gray-200 dark:bg-gray-600 text-gray-800 dark:text-gray-200 rounded-lg hover:bg-gray-300 dark:hover:bg-gray-500 transition-colors"
+                            >
+                                Cancel
+                            </button>
+                            <button
+                                onClick={confirmRemoveMember}
+                                disabled={removingMember === memberToRemove.user}
+                                className="flex-1 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 disabled:bg-red-400 transition-colors flex items-center justify-center space-x-2"
+                            >
+                                {removingMember === memberToRemove.user ? (
+                                    <>
+                                        <FontAwesomeIcon icon={faChevronDown} className="animate-spin" />
+                                        <span>Removing...</span>
+                                    </>
+                                ) : (
+                                    <>
+                                        <FontAwesomeIcon icon={faTrash} />
+                                        <span>Remove Member</span>
+                                    </>
+                                )}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
         </div>
     );
 };

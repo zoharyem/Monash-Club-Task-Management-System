@@ -110,7 +110,7 @@ urlpatterns = [
         "club/<str:club_name>/roles/", views.ClubRoleList.as_view(), name="club roles"
     ),
     path(
-        "club/<str:club_name>/<int:project_id>/members/<int:membership_id>/",
+        "club/<str:club_slug>/<int:project_id>/members/<int:membership_id>/",
         views.ProjectMembershipDetailView.as_view(),
         name="Individual project membership operations",
     ),

@@ -47,7 +47,15 @@ class MembershipSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Membership
-        fields = ["username", "user", "club", "roles", "joined"]
+        fields = [
+            "username",
+            "user",
+            "club",
+            "roles",
+            "joined",
+            "is_new_member",
+            "status_changed",
+        ]
 
     def create(self, validated_data):
         username = validated_data.pop("username")

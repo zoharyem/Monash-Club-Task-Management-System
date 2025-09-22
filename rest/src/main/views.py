@@ -544,25 +544,25 @@ class ProjectMembershipDetailView(APIView):
 
     permission_classes = [IsAuthenticated, IsClubAdminOrProjectAdmin]
 
-    def get_object(self, club_name, project_id, membership_id):
+    def get_object(self, club_slug, project_id, membership_id):
         project = get_object_or_404(Project, id=project_id)
         return get_object_or_404(ProjectMembership, id=membership_id, project=project)
 
-    def get(self, request, club_name, project_id, membership_id):
-        membership = self.get_object(club_name, project_id, membership_id)
+    def get(self, request, club_slug, project_id, membership_id):
+        membership = self.get_object(club_slug, project_id, membership_id)
         serializer = ProjectMembershipSerializer(membership)
         return Response(serializer.data)
 
-    def put(self, request, club_name, project_id, membership_id):
-        membership = self.get_object(club_name, project_id, membership_id)
+    def put(self, request, club_slug, project_id, membership_id):
+        membership = self.get_object(club_slug, project_id, membership_id)
         serializer = ProjectMembershipSerializer(membership, data=request.data)
         if serializer.is_valid():
             serializer.save()
             return Response(serializer.data)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
-    def patch(self, request, club_name, project_id, membership_id):
-        membership = self.get_object(club_name, project_id, membership_id)
+    def patch(self, request, club_slug, project_id, membership_id):
+        membership = self.get_object(club_slug, project_id, membership_id)
         serializer = ProjectMembershipSerializer(
             membership, data=request.data, partial=True
         )
@@ -571,8 +571,8 @@ class ProjectMembershipDetailView(APIView):
             return Response(serializer.data)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
-    def delete(self, request, club_name, project_id, membership_id):
-        membership = self.get_object(club_name, project_id, membership_id)
+    def delete(self, request, club_slug, project_id, membership_id):
+        membership = self.get_object(club_slug, project_id, membership_id)
         membership.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
 
@@ -611,6 +611,10 @@ class PromoteToAdminView(APIView):
 
             # Add admin role to the membership
             membership.user_role.add(admin_role)
+
+            # Set status change flag
+            membership.status_changed = True
+            membership.save()
 
             # Return the updated membership
             serializer = ProjectMembershipSerializer(membership)
@@ -663,6 +667,10 @@ class DemoteFromAdminView(APIView):
                     project=project, role_name="Member"
                 )
                 membership.user_role.add(member_role)
+
+            # Set status change flag
+            membership.status_changed = True
+            membership.save()
 
             # Return the updated membership
             serializer = ProjectMembershipSerializer(membership)
