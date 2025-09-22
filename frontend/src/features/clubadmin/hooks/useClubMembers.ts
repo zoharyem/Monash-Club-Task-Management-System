@@ -28,7 +28,9 @@ export const useClubMembers = (clubSlug: string) => {
         try {
             setUpdating(true);
             setError(null);
+            console.log('Updating member:', membershipId, data);
             const updatedMember = await updateClubMember(clubSlug, membershipId, data);
+            console.log('Updated member response:', updatedMember);
             setMembers(prev =>
                 prev.map(member =>
                     member.id === membershipId ? updatedMember : member
@@ -36,6 +38,7 @@ export const useClubMembers = (clubSlug: string) => {
             );
             return updatedMember;
         } catch (err) {
+            console.error('Error updating member:', err);
             setError(err instanceof Error ? err.message : 'Failed to update member');
             throw err;
         } finally {

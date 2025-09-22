@@ -101,6 +101,13 @@ export const updateClubMember = async (
     membershipId: number,
     data: { status?: string; roles?: string[] }
 ): Promise<ClubMember> => {
-    const response = await api.patch(`/club/${clubSlug}/members/${membershipId}/`, data);
-    return response.data;
+    try {
+        console.log(`PATCH /club/${clubSlug}/members/${membershipId}/`, data);
+        const response = await api.patch(`/club/${clubSlug}/members/${membershipId}/`, data);
+        console.log('Update response:', response.data);
+        return response.data;
+    } catch (error) {
+        console.error('Error updating club member:', error);
+        throw error;
+    }
 };

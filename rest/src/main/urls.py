@@ -196,6 +196,11 @@ urlpatterns = [
         views.ClubMembershipManagementView.as_view(),
         name="club membership detail",
     ),
+    path(
+        "club/<str:club_slug>/project-members/",
+        views.ProjectClubMembersView.as_view(),
+        name="project club members",
+    ),
 ]
 
 urlpatterns = format_suffix_patterns(urlpatterns)

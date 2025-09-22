@@ -15,6 +15,7 @@ from main.permissions import (
     IsClubMember,
     IsOwner,
     IsProjectAdmin,
+    IsProjectAdminOrClubAdmin,
     IsProjectMember,
 )
 from rest_framework.views import APIView
@@ -1476,6 +1477,7 @@ class ClubMembershipManagementView(APIView):
                         "joined": membership.joined,
                     }
                 )
+
             return Response({"members": members_data})
 
         except Exception as e:
@@ -1501,8 +1503,91 @@ class ClubMembershipManagementView(APIView):
                 roles = ClubRole.objects.filter(club=club, role_name__in=role_names)
                 membership.roles.set(roles)
 
-            membership_serializer = MembershipSerializer(membership)
-            return Response(membership_serializer.data)
+            # Return the same format as the GET endpoint
+            member_data = {
+                "id": membership.id,
+                "user_id": membership.user.id,
+                "username": membership.user.username,
+                "first_name": membership.user.first_name,
+                "last_name": membership.user.last_name,
+                "email": membership.user.email,
+                "status": membership.status,
+                "roles": [role.role_name for role in membership.roles.all()],
+                "joined": membership.joined,
+            }
+            return Response(member_data)
+
+        except Exception as e:
+            return Response(
+                {"error": f"Failed to update membership: {str(e)}"},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            )
+
+
+class ProjectClubMembersView(APIView):
+    """Get club members for project admins - read-only access to club member information"""
+
+    permission_classes = [IsAuthenticated, IsProjectAdminOrClubAdmin]
+
+    def get(self, request, club_slug):
+        try:
+            club = get_object_or_404(Club, club_slug=club_slug)
+            memberships = Membership.objects.filter(club=club).select_related("user")
+
+            members_data = []
+            for membership in memberships:
+                members_data.append(
+                    {
+                        "id": membership.id,
+                        "user_id": membership.user.id,
+                        "username": membership.user.username,
+                        "first_name": membership.user.first_name,
+                        "last_name": membership.user.last_name,
+                        "email": membership.user.email,
+                        "status": membership.status,
+                        "roles": [role.role_name for role in membership.roles.all()],
+                        "joined": membership.joined,
+                    }
+                )
+
+            return Response({"members": members_data})
+
+        except Exception as e:
+            return Response(
+                {"error": f"Failed to fetch club members: {str(e)}"},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            )
+
+    def patch(self, request, club_slug, membership_id):
+        try:
+            club = get_object_or_404(Club, club_slug=club_slug)
+            membership = get_object_or_404(Membership, id=membership_id, club=club)
+
+            # Update membership status or roles
+            if "status" in request.data:
+                membership.status = request.data["status"]
+                membership.status_changed = True
+                membership.save()
+
+            if "roles" in request.data:
+                # Update roles
+                role_names = request.data["roles"]
+                roles = ClubRole.objects.filter(club=club, role_name__in=role_names)
+                membership.roles.set(roles)
+
+            # Return the same format as the GET endpoint
+            member_data = {
+                "id": membership.id,
+                "user_id": membership.user.id,
+                "username": membership.user.username,
+                "first_name": membership.user.first_name,
+                "last_name": membership.user.last_name,
+                "email": membership.user.email,
+                "status": membership.status,
+                "roles": [role.role_name for role in membership.roles.all()],
+                "joined": membership.joined,
+            }
+            return Response(member_data)
 
         except Exception as e:
             return Response(

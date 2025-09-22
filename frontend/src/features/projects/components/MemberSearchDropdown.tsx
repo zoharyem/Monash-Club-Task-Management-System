@@ -35,9 +35,10 @@ export const MemberSearchDropdown: React.FC<MemberSearchDropdownProps> = ({
         const fetchClubMembers = async () => {
             try {
                 setLoading(true);
-                const response = await api.get(`club/${clubSlug}/members/`);
-                setMembers(response.data);
-                setFilteredMembers(response.data);
+                const response = await api.get(`club/${clubSlug}/project-members/`);
+                const members = response.data.members || [];
+                setMembers(members);
+                setFilteredMembers(members);
             } catch (error) {
                 console.error('Error fetching club members:', error);
                 setError('Failed to load club members');

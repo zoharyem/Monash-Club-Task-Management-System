@@ -44,9 +44,10 @@ export const ProjectMembersTab: React.FC<ProjectMembersTabProps> = ({ projectId,
                 const membersResponse = await api.get(`club/${clubSlug}/${projectId}/members/`);
                 setMembers(membersResponse.data);
 
-                // Fetch club members to get club roles
-                const clubResponse = await api.get(`club/${clubSlug}/members/`);
-                setClubMembers(clubResponse.data);
+                // Fetch club members to get club roles (using project-specific endpoint)
+                const clubResponse = await api.get(`club/${clubSlug}/project-members/`);
+                console.log('Club members response:', clubResponse.data);
+                setClubMembers(clubResponse.data.members || []);
             } catch (error) {
                 console.error('Error fetching project data:', error);
                 setMembers([]);
@@ -62,7 +63,14 @@ export const ProjectMembersTab: React.FC<ProjectMembersTabProps> = ({ projectId,
     }, [projectId, projectName, clubSlug]);
 
     const getClubRoles = (username: string): string[] => {
-        const clubMember = clubMembers.find(member => member.user === username);
+        if (!Array.isArray(clubMembers)) {
+            console.log('Club members is not an array:', clubMembers);
+            return [];
+        }
+        // The project member data has 'user' as a string (username), 
+        // but club member data has 'username' field
+        const clubMember = clubMembers.find(member => member.username === username);
+        console.log(`Looking for club roles for ${username}:`, clubMember);
         return clubMember ? clubMember.roles : [];
     };
 

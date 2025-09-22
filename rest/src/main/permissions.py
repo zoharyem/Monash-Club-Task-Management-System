@@ -135,6 +135,47 @@ class IsProjectMember(HasProjectRole):
     required_role = "Member"
 
 
+class IsProjectAdminOrClubAdmin(permissions.BasePermission):
+    """
+    Permission that allows project admins (of any project in the club) or club admins to access club resources.
+    """
+
+    def has_permission(self, request, view):
+        if not request.user or not request.user.is_authenticated:
+            return False
+
+        # Get club identifier from URL parameters
+        club_identifier = view.kwargs.get("club_name") or view.kwargs.get("club_slug")
+
+        if not club_identifier:
+            return False
+
+        try:
+            club = Club.objects.get(club_slug=club_identifier)
+
+            # Check if user is a club admin
+            try:
+                membership = Membership.objects.get(user=request.user, club=club)
+                if membership.roles.filter(role_name="admin").exists():
+                    return True
+            except Membership.DoesNotExist:
+                pass
+
+            # Check if user is a project admin of any project in this club
+            project_memberships = ProjectMembership.objects.filter(
+                user=request.user, project__club=club
+            )
+
+            for project_membership in project_memberships:
+                if project_membership.user_role.filter(role_name="admin").exists():
+                    return True
+
+            return False
+
+        except Club.DoesNotExist:
+            return False
+
+
 class IsClubAdminOrProjectAdmin(permissions.BasePermission):
     """
     Permission that allows both club admins and project admins to access project resources.
