@@ -3,6 +3,10 @@ import { api } from "@/shared/lib/api"
 
 export type Task = _Task
 
+//todo only admins should be bale to access this page.
+
+//only admins of a club should be able to see the clubs task and vise versa for projects
+
 export async function postUserTasks(user: User, task: Task): Promise<Task[]> {
     const response = await api.post(`user/${user.username}/tasks`, task)
     return response.data
@@ -15,12 +19,17 @@ export async function patchTask(task: Task, updates: Task): Promise<Task> {
 }
 
 // the following two functions needs to be chaged so that they only get clubs where the user is an admin.
-export async function getUserAdminClubs(user: User): Promise<Club[]> { // a function that gets all clubs where this user is an admin.
+export async function getUserClubs(user: User): Promise<Club[]> { // a function that gets all clubs where this user is an admin.
     const response = await api.get(`user/${user.username}/clubs/`)
     return response.data
 }
 
-export async function getUserAdminProjects(user: User): Promise<Project[]> { // a function that gets all projects where this user is an admin.
+export async function getUserProjects(user: User): Promise<Project[]> { // a function that gets all projects where this user is an admin.
     const response = await api.get(`user/${user.username}/projects`)
+    return response.data
+}
+
+export async function getUserMemeberships(user: User): Promise<Membership[]> {
+    const response = await api.get(`user/${user.username}/memberships`)
     return response.data
 }

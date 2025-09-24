@@ -1,7 +1,7 @@
-import { Club, Project, User } from "@/features/auth/types";
+import { Club, Membership, Project, User } from "@/features/auth/types";
 import { Tabs } from "@/shared/components/Tab"
 import { useEffect, useState } from "react";
-import { getUserAdminClubs, getUserAdminProjects } from "../api/managementAPI";
+import { getUserClubs, getUserProjects, getUserMemeberships } from "../api/managementAPI";
 import { useAuthCtx } from "@/features/auth/AuthProvider";
 
 export function useFetchData<T>(
@@ -31,12 +31,12 @@ export function useFetchData<T>(
 export default function ManagementPage() {
 
     const [projectData, setProjectData] = useState<Project[]>([]);
-    const [clubData, setClubData] = useState<Club[]>([]);
+    const [clubData, setClubData] = useState<Membership[]>([]);
     
     const { user, isAuthenticated } = useAuthCtx();
 
-    useFetchData(getUserAdminProjects, setProjectData, user, isAuthenticated);
-    useFetchData(getUserAdminClubs, setClubData, user, isAuthenticated);
+    useFetchData(getUserProjects, setProjectData, user, isAuthenticated);
+    useFetchData(getUserMemeberships, setClubData, user, isAuthenticated);
 
     return (
         <div>
@@ -59,8 +59,8 @@ export default function ManagementPage() {
 }
 
 interface ClubsProps {
-    clubs: Club []
-    onClubClick?: (club: Club) => void;
+    clubs: Membership []
+    onClubClick?: (club: Membership) => void;
 }
 
 function Clubs({ clubs, onClubClick }: ClubsProps) {
@@ -68,27 +68,21 @@ function Clubs({ clubs, onClubClick }: ClubsProps) {
     <div className="w-64 flex flex-col space-y-3 overflow-y-auto">
       {clubs.map((club) => (
         <button
-          key={club.club_slug}
+          key={club.club}
           onClick={() => onClubClick?.(club)}
-          className="flex flex-col w-full p-3 bg-gray-50 rounded-lg border border-gray-200 hover:border-blue-300 hover:shadow-sm transition"
+          className="flex flex-col w-full p-3 bg-gray-50 rounded-lg border border-gray-200 hover:bg-gray-200 transition text-left"
         >
-          <div className="flex items-center justify-between">
-            <h3 className="text-sm font-medium text-gray-900">
-              {club.club_name}
-            </h3>
-            <span className="text-xs text-gray-400">
-              {new Date(club.create_date).toLocaleDateString()}
-            </span>
-          </div>
+          <h3 className="text-sm font-medium text-gray-900">
+            {club.club}
+          </h3>
           <p className="mt-1 text-xs text-gray-600 line-clamp-2">
-            {club.club_desc}
+            Lorem ipsum dolor sit amet consectetur adipiscing elit.
           </p>
         </button>
       ))}
     </div>
   );
 }
-
 
 interface ProjectProps {
     projects: Project []
@@ -102,12 +96,14 @@ function Projects({ projects, onClubClick }: ProjectProps) {
         <button
           key={project.id}
           onClick={() => onClubClick?.(project)}
-          className="flex flex-col w-full p-3 bg-gray-50 rounded-lg border border-gray-200 hover:border-blue-300 hover:shadow-sm transition"
+          className="flex flex-col w-full p-3 bg-gray-50 rounded-lg border border-gray-200 hover:bg-gray-200 transition text-left"
         >
-          <h3 className="text-sm font-medium text-gray-900">{project.project}</h3>
+          <h3 className="text-sm font-medium text-gray-900 text-left">
+            {project.project}
+          </h3>
           {project.project && (
-            <p className="mt-1 text-xs text-gray-600 line-clamp-2">
-              {project.project}
+            <p className="mt-1 text-xs text-gray-600 text-left line-clamp-2">
+              Lorem ipsum dolor sit amet consectetur adipiscing elit.
             </p>
           )}
         </button>
