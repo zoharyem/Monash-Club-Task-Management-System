@@ -1,7 +1,7 @@
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faEllipsisVertical, faPlus, faChevronDown } from "@fortawesome/free-solid-svg-icons";
 import { Task, TaskStatus, taskStatuses, User } from "../../auth/types";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { patchTask } from "../api/tasksAPI";
 import { useAuthCtx } from "../../auth/AuthProvider";
@@ -66,7 +66,6 @@ export function TaskList({ status, taskData }: TaskListProps) {
         <h2 className="font-bold">
           {status + " (" + listTaskComponents.length + ")"}
         </h2>
-        <AddTaskButton />
       </div>
       <div className="flex-1 flex flex-col gap-1 p-3 overflow-y-auto min-h-0">
         {listTaskComponents}
@@ -101,7 +100,6 @@ export function ListTaskComponent({ task }: TaskProps) {
         </div>
         <p className="text-[11px] text-gray-600 truncate">{task.task_desc}</p>
       </div>
-
       <AddTaskButton />
       <InspectTaskButton task={task} />
     </div>
@@ -121,23 +119,54 @@ function getListTaskComponents(filteredTasks: Task[]) {
 }
 
 export function AddTaskButton() {
-  const [showAddTaskPopup, setshowAddTaskPopup] = useState(false)
-  return (
-    <div className="relative group inline-block overflow-visible">
-      <button onClick={() => {
+  const [showAddTaskPopup, setShowAddTaskPopup] = useState(false);
+  const [hovering, setHovering] = useState(false);
+  const buttonRef = useRef<HTMLButtonElement | null>(null);
+  const [tooltipPos, setTooltipPos] = useState({ top: 0, left: 0 });
 
-        console.log("add task button clicked");
-        setshowAddTaskPopup(true)
-      }}
-        className="text-black hover:bg-gray-300 rounded">
-        <span> <FontAwesomeIcon icon={faPlus} size="sm" /> </span>
+  useEffect(() => {
+    if (hovering && buttonRef.current) {
+      const rect = buttonRef.current.getBoundingClientRect();
+      setTooltipPos({ 
+        top: rect.bottom + window.scrollY + 4, // small margin
+        left: rect.left + rect.width / 2 + window.scrollX 
+      });
+    }
+  }, [hovering]);
+
+  return (
+    <>
+      <button
+        ref={buttonRef}
+        onClick={() => setShowAddTaskPopup(true)}
+        onMouseEnter={() => setHovering(true)}
+        onMouseLeave={() => setHovering(false)}
+        className="text-black hover:bg-gray-300 rounded p-1"
+      >
+        <FontAwesomeIcon icon={faPlus} size="sm" />
       </button>
-      <span className="absolute top-full mt-1 left-1/2 transform -translate-x-1/2
-                       bg-white text-black text-xs px-2 py-1
-                       opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap">
-        Add Subtask
-      </span>
-    </div>
+
+      {hovering && createPortal(
+        <span
+          style={{
+            position: "absolute",
+            top: tooltipPos.top,
+            left: tooltipPos.left,
+            transform: "translateX(-50%)",
+            backgroundColor: "white",
+            color: "black",
+            fontSize: "0.75rem",
+            padding: "2px 4px",
+            whiteSpace: "nowrap",
+            zIndex: 50,
+            boxShadow: "0 1px 3px rgba(0,0,0,0.2)"
+          }}
+        >
+          Add subtask
+        </span>,
+        document.body
+      )}
+    </>
   );
 }
 
@@ -148,26 +177,57 @@ interface InspectTaskPopupProps {
 }
 
 
-function InspectTaskButton({ task }: { task: Task }) {
+export function InspectTaskButton({ task }: { task: Task }) {
   const [showInspectPopup, setShowInspectPopup] = useState(false);
+  const [hovering, setHovering] = useState(false);
   const [currentStatus, setCurrentStatus] = useState(task.task_status);
-  const user = useAuthCtx().user;
+  const buttonRef = useRef<HTMLButtonElement | null>(null);
+  const [tooltipPos, setTooltipPos] = useState({ top: 0, left: 0 });
+  const { user } = useAuthCtx();
+
+  useEffect(() => {
+    if (hovering && buttonRef.current) {
+      const rect = buttonRef.current.getBoundingClientRect();
+      setTooltipPos({
+        top: rect.bottom + window.scrollY + 4,
+        left: rect.left + rect.width / 2 + window.scrollX
+      });
+    }
+  }, [hovering]);
 
   return (
-    <div className="relative flex justify-end items-center group">
+    <>
       <button
+        ref={buttonRef}
         onClick={() => setShowInspectPopup(true)}
-        className="text-black hover:bg-gray-300 rounded p-1"
-        data-inspect-button
+        onMouseEnter={() => setHovering(true)}
+        onMouseLeave={() => setHovering(false)}
+        className="ml-auto text-black hover:bg-gray-300 rounded p-1"
       >
         <FontAwesomeIcon icon={faEllipsisVertical} size="xs" />
       </button>
 
-      <span className="absolute top-full mt-1 left-1/2 transform -translate-x-1/2
-                       bg-white text-black text-xs px-2 py-1
-                       opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap">
-        Inspect Task
-      </span>
+      {hovering &&
+        createPortal(
+          <span
+            style={{
+              position: "absolute",
+              top: tooltipPos.top,
+              left: tooltipPos.left,
+              transform: "translateX(-50%)",
+              backgroundColor: "white",
+              color: "black",
+              fontSize: "0.75rem",
+              padding: "2px 4px",
+              whiteSpace: "nowrap",
+              zIndex: 50,
+              boxShadow: "0 1px 3px rgba(0,0,0,0.2)"
+            }}
+          >
+            Inspect task
+          </span>,
+          document.body
+        )}
 
       {showInspectPopup && (
         <InspectTaskPopup
@@ -175,18 +235,19 @@ function InspectTaskButton({ task }: { task: Task }) {
           onClose={() => setShowInspectPopup(false)}
           onStatusChange={async (newStatus) => {
             try {
-              const updatedTask = await patchTask(user!, task, { task_status: newStatus });
-              window.location.reload();
+              if (!user) return;
+              const updatedTask = await patchTask(user, task, { task_status: newStatus });
+              setCurrentStatus(newStatus); // update local state
+              window.location.reload(); // or you can update state instead of full reload
             } catch (err) {
-              console.log("failed to change status", err);
+              console.error("Failed to change status", err);
             }
           }}
         />
       )}
-    </div>
+    </>
   );
 }
-
 
 export function InspectTaskPopup({
   task,
