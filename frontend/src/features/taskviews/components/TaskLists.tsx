@@ -47,7 +47,6 @@ export function KanBanList({ status, taskData }: TaskListProps) {
         <h2 className="font-bold">
           {status + " (" + KanBanTaskComponents.length + ")"}
         </h2>
-        <AddTaskButton />
       </div>
       <div className="flex-1 flex flex-col gap-3 p-3 overflow-y-auto min-h-0">
         {KanBanTaskComponents}
@@ -82,6 +81,7 @@ export function KanBanTaskComponent({ task }: TaskProps) {
       <div className="flex items-center justify-between">
         <h3 className="font-semibold text-xs">{task.task_name}</h3>
         <InspectTaskButton task={task} />
+        <AddTaskButton />
       </div>
       <p className="text-[8px] text-gray-700">{`${task.club_name} - ${task.task_project}`}</p>
       <p className="text-[10px] text-gray-700">{task.task_desc}</p>
@@ -176,7 +176,11 @@ function InspectTaskButton({ task }: { task: Task }) {
 }
 
 
-export function InspectTaskPopup({ task, onClose, onStatusChange }: InspectTaskPopupProps) {
+export function InspectTaskPopup({
+  task,
+  onClose,
+  onStatusChange,
+}: InspectTaskPopupProps) {
   const [statusOpen, setStatusOpen] = useState(false);
 
   const handleStatusSelect = (newStatus: TaskStatus) => {
@@ -186,38 +190,35 @@ export function InspectTaskPopup({ task, onClose, onStatusChange }: InspectTaskP
 
   return createPortal(
     <div className="fixed inset-0 z-50 flex justify-end">
-      {/* Background overlay */}
       <div
-        className="absolute inset-0 bg-black/30"
+        className="absolute inset-0 bg-black/40 backdrop-blur-sm transition-opacity"
         onClick={onClose}
       />
-
-      {/* Popup panel */}
-      <div className="absolute top-0 right-0 h-full w-96 bg-white shadow-xl p-6 flex flex-col gap-4">
-        {/* Header */}
+      <div className="absolute top-0 right-0 h-full w-96 bg-white shadow-2xl p-6 flex flex-col gap-6 border-l border-gray-200">
         <div className="flex justify-between items-start">
-          <div>
-            <h2 className="text-xl font-bold truncate">{task.task_name}</h2>
+          <div className="space-y-1">
+            <h2 className="text-2xl font-semibold text-gray-900 truncate">
+              {task.task_name}
+            </h2>
             <p className="text-sm text-gray-500">{task.club_name}</p>
             <p className="text-sm text-gray-500">{task.task_project}</p>
           </div>
-
-          {/* Status dropdown */}
           <div className="relative">
             <button
-              onClick={() => setStatusOpen(!statusOpen)}
-              className="px-3 py-1 border rounded text-black flex items-center gap-1 hover:bg-gray-100"
+              onClick={() => setStatusOpen((o) => !o)}
+              className="px-3 py-1.5 rounded-lg border border-gray-300 bg-gray-50 text-gray-800 text-sm font-medium flex items-center gap-1
+                         hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
             >
               {task.task_status}
               <FontAwesomeIcon icon={faChevronDown} size="xs" />
             </button>
             {statusOpen && (
-              <div className="absolute right-0 mt-2 w-40 text-black bg-white border rounded shadow-lg z-10">
+              <div className="absolute right-0 mt-2 w-44 bg-white border border-gray-200 rounded-md shadow-lg z-10 overflow-hidden">
                 {taskStatuses.map((status) => (
                   <button
                     key={status}
-                    className="w-full text-left px-3 py-2 hover:bg-gray-100"
                     onClick={() => handleStatusSelect(status)}
+                    className="w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 focus:bg-gray-100"
                   >
                     {status}
                   </button>
@@ -226,14 +227,14 @@ export function InspectTaskPopup({ task, onClose, onStatusChange }: InspectTaskP
             )}
           </div>
         </div>
-
-        {/* Description */}
-        <div className="border p-3 rounded bg-gray-50 text-black h-32 overflow-auto">
+        <div className="flex justify-end items-center gap-2 text-sm">
+          <span className="px-3 py-1 rounded-full bg-red-100 text-red-800 font-medium">
+            Due: {task.task_due_date}
+          </span>
+        </div>
+        <div className="border border-gray-200 p-4 rounded-lg bg-gray-50 text-gray-800 text-sm leading-relaxed h-32 overflow-auto">
           {task.task_desc}
         </div>
-
-        {/* Due date */}
-        <p className="text-sm text-gray-600">Due: {task.task_due_date}</p>
       </div>
     </div>,
     document.body
