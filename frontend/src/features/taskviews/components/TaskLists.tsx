@@ -3,7 +3,7 @@ import { faEllipsisVertical, faPlus, faChevronDown } from "@fortawesome/free-sol
 import { Task, TaskStatus, taskStatuses, User } from "../../auth/types";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { patchTask } from "../api/tasksAPI";
+import { patchTask, postUserSubtask } from "../api/tasksAPI";
 import { useAuthCtx } from "../../auth/AuthProvider";
 
 interface TaskListProps {
@@ -137,7 +137,6 @@ export function AddSubtaskButton({ task: parentTask }: AddSubtaskButtonProps) {
   const [tooltipPos, setTooltipPos] = useState({ top: 0, left: 0 });
   const { user } = useAuthCtx();
 
-  // Position the tooltip
   useEffect(() => {
     if (hovering && buttonRef.current) {
       const rect = buttonRef.current.getBoundingClientRect();
@@ -151,7 +150,7 @@ export function AddSubtaskButton({ task: parentTask }: AddSubtaskButtonProps) {
   const handleApplySubtask = async (subTask: Partial<Task>) => {
     try {
       if (!user) return;
-      await postSubtask(user, subTask); // Implement API POST request
+      await postUserSubtask(user, parentTask, subTask);
       window.location.reload(); // or update state locally
     } catch (err) {
       console.error("Failed to add subtask:", err);
@@ -203,9 +202,14 @@ export function AddSubtaskButton({ task: parentTask }: AddSubtaskButtonProps) {
   );
 }
 
-export function AddSubtaskPopup({ parentTask, onClose, onApply }: AddSubtaskPopupProps) {
+export function AddSubtaskPopup({
+  parentTask,
+  onClose,
+  onApply,
+}: AddSubtaskPopupProps) {
   const [statusOpen, setStatusOpen] = useState(false);
   const [status, setStatus] = useState<TaskStatus>("todo");
+  const [title, setTitle] = useState("");       
   const [description, setDescription] = useState("");
   const [dueDate, setDueDate] = useState("");
 
@@ -215,13 +219,18 @@ export function AddSubtaskPopup({ parentTask, onClose, onApply }: AddSubtaskPopu
   };
 
   const handleApply = () => {
+    if (!title.trim()) {
+      alert("Please provide a subtask title.");
+      return;
+    }
+
     if (new Date(dueDate) > new Date(parentTask.task_due_date)) {
       alert("Subtask due date cannot be after parent task's due date.");
       return;
     }
 
     const subTask: Partial<Task> = {
-      task_name: "New Subtask",
+      task_name: title,           
       task_status: status,
       task_desc: description,
       task_due_date: dueDate,
@@ -250,8 +259,7 @@ export function AddSubtaskPopup({ parentTask, onClose, onApply }: AddSubtaskPopu
           <p className="text-sm text-gray-500">{parentTask.task_project}</p>
         </div>
 
-        <div className="space-y-4">
-          {/* Status selector */}
+        {/* Status selector */}
           <div className="relative">
             <button
               onClick={() => setStatusOpen(!statusOpen)}
@@ -277,6 +285,16 @@ export function AddSubtaskPopup({ parentTask, onClose, onApply }: AddSubtaskPopu
               </div>
             )}
           </div>
+
+        <div className="space-y-4">
+          {/* Title input */}
+          <input
+            type="text"
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            placeholder="Subtask title"
+            className="w-full border border-gray-300 rounded-lg p-2 text-sm bg-gray-50"
+          />
 
           {/* Description input */}
           <textarea
@@ -383,8 +401,8 @@ export function InspectTaskButton({ task }: { task: Task }) {
             try {
               if (!user) return;
               const updatedTask = await patchTask(user, task, { task_status: newStatus });
-              setCurrentStatus(newStatus); // update local state
-              window.location.reload(); // or you can update state instead of full reload
+              setCurrentStatus(newStatus);
+              window.location.reload();
             } catch (err) {
               console.error("Failed to change status", err);
             }

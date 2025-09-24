@@ -13,6 +13,11 @@ export async function postUserTasks(user: User, task: Task): Promise<Task[]> {
     return response.data
 }
 
+export async function postUserSubtask(user: User, parentTask: Task, subTask: Partial<Task>): Promise<Task> {
+    const response = await api.post(`user/${user.username}/${parentTask.club_slug}/${parentTask.task_project_id}/${parentTask.id}/subtasks/`, subTask)
+    return response.data
+}
+
 export async function patchTask(user: { username: string }, task: Task, updates: Partial<Task>): Promise<Task> {
   const response = await api.patch(`user/${user.username}/${task.club_slug}/${task.task_project_id}/${task.id}/`, updates);
   return response.data;
