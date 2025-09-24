@@ -80,8 +80,10 @@ export function KanBanTaskComponent({ task }: TaskProps) {
     <div className="w-full text-left bg-white text-blue-500 border border-black-500 rounded-md p-2" data-task-id={task.id}>
       <div className="flex items-center justify-between">
         <h3 className="font-semibold text-xs">{task.task_name}</h3>
-        <InspectTaskButton task={task} />
+        <div className="flex items-center gap-1 pr-2">
         <AddTaskButton />
+        <InspectTaskButton task={task} />
+        </div>
       </div>
       <p className="text-[8px] text-gray-700">{`${task.club_name} - ${task.task_project}`}</p>
       <p className="text-[10px] text-gray-700">{task.task_desc}</p>
@@ -92,7 +94,6 @@ export function KanBanTaskComponent({ task }: TaskProps) {
 export function ListTaskComponent({ task }: TaskProps) {
   return (
     <div className="flex items-center justify-between w-full bg-white text-blue-500 border-b border border-black-500 rounded-md p-2" data-task-id={task.id}>
-      {/* Left side: task info */}
       <div className="flex flex-col flex-1">
         <div className="flex items-center gap-2">
           <h3 className="font-medium text-sm text-gray-800">{task.task_name}</h3>
@@ -101,7 +102,7 @@ export function ListTaskComponent({ task }: TaskProps) {
         <p className="text-[11px] text-gray-600 truncate">{task.task_desc}</p>
       </div>
 
-      {/* Right side: actions */}
+      <AddTaskButton />
       <InspectTaskButton task={task} />
     </div>
   );
@@ -122,15 +123,20 @@ function getListTaskComponents(filteredTasks: Task[]) {
 export function AddTaskButton() {
   const [showAddTaskPopup, setshowAddTaskPopup] = useState(false)
   return (
-    <div>
+    <div className="relative group inline-block overflow-visible">
       <button onClick={() => {
 
         console.log("add task button clicked");
         setshowAddTaskPopup(true)
       }}
-        className="ml-auto text-black hover:bg-gray-300 rounded">
+        className="text-black hover:bg-gray-300 rounded">
         <span> <FontAwesomeIcon icon={faPlus} size="sm" /> </span>
       </button>
+      <span className="absolute top-full mt-1 left-1/2 transform -translate-x-1/2
+                       bg-white text-black text-xs px-2 py-1
+                       opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap">
+        Add Subtask
+      </span>
     </div>
   );
 }
@@ -143,35 +149,41 @@ interface InspectTaskPopupProps {
 
 
 function InspectTaskButton({ task }: { task: Task }) {
-  const [showPopup, setShowPopup] = useState(false);
+  const [showInspectPopup, setShowInspectPopup] = useState(false);
   const [currentStatus, setCurrentStatus] = useState(task.task_status);
   const user = useAuthCtx().user;
 
   return (
-    <>
+    <div className="relative flex justify-end items-center group">
       <button
-        onClick={() => setShowPopup(true)}
-        className="ml-auto text-black hover:bg-gray-300 rounded p-1"
+        onClick={() => setShowInspectPopup(true)}
+        className="text-black hover:bg-gray-300 rounded p-1"
         data-inspect-button
       >
         <FontAwesomeIcon icon={faEllipsisVertical} size="xs" />
       </button>
 
-      {showPopup && (
+      <span className="absolute top-full mt-1 left-1/2 transform -translate-x-1/2
+                       bg-white text-black text-xs px-2 py-1
+                       opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap">
+        Inspect Task
+      </span>
+
+      {showInspectPopup && (
         <InspectTaskPopup
           task={{ ...task, task_status: currentStatus }}
-          onClose={() => setShowPopup(false)}
+          onClose={() => setShowInspectPopup(false)}
           onStatusChange={async (newStatus) => {
             try {
               const updatedTask = await patchTask(user!, task, { task_status: newStatus });
               window.location.reload();
             } catch (err) {
-              console.log("failed to change status", err)
+              console.log("failed to change status", err);
             }
           }}
         />
       )}
-    </>
+    </div>
   );
 }
 
