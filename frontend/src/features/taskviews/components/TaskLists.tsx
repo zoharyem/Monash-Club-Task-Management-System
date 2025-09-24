@@ -15,16 +15,16 @@ interface TaskProps {
   task: Task;
 }
 
-const listColourMap = (status: TaskStatus): { base: string; border: string; header: string } => {
+const statusColourMap = (status: TaskStatus): { base: string; border: string; header: string, bg: string, text: string } => {
   switch (status) {
     case "todo":
-      return { base: "bg-blue-100", border: "border-blue-300", header: "bg-blue-300" };
+      return { base: "bg-blue-100", border: "border-blue-300", header: "bg-blue-300", bg: "bg-blue-100", text: "text-blue-800" };
     case "in-progress":
-      return { base: "bg-yellow-100", border: "border-yellow-300", header: "bg-yellow-300" };
+      return { base: "bg-yellow-100", border: "border-yellow-300", header: "bg-yellow-300", bg: "bg-yellow-100", text: "text-yellow-800" };
     case "done":
-      return { base: "bg-green-100", border: "border-green-300", header: "bg-green-300" };
+      return { base: "bg-green-100", border: "border-green-300", header: "bg-green-300", bg: "bg-green-100", text: "text-green-800" };
     default:
-      return { base: "bg-gray-100", border: "border-gray-300", header: "bg-gray-300" };
+      return { base: "bg-gray-100", border: "border-gray-300", header: "bg-gray-300", bg: "bg-gray-100", text: "text-gray-800" };
   }
 };
 
@@ -39,7 +39,7 @@ export function KanBanList({ status, taskData }: TaskListProps) {
   console.log(`MATCHING TASKS: ${matchingTasks}`)
   const KanBanTaskComponents = getKanBanTaskComponents(matchingTasks);
 
-  const listColour = listColourMap(status);
+  const listColour = statusColourMap(status);
 
   return (
     <div className={`flex flex-col min-h-0 border ${listColour.base} ${listColour.border} rounded-lg w-72`}>
@@ -59,7 +59,7 @@ export function TaskList({ status, taskData }: TaskListProps) {
   if (!taskData) return <>Loading</>;
   const matchingTasks: Task[] = getMatchingTaskStatuses(taskData, status)
   const listTaskComponents = getListTaskComponents(matchingTasks);
-  const listColour = listColourMap(status);
+  const listColour = statusColourMap(status);
   return (
     <div className={`flex flex-col min-h-0 border ${listColour.base} ${listColour.border} rounded-lg`}>
       <div className={`flex items-center justify-between ${listColour.header} text-gray-800 px-3 py-1`}>
@@ -80,7 +80,7 @@ export function KanBanTaskComponent({ task }: TaskProps) {
       <div className="flex items-center justify-between">
         <h3 className="font-semibold text-xs">{task.task_name}</h3>
         <div className="flex items-center gap-1 pr-2">
-        <AddTaskButton />
+        <AddSubtaskButton task={task} />
         <InspectTaskButton task={task} />
         </div>
       </div>
@@ -100,7 +100,7 @@ export function ListTaskComponent({ task }: TaskProps) {
         </div>
         <p className="text-[11px] text-gray-600 truncate">{task.task_desc}</p>
       </div>
-      <AddTaskButton />
+      <AddSubtaskButton task={task} />
       <InspectTaskButton task={task} />
     </div>
   );
@@ -118,27 +118,51 @@ function getListTaskComponents(filteredTasks: Task[]) {
   ));
 }
 
-export function AddTaskButton() {
-  const [showAddTaskPopup, setShowAddTaskPopup] = useState(false);
+interface AddSubtaskButtonProps {
+  task: Task;
+}
+
+
+interface AddSubtaskPopupProps {
+  parentTask: Task;
+  onClose: () => void;
+  onApply: (subTask: Partial<Task>) => void; // send to backend
+}
+
+
+export function AddSubtaskButton({ task: parentTask }: AddSubtaskButtonProps) {
+  const [showPopup, setShowPopup] = useState(false);
   const [hovering, setHovering] = useState(false);
   const buttonRef = useRef<HTMLButtonElement | null>(null);
   const [tooltipPos, setTooltipPos] = useState({ top: 0, left: 0 });
+  const { user } = useAuthCtx();
 
+  // Position the tooltip
   useEffect(() => {
     if (hovering && buttonRef.current) {
       const rect = buttonRef.current.getBoundingClientRect();
-      setTooltipPos({ 
-        top: rect.bottom + window.scrollY + 4, // small margin
-        left: rect.left + rect.width / 2 + window.scrollX 
+      setTooltipPos({
+        top: rect.bottom + window.scrollY + 4,
+        left: rect.left + rect.width / 2 + window.scrollX,
       });
     }
   }, [hovering]);
+
+  const handleApplySubtask = async (subTask: Partial<Task>) => {
+    try {
+      if (!user) return;
+      await postSubtask(user, subTask); // Implement API POST request
+      window.location.reload(); // or update state locally
+    } catch (err) {
+      console.error("Failed to add subtask:", err);
+    }
+  };
 
   return (
     <>
       <button
         ref={buttonRef}
-        onClick={() => setShowAddTaskPopup(true)}
+        onClick={() => setShowPopup(true)}
         onMouseEnter={() => setHovering(true)}
         onMouseLeave={() => setHovering(false)}
         className="text-black hover:bg-gray-300 rounded p-1"
@@ -146,27 +170,149 @@ export function AddTaskButton() {
         <FontAwesomeIcon icon={faPlus} size="sm" />
       </button>
 
-      {hovering && createPortal(
-        <span
-          style={{
-            position: "absolute",
-            top: tooltipPos.top,
-            left: tooltipPos.left,
-            transform: "translateX(-50%)",
-            backgroundColor: "white",
-            color: "black",
-            fontSize: "0.75rem",
-            padding: "2px 4px",
-            whiteSpace: "nowrap",
-            zIndex: 50,
-            boxShadow: "0 1px 3px rgba(0,0,0,0.2)"
-          }}
-        >
-          Add subtask
-        </span>,
-        document.body
+      {hovering &&
+        createPortal(
+          <span
+            style={{
+              position: "absolute",
+              top: tooltipPos.top,
+              left: tooltipPos.left,
+              transform: "translateX(-50%)",
+              backgroundColor: "white",
+              color: "black",
+              fontSize: "0.75rem",
+              padding: "2px 4px",
+              whiteSpace: "nowrap",
+              zIndex: 50,
+              boxShadow: "0 1px 3px rgba(0,0,0,0.2)",
+            }}
+          >
+            Add Subtask
+          </span>,
+          document.body
+        )}
+
+      {showPopup && (
+        <AddSubtaskPopup
+          parentTask={parentTask}
+          onClose={() => setShowPopup(false)}
+          onApply={handleApplySubtask}
+        />
       )}
     </>
+  );
+}
+
+export function AddSubtaskPopup({ parentTask, onClose, onApply }: AddSubtaskPopupProps) {
+  const [statusOpen, setStatusOpen] = useState(false);
+  const [status, setStatus] = useState<TaskStatus>("todo");
+  const [description, setDescription] = useState("");
+  const [dueDate, setDueDate] = useState("");
+
+  const handleStatusSelect = (newStatus: TaskStatus) => {
+    setStatus(newStatus);
+    setStatusOpen(false);
+  };
+
+  const handleApply = () => {
+    if (new Date(dueDate) > new Date(parentTask.task_due_date)) {
+      alert("Subtask due date cannot be after parent task's due date.");
+      return;
+    }
+
+    const subTask: Partial<Task> = {
+      task_name: "New Subtask",
+      task_status: status,
+      task_desc: description,
+      task_due_date: dueDate,
+      task_project: parentTask.task_project,
+      club_name: parentTask.club_name,
+    };
+
+    onApply(subTask);
+    onClose();
+  };
+
+  const statusColors = statusColourMap(status);
+
+  return createPortal(
+    <div className="fixed inset-0 z-50 flex justify-end">
+      <div
+        className="absolute inset-0 bg-black/40 backdrop-blur-sm transition-opacity"
+        onClick={onClose}
+      />
+      <div className="absolute top-0 right-0 h-full w-[28rem] bg-white shadow-2xl p-6 flex flex-col gap-6 border-l border-gray-200">
+        <div className="space-y-2">
+          <h2 className="text-2xl font-semibold text-gray-900 truncate">
+            Add Subtask to: {parentTask.task_name}
+          </h2>
+          <p className="text-sm text-gray-500">{parentTask.club_name}</p>
+          <p className="text-sm text-gray-500">{parentTask.task_project}</p>
+        </div>
+
+        <div className="space-y-4">
+          {/* Status selector */}
+          <div className="relative">
+            <button
+              onClick={() => setStatusOpen(!statusOpen)}
+              className={`px-3 py-1.5 rounded-lg border border-gray-300 bg-${statusColors.bg}-50 text-sm font-medium flex items-center gap-1 hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500 ${statusColors.text}`}
+            >
+              {status}
+              <FontAwesomeIcon icon={faChevronDown} size="xs" />
+            </button>
+            {statusOpen && (
+              <div className="absolute mt-2 w-44 bg-white border border-gray-200 rounded-md shadow-lg z-10 overflow-hidden">
+                {taskStatuses.map((s) => {
+                  const colors = statusColourMap(s);
+                  return (
+                    <button
+                      key={s}
+                      onClick={() => handleStatusSelect(s)}
+                      className={`w-full text-left px-4 py-2 text-sm ${colors.text} ${colors.bg} hover:brightness-95`}
+                    >
+                      {s}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          {/* Description input */}
+          <textarea
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            placeholder="Subtask description"
+            className="w-full border border-gray-300 rounded-lg p-2 text-sm bg-gray-50"
+          />
+
+          {/* Due date input */}
+          <input
+            type="date"
+            value={dueDate}
+            onChange={(e) => setDueDate(e.target.value)}
+            max={parentTask.task_due_date}
+            className="w-full border border-gray-300 rounded-lg p-2 text-sm bg-gray-50"
+          />
+        </div>
+
+        <div className="flex justify-end gap-4 mt-auto">
+          <button
+            onClick={onClose}
+            className="px-4 py-2 border rounded-lg hover:bg-gray-100 transition"
+          >
+            Cancel
+          </button>
+          <button
+            onClick={handleApply}
+            className="px-5 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition"
+          >
+            Add Subtask
+          </button>
+        </div>
+      </div>
+    </div>,
+    document.body
   );
 }
 
