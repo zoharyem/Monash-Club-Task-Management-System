@@ -119,7 +119,7 @@ export const fetchClubSlug = async (clubName: string): Promise<string | null> =>
     }
 };
 
-export async function postUserTask(user: User, task: Partial<Task>): Promise<Task> {
+export async function postUserTask(task: Partial<Task>): Promise<Task> {
     const response = await api.post(`club/${task.club_slug}/${task.task_project_id}/tasks/`, task)
     return response.data
 }

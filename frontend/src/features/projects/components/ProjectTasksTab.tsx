@@ -6,6 +6,7 @@ import { useAuthCtx } from '@/features/auth/AuthProvider';
 import { createPortal } from 'react-dom';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faChevronDown } from '@fortawesome/free-solid-svg-icons';
+import { postUserTask } from '../api/projectsApi';
 
 interface ProjectTasksTabProps {
     projectId: number;
@@ -93,7 +94,7 @@ export function AddTaskButton({ projectId, projectName, clubSlug }: AddTaskButto
   const handleApplyTask = async (task: Partial<Task>) => {
     try {
       if (!user) return;
-      // await postUserSubtask(user, parentTask, subTask); send to backend
+      await postUserTask(task); // send to backend
       window.location.reload();
     } catch (err) {
       console.error("Failed to add task:", err);
@@ -179,13 +180,13 @@ export function AddTaskPopup({
 
     const task: Partial<Task> = {
       task_name: title,
-      task_status: status,
+      task_status_name: status,
       task_desc: description,
       task_due_date: dueDate,
+      task_project_id: projectId,
       task_project: projectName,
-      club_name: clubSlug,
-      task_user: assignedUser,
-      task_subtasks: [],
+      club_slug: clubSlug,
+      username: assignedUser,
     };
 
     onApply(task);
@@ -203,9 +204,10 @@ export function AddTaskPopup({
       />
 
       {/* popup container */}
-      <div className="absolute top-0 right-0 h-full w-[28rem] bg-white shadow-2xl p-6 flex flex-col gap-6 border-l border-gray-200">
+      <div className="absolute top-0 right-0 h-full w-[28rem] bg-white shadow-2xl p-6 flex flex-col gap-6 border-l border-gray-200 overflow-y-auto">
         <div className="space-y-2">
           <h2 className="text-2xl font-semibold text-gray-900 truncate">Add Task</h2>
+          {/* //todo replace with club name */}
           <p className="text-sm text-gray-500">{clubSlug}</p>
           <p className="text-sm text-gray-500">{projectName}</p>
         </div>
@@ -369,14 +371,19 @@ export const ProjectMemberDropdown: React.FC<ProjectMemberDropdownProps> = ({
         className="w-full border border-gray-300 rounded-lg p-2 text-sm"
       />
       {open && (
-        <div className="absolute z-10 w-full mt-1 bg-white border border-gray-200 rounded-md shadow max-h-60 overflow-auto">
+        <div
+          className="
+            absolute z-10 w-full mt-1 bg-white border border-gray-200 rounded-md shadow
+            max-h-[70vh] overflow-y-auto  /* key: scroll when taller than 70% of viewport */
+          "
+        >
           {filteredMembers.map(member => (
             <button
               key={member.id}
               onClick={() => {
-                onChange(member.user); // set the selected member
-                setOpen(false);        // hide the dropdown
-                setSearchTerm('');     // clear the search term
+                onChange(member.user);
+                setOpen(false);
+                setSearchTerm('');
               }}
               className={`w-full text-left px-3 py-2 text-sm hover:bg-gray-100 ${
                 value === member.user ? 'bg-gray-200' : ''

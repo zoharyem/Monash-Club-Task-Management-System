@@ -56,7 +56,7 @@ urlpatterns = [
         name="List and add members to a project",
     ),
     path(
-        "club/<str:club_name>/<int:project_id>/tasks/",
+        "club/<str:club_slug>/<int:project_id>/tasks/",
         views.ProjectListTasksView.as_view(),
         name="List and add members to a project",
     ),
@@ -82,7 +82,7 @@ urlpatterns = [
         name="project-members",
     ),
     path(
-        "club/<str:club_name>/<int:project_id>/tasks/",
+        "club/<str:club_slug>/<int:project_id>/tasks/",
         views.ProjectListTasksView.as_view(),
         name="project-tasks",
     ),

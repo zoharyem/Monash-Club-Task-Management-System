@@ -38,6 +38,7 @@ export interface Task {
   task_project: string;
   task_project_id: number;
   task_status: TaskStatus;
+  task_status_name?: string;
   task_name: string;
   task_desc: string;
   task_due_date: string;
