@@ -9,10 +9,12 @@ import { useAuthCtx } from "../../auth/AuthProvider";
 interface TaskListProps {
   status: TaskStatus;
   taskData: Task[];
+  isAdminView?: boolean
 }
 
 interface TaskProps {
   task: Task;
+  isAdminView?: boolean
 }
 
 const statusColourMap = (status: TaskStatus): { base: string; border: string; header: string, bg: string, text: string } => {
@@ -33,11 +35,11 @@ const getMatchingTaskStatuses = (taskData: Task[], status: TaskStatus): Task[] =
 }
 
 
-export function KanBanList({ status, taskData }: TaskListProps) {
+export function KanBanList({ status, taskData, isAdminView = false }: TaskListProps) {
   if (!taskData) return <>Loading</>;
   const matchingTasks: Task[] = getMatchingTaskStatuses(taskData, status)
   console.log(`MATCHING TASKS: ${matchingTasks}`)
-  const KanBanTaskComponents = getKanBanTaskComponents(matchingTasks);
+  const KanBanTaskComponents = getKanBanTaskComponents(matchingTasks, isAdminView);
 
   const listColour = statusColourMap(status);
 
@@ -74,7 +76,7 @@ export function TaskList({ status, taskData }: TaskListProps) {
   );
 }
 
-export function KanBanTaskComponent({ task }: TaskProps) {
+export function KanBanTaskComponent({ task, isAdminView}: TaskProps) {
   return (
     <div className="w-full text-left bg-white text-blue-500 border border-black-500 rounded-md p-2" data-task-id={task.id}>
       <div className="flex items-center justify-between">
@@ -84,19 +86,21 @@ export function KanBanTaskComponent({ task }: TaskProps) {
         <InspectTaskButton task={task} />
         </div>
       </div>
-      <p className="text-[8px] text-gray-700">{`${task.club_name} - ${task.task_project}`}</p>
+      {(isAdminView? 
+        <p className="text-[8px] text-gray-700">{`Assigned: ${task.task_user}`}</p>:
+        <p className="text-[8px] text-gray-700">{`${task.club_name} - ${task.task_project}`}</p>)}
       <p className="text-[10px] text-gray-700">{task.task_desc}</p>
     </div>
   );
 }
 
-export function ListTaskComponent({ task }: TaskProps) {
+export function ListTaskComponent({ task, isAdminView }: TaskProps) {
   return (
     <div className="flex items-center justify-between w-full bg-white text-blue-500 border-b border border-black-500 rounded-md p-2" data-task-id={task.id}>
       <div className="flex flex-col flex-1">
         <div className="flex items-center gap-2">
           <h3 className="font-medium text-sm text-gray-800">{task.task_name}</h3>
-          <span className="text-sm text-gray-600">{`- ${task.club_name} - ${task.task_project}`}</span>
+          { isAdminView && (<span className="text-sm text-gray-600">{`- ${task.club_name} - ${task.task_project}`}</span>)}
         </div>
         <p className="text-[11px] text-gray-600 truncate">{task.task_desc}</p>
       </div>
@@ -106,9 +110,9 @@ export function ListTaskComponent({ task }: TaskProps) {
   );
 }
 
-function getKanBanTaskComponents(filteredTasks: Task[]) {
+function getKanBanTaskComponents(filteredTasks: Task[], isAdminView: boolean) {
   return filteredTasks.map((task, index) => (
-    <KanBanTaskComponent key={index} task={task} />
+    <KanBanTaskComponent key={index} task={task} isAdminView={isAdminView}/>
   ));
 }
 
@@ -432,13 +436,22 @@ export function InspectTaskPopup({
         onClick={onClose}
       />
       <div className="absolute top-0 right-0 h-full w-96 bg-white shadow-2xl p-6 flex flex-col gap-6 border-l border-gray-200">
-        <div className="flex justify-between items-start">
+        <div className="flex flex-col gap-2">
           <div className="space-y-1">
             <h2 className="text-2xl font-semibold text-gray-900 truncate">
               {task.task_name}
             </h2>
-            <p className="text-sm text-gray-500">{task.club_name}</p>
-            <p className="text-sm text-gray-500">{task.task_project}</p>
+          <div className="flex flex-col mt-2 space-y-2">
+            <span className="px-2 py-0.5 rounded-full bg-gray-100 text-s text-gray-700">
+              {task.club_name}
+            </span>
+            <span className="px-2 py-0.5 rounded-full bg-gray-100 text-s text-gray-700">
+              {task.task_project}
+            </span>
+            <span className="px-2 py-0.5 rounded-full bg-gray-100 text-s text-gray-700">
+              Assigned to: {task.task_user}
+            </span>
+          </div>
           </div>
           <div className="relative">
             <button
