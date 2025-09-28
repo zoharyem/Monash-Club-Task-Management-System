@@ -151,7 +151,7 @@ export function AddSubtaskButton({ task: parentTask }: AddSubtaskButtonProps) {
     try {
       if (!user) return;
       await postUserSubtask(user, parentTask, subTask);
-      window.location.reload(); // or update state locally
+      window.location.reload();
     } catch (err) {
       console.error("Failed to add subtask:", err);
     }
@@ -218,6 +218,15 @@ export function AddSubtaskPopup({
     setStatusOpen(false);
   };
 
+  const subTask: Partial<Task> = {
+      task_name: title,           
+      task_status: status,
+      task_desc: description,
+      task_due_date: dueDate,
+      task_project: parentTask.task_project,
+      club_name: parentTask.club_name,
+    };
+
   const handleApply = () => {
     if (!title.trim()) {
       alert("Please provide a subtask title.");
@@ -228,15 +237,6 @@ export function AddSubtaskPopup({
       alert("Subtask due date cannot be after parent task's due date.");
       return;
     }
-
-    const subTask: Partial<Task> = {
-      task_name: title,           
-      task_status: status,
-      task_desc: description,
-      task_due_date: dueDate,
-      task_project: parentTask.task_project,
-      club_name: parentTask.club_name,
-    };
 
     onApply(subTask);
     onClose();
