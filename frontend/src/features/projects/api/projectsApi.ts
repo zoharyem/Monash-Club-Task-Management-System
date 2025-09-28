@@ -1,3 +1,4 @@
+import { Task, User } from '@/features/auth/types';
 import { api } from '../../../shared/lib/api';
 
 export interface ProjectMembership {
@@ -117,3 +118,8 @@ export const fetchClubSlug = async (clubName: string): Promise<string | null> =>
         return null;
     }
 };
+
+export async function postUserTask(user: User, task: Partial<Task>): Promise<Task> {
+    const response = await api.post(`club/${task.club_slug}/${task.task_project_id}/tasks/`, task)
+    return response.data
+}

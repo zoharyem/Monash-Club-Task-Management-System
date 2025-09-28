@@ -17,7 +17,7 @@ interface TaskProps {
   isAdminView?: boolean
 }
 
-const statusColourMap = (status: TaskStatus): { base: string; border: string; header: string, bg: string, text: string } => {
+export const statusColourMap = (status: TaskStatus): { base: string; border: string; header: string, bg: string, text: string } => {
   switch (status) {
     case "todo":
       return { base: "bg-blue-100", border: "border-blue-300", header: "bg-blue-300", bg: "bg-blue-100", text: "text-blue-800" };
