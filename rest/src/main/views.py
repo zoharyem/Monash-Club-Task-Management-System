@@ -1161,6 +1161,7 @@ class UserClubProjectSubtaskView(APIView):
         )  # TaskSerializer expects username, not task_user
 
         serializer = TaskSerializer(data=data)
+        print("data:", data)
         if serializer.is_valid():
             subtask = serializer.save(task_project=project)
 
