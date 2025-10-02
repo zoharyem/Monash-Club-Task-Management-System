@@ -180,7 +180,7 @@ export function AddTaskPopup({
 
     const task: Partial<Task> = {
       task_name: title,
-      task_status_name: status,
+      task_status: status,
       task_desc: description,
       task_due_date: dueDate,
       task_project_id: projectId,

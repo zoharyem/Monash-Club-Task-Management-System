@@ -488,6 +488,7 @@ class ProjectListTasksView(APIView):
         return Response(serializer.data)
 
     def post(self, request, club_slug, project_id):
+        print("request:", request)
         project = get_object_or_404(Project, id=project_id)
         data = request.data.copy()
         serializer = TaskSerializer(data=data)
