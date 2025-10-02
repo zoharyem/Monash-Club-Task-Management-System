@@ -236,16 +236,19 @@ class ProjectWithMembersSerializer(serializers.ModelSerializer):
     club = serializers.StringRelatedField(read_only=True)
     members = serializers.SerializerMethodField()
     member_count = serializers.SerializerMethodField()
+    completion_percentage = serializers.SerializerMethodField()
 
     class Meta:
         model = Project
         fields = [
             "id",
             "project_name",
-            "projet_desc",
+            "project_desc",
             "club",
             "members",
             "member_count",
+            "archived",
+            "completion_percentage",
         ]
 
     def get_members(self, obj):
@@ -276,6 +279,29 @@ class ProjectWithMembersSerializer(serializers.ModelSerializer):
 
     def get_member_count(self, obj):
         return ProjectMembership.objects.filter(project=obj).count()
+
+    def get_completion_percentage(self, obj):
+        from main.models import Task, TaskStatus
+
+        # Get all tasks for this project
+        total_tasks = Task.objects.filter(task_project=obj).count()
+
+        if total_tasks == 0:
+            return 0
+
+        # Get tasks with 'done' status
+        try:
+            done_status = TaskStatus.objects.get(
+                task_status_name="done", task_status_project=obj
+            )
+            completed_tasks = Task.objects.filter(
+                task_project=obj, task_status=done_status
+            ).count()
+        except TaskStatus.DoesNotExist:
+            # If no 'done' status exists, assume no tasks are completed
+            completed_tasks = 0
+
+        return round((completed_tasks / total_tasks) * 100)
 
 
 class InviteCodeSerializer(serializers.ModelSerializer):

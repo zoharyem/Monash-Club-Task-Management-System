@@ -2,13 +2,14 @@ import React, { useState } from 'react';
 import { AdminClub } from '../api/clubAdminApi';
 import { InviteCodeManager } from './InviteCodeManager';
 import { ClubMembersManager } from './ClubMembersManager';
+import { ClubProjectsManager } from './ClubProjectsManager';
 
 interface ClubDashboardProps {
     club: AdminClub;
 }
 
 export const ClubDashboard: React.FC<ClubDashboardProps> = ({ club }) => {
-    const [activeTab, setActiveTab] = useState<'invites' | 'members'>('invites');
+    const [activeTab, setActiveTab] = useState<'invites' | 'members' | 'projects'>('invites');
 
     return (
         <div className="min-h-screen bg-gray-50">
@@ -33,8 +34,8 @@ export const ClubDashboard: React.FC<ClubDashboardProps> = ({ club }) => {
                         <button
                             onClick={() => setActiveTab('invites')}
                             className={`py-4 px-1 border-b-2 font-medium text-sm transition-colors duration-200 ${activeTab === 'invites'
-                                    ? 'border-blue-500 text-blue-600'
-                                    : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                                ? 'border-blue-500 text-blue-600'
+                                : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
                                 }`}
                         >
                             <div className="flex items-center space-x-2">
@@ -47,8 +48,8 @@ export const ClubDashboard: React.FC<ClubDashboardProps> = ({ club }) => {
                         <button
                             onClick={() => setActiveTab('members')}
                             className={`py-4 px-1 border-b-2 font-medium text-sm transition-colors duration-200 ${activeTab === 'members'
-                                    ? 'border-blue-500 text-blue-600'
-                                    : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                                ? 'border-blue-500 text-blue-600'
+                                : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
                                 }`}
                         >
                             <div className="flex items-center space-x-2">
@@ -58,6 +59,20 @@ export const ClubDashboard: React.FC<ClubDashboardProps> = ({ club }) => {
                                 <span>Members</span>
                             </div>
                         </button>
+                        <button
+                            onClick={() => setActiveTab('projects')}
+                            className={`py-4 px-1 border-b-2 font-medium text-sm transition-colors duration-200 ${activeTab === 'projects'
+                                ? 'border-blue-500 text-blue-600'
+                                : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                                }`}
+                        >
+                            <div className="flex items-center space-x-2">
+                                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+                                </svg>
+                                <span>Projects</span>
+                            </div>
+                        </button>
                     </nav>
                 </div>
 
@@ -65,6 +80,7 @@ export const ClubDashboard: React.FC<ClubDashboardProps> = ({ club }) => {
                 <div className="bg-white rounded-lg shadow-sm border border-gray-200">
                     {activeTab === 'invites' && <InviteCodeManager clubSlug={club.club_slug} />}
                     {activeTab === 'members' && <ClubMembersManager clubSlug={club.club_slug} />}
+                    {activeTab === 'projects' && <ClubProjectsManager clubSlug={club.club_slug} />}
                 </div>
             </div>
         </div>

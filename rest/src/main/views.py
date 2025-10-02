@@ -410,7 +410,34 @@ class ClubProjects(APIView):
         serializer = ProjectSerializer(data=data)
 
         if serializer.is_valid():
-            serializer.save(club=club)
+            project = serializer.save(club=club)
+
+            # Add all club admins as project admins
+            from main.models import Membership, ProjectMembership, ProjectRole
+
+            # Get all club admins
+            admin_memberships = Membership.objects.filter(
+                club=club, roles__role_name__icontains="admin"
+            ).distinct()
+
+            # Create or get the admin role for this project
+            admin_role, _ = ProjectRole.objects.get_or_create(
+                project=project, role_name="admin"
+            )
+
+            # Add each club admin as a project admin
+            for membership in admin_memberships:
+                project_membership, created = ProjectMembership.objects.get_or_create(
+                    user=membership.user, project=project
+                )
+                if (
+                    created
+                    or not project_membership.user_role.filter(
+                        role_name="admin"
+                    ).exists()
+                ):
+                    project_membership.user_role.add(admin_role)
+
             return Response(serializer.data, status=status.HTTP_201_CREATED)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
@@ -426,6 +453,15 @@ class ProjectDetailView(APIView):
         project = Project.objects.get(id=project_id)
         serializer = ProjectSerializer(project, many=False)
         return Response(serializer.data)
+
+    def patch(self, request, club_name, project_id):
+        project = get_object_or_404(Project, id=project_id)
+        serializer = ProjectSerializer(project, data=request.data, partial=True)
+
+        if serializer.is_valid():
+            serializer.save()
+            return Response(serializer.data)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
 
 class ProjectMembershipView(APIView):

@@ -42,8 +42,8 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({
                         <RoleChip key={index} role={role} />
                     ))}
                 </div>
-                <p className="text-gray-600 dark:text-gray-300 text-sm line-clamp-2 mb-2" title={project.projet_desc || 'Project description'}>
-                    {project.projet_desc || 'Project description'}
+                <p className="text-gray-600 dark:text-gray-300 text-sm line-clamp-2 mb-2" title={project.project_desc || 'Project description'}>
+                    {project.project_desc || 'Project description'}
                 </p>
                 {project.club && (
                     <p className="text-gray-500 dark:text-gray-400 text-xs truncate" title={`Club: ${project.club}`}>

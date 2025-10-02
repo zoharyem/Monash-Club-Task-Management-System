@@ -49,6 +49,17 @@ export interface JoinClubResponse {
     };
 }
 
+export interface ClubProject {
+    id: number;
+    project_name: string;
+    project_desc: string;
+    club: string;
+    archived: boolean;
+    members: any[];
+    member_count: number;
+    completion_percentage?: number;
+}
+
 // Get all clubs where the user is an admin
 export const getAdminClubs = async (username: string): Promise<{ admin_clubs: AdminClub[] }> => {
     const response = await api.get(`user/${username}/memberships/`);
@@ -110,4 +121,25 @@ export const updateClubMember = async (
         console.error('Error updating club member:', error);
         throw error;
     }
+};
+
+// Get all projects for a club
+export const getClubProjects = async (clubSlug: string): Promise<{ projects: ClubProject[] }> => {
+    const response = await api.get(`club/${clubSlug}/projects/`);
+    return response.data;
+};
+
+// Create a new project for a club
+export const createClubProject = async (
+    clubSlug: string,
+    data: { project_name: string; project_desc: string }
+): Promise<ClubProject> => {
+    const response = await api.post(`club/${clubSlug}/projects/`, data);
+    return response.data;
+};
+
+// Archive a project
+export const archiveProject = async (clubSlug: string, projectId: number): Promise<ClubProject> => {
+    const response = await api.patch(`club/${clubSlug}/${projectId}/`, { archived: true });
+    return response.data;
 };

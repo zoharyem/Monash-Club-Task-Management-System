@@ -101,7 +101,7 @@ export const ProjectOverviewContent: React.FC<ProjectOverviewContentProps> = ({ 
                     Project Description
                 </h3>
                 <p className="text-gray-700 dark:text-gray-300 italic">
-                    {project.projet_desc || 'No description available'}
+                    {project.project_desc || 'No description available'}
                 </p>
             </div>
 
