@@ -9,7 +9,7 @@ interface ClubDashboardProps {
 }
 
 export const ClubDashboard: React.FC<ClubDashboardProps> = ({ club }) => {
-    const [activeTab, setActiveTab] = useState<'invites' | 'members' | 'projects'>('invites');
+    const [activeTab, setActiveTab] = useState<'invites' | 'members' | 'projects'>('projects');
 
     return (
         <div className="min-h-screen bg-gray-50">
@@ -32,17 +32,17 @@ export const ClubDashboard: React.FC<ClubDashboardProps> = ({ club }) => {
                 <div className="bg-white rounded-lg shadow-sm border border-gray-200 mb-6">
                     <nav className="flex space-x-8 px-6" aria-label="Tabs">
                         <button
-                            onClick={() => setActiveTab('invites')}
-                            className={`py-4 px-1 border-b-2 font-medium text-sm transition-colors duration-200 ${activeTab === 'invites'
+                            onClick={() => setActiveTab('projects')}
+                            className={`py-4 px-1 border-b-2 font-medium text-sm transition-colors duration-200 ${activeTab === 'projects'
                                 ? 'border-blue-500 text-blue-600'
                                 : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
                                 }`}
                         >
                             <div className="flex items-center space-x-2">
                                 <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" />
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
                                 </svg>
-                                <span>Invite Codes</span>
+                                <span>Projects</span>
                             </div>
                         </button>
                         <button
@@ -60,17 +60,17 @@ export const ClubDashboard: React.FC<ClubDashboardProps> = ({ club }) => {
                             </div>
                         </button>
                         <button
-                            onClick={() => setActiveTab('projects')}
-                            className={`py-4 px-1 border-b-2 font-medium text-sm transition-colors duration-200 ${activeTab === 'projects'
+                            onClick={() => setActiveTab('invites')}
+                            className={`py-4 px-1 border-b-2 font-medium text-sm transition-colors duration-200 ${activeTab === 'invites'
                                 ? 'border-blue-500 text-blue-600'
                                 : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
                                 }`}
                         >
                             <div className="flex items-center space-x-2">
                                 <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" />
                                 </svg>
-                                <span>Projects</span>
+                                <span>Invite Codes</span>
                             </div>
                         </button>
                     </nav>
