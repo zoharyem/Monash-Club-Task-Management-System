@@ -8,13 +8,25 @@ import { MemberSearchDropdown } from './MemberSearchDropdown';
 interface ProjectMember {
     id: number;
     user: string;
+    user_id: number;
+    user_username: string;
+    user_first_name: string;
+    user_last_name: string;
+    user_email: string;
     project: string;
     user_role: string[];
+    roles: string[];
+    is_admin: boolean;
 }
 
 interface ClubMember {
-    user: string;
-    club: string;
+    id: number;
+    user_id: number;
+    username: string;
+    first_name: string;
+    last_name: string;
+    email: string;
+    status: string;
     roles: string[];
     joined: string;
 }
@@ -208,8 +220,8 @@ export const ProjectMembersTab: React.FC<ProjectMembersTabProps> = ({ projectId,
 
             <div className="grid gap-3">
                 {members.map((member) => {
-                    const clubRoles = getClubRoles(member.user);
-                    const isAdmin = member.user_role.some(role => role.toLowerCase().includes('admin'));
+                    const clubRoles = getClubRoles(member.user_username);
+                    const isAdmin = member.is_admin;
 
                     return (
                         <div
@@ -218,12 +230,15 @@ export const ProjectMembersTab: React.FC<ProjectMembersTabProps> = ({ projectId,
                         >
                             <div className="flex items-center space-x-4">
                                 <div className="w-10 h-10 bg-gray-200 dark:bg-gray-700 rounded-full flex items-center justify-center">
-                                    {getProjectRoleIcon(member.user_role)}
+                                    {getProjectRoleIcon(member.roles)}
                                 </div>
                                 <div>
                                     <h4 className="font-medium text-gray-800 dark:text-gray-200">
-                                        {member.user}
+                                        {member.user_first_name} {member.user_last_name}
                                     </h4>
+                                    <p className="text-sm text-gray-500 dark:text-gray-400">
+                                        @{member.user_username}
+                                    </p>
                                     <div className="flex items-center space-x-2 mt-1">
                                         <span className="text-xs text-gray-500 dark:text-gray-400">Club:</span>
                                         {clubRoles.length > 0 ? (
@@ -246,10 +261,10 @@ export const ProjectMembersTab: React.FC<ProjectMembersTabProps> = ({ projectId,
                             <div className="flex items-center space-x-2">
                                 <div className="flex items-center space-x-1">
                                     <span className="text-xs text-gray-500 dark:text-gray-400">Project:</span>
-                                    {member.user_role.map((role, index) => (
+                                    {member.roles.map((role, index) => (
                                         <span
                                             key={index}
-                                            className={`px-2 py-1 rounded-full text-xs font-medium ${getProjectRoleColor(member.user_role)}`}
+                                            className={`px-2 py-1 rounded-full text-xs font-medium ${getProjectRoleColor(member.roles)}`}
                                         >
                                             {role}
                                         </span>
@@ -257,12 +272,12 @@ export const ProjectMembersTab: React.FC<ProjectMembersTabProps> = ({ projectId,
                                 </div>
                                 {!isAdmin ? (
                                     <button
-                                        onClick={() => handlePromoteToAdmin(member.user)}
-                                        disabled={promotingMember === member.user}
+                                        onClick={() => handlePromoteToAdmin(member.user_username)}
+                                        disabled={promotingMember === member.user_username}
                                         className="ml-2 px-3 py-1 bg-yellow-500 hover:bg-yellow-600 disabled:bg-yellow-300 text-white text-xs font-medium rounded-full transition-colors flex items-center space-x-1"
                                         title="Promote to admin"
                                     >
-                                        {promotingMember === member.user ? (
+                                        {promotingMember === member.user_username ? (
                                             <>
                                                 <FontAwesomeIcon icon={faChevronDown} className="animate-spin" />
                                                 <span>Promoting...</span>
@@ -276,12 +291,12 @@ export const ProjectMembersTab: React.FC<ProjectMembersTabProps> = ({ projectId,
                                     </button>
                                 ) : (
                                     <button
-                                        onClick={() => handleDemoteFromAdmin(member.user)}
-                                        disabled={demotingMember === member.user}
+                                        onClick={() => handleDemoteFromAdmin(member.user_username)}
+                                        disabled={demotingMember === member.user_username}
                                         className="ml-2 px-3 py-1 bg-red-500 hover:bg-red-600 disabled:bg-red-300 text-white text-xs font-medium rounded-full transition-colors flex items-center space-x-1"
                                         title="Demote from admin"
                                     >
-                                        {demotingMember === member.user ? (
+                                        {demotingMember === member.user_username ? (
                                             <>
                                                 <FontAwesomeIcon icon={faChevronDown} className="animate-spin" />
                                                 <span>Demoting...</span>
@@ -297,11 +312,11 @@ export const ProjectMembersTab: React.FC<ProjectMembersTabProps> = ({ projectId,
                                 {/* Remove Member Button */}
                                 <button
                                     onClick={() => handleRemoveMember(member)}
-                                    disabled={removingMember === member.user}
+                                    disabled={removingMember === member.user_username}
                                     className="ml-2 px-3 py-1 bg-red-600 hover:bg-red-700 disabled:bg-red-400 text-white text-xs font-medium rounded-full transition-colors flex items-center space-x-1"
                                     title="Remove member from project"
                                 >
-                                    {removingMember === member.user ? (
+                                    {removingMember === member.user_username ? (
                                         <>
                                             <FontAwesomeIcon icon={faChevronDown} className="animate-spin" />
                                             <span>Removing...</span>

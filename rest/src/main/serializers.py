@@ -91,15 +91,29 @@ class ProjectRoleSerializer(serializers.ModelSerializer):
 class ProjectMembershipSerializer(serializers.ModelSerializer):
     username = serializers.CharField(write_only=True)
     user = serializers.StringRelatedField(read_only=True)
+    user_id = serializers.IntegerField(source="user.id", read_only=True)
+    user_username = serializers.CharField(source="user.username", read_only=True)
+    user_first_name = serializers.CharField(source="user.first_name", read_only=True)
+    user_last_name = serializers.CharField(source="user.last_name", read_only=True)
+    user_email = serializers.CharField(source="user.email", read_only=True)
     project = serializers.StringRelatedField(read_only=True)
     project_id = serializers.IntegerField(source="project.id", read_only=True)
     user_role = serializers.SlugRelatedField(
         many=True, slug_field="role_name", queryset=ProjectRole.objects.all()
     )
+    roles = serializers.SerializerMethodField()
+    is_admin = serializers.SerializerMethodField()
 
     class Meta:
         model = ProjectMembership
         fields = "__all__"
+
+    def get_roles(self, obj):
+        return [role.role_name for role in obj.user_role.all()]
+
+    def get_is_admin(self, obj):
+        roles = [role.role_name.lower() for role in obj.user_role.all()]
+        return "admin" in roles or "project admin" in roles
 
     def create(self, validated_data):
         username = validated_data.pop("username")

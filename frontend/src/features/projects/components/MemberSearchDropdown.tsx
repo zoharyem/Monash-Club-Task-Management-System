@@ -5,7 +5,12 @@ import { api } from '../../../shared/lib/api';
 
 interface ClubMember {
     id: number;
-    user: string;
+    user_id: number;
+    username: string;
+    first_name: string;
+    last_name: string;
+    email: string;
+    status: string;
     roles: string[];
     joined: string;
 }
@@ -25,6 +30,7 @@ export const MemberSearchDropdown: React.FC<MemberSearchDropdownProps> = ({
 }) => {
     const [searchTerm, setSearchTerm] = useState('');
     const [members, setMembers] = useState<ClubMember[]>([]);
+    const [projectMembers, setProjectMembers] = useState<string[]>([]);
     const [filteredMembers, setFilteredMembers] = useState<ClubMember[]>([]);
     const [loading, setLoading] = useState(true);
     const [addingMember, setAddingMember] = useState<string | null>(null);
@@ -32,33 +38,55 @@ export const MemberSearchDropdown: React.FC<MemberSearchDropdownProps> = ({
     const dropdownRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
-        const fetchClubMembers = async () => {
+        const fetchData = async () => {
             try {
                 setLoading(true);
-                const response = await api.get(`club/${clubSlug}/project-members/`);
-                const members = response.data.members || [];
-                setMembers(members);
-                setFilteredMembers(members);
+
+                // Fetch all club members
+                const clubMembersResponse = await api.get(`club/${clubSlug}/project-members/`);
+                const allClubMembers = clubMembersResponse.data.members || [];
+
+                // Fetch current project members
+                const projectMembersResponse = await api.get(`club/${clubSlug}/${projectId}/members/`);
+                const currentProjectMembers = projectMembersResponse.data || [];
+
+                // Extract usernames of project members
+                const projectMemberUsernames = currentProjectMembers.map((pm: any) => pm.user_username);
+                setProjectMembers(projectMemberUsernames);
+
+                // Filter out members who are already in the project
+                const availableMembers = allClubMembers.filter(
+                    (member: ClubMember) => !projectMemberUsernames.includes(member.username)
+                );
+
+                setMembers(availableMembers);
+                setFilteredMembers(availableMembers);
             } catch (error) {
-                console.error('Error fetching club members:', error);
+                console.error('Error fetching members:', error);
                 setError('Failed to load club members');
             } finally {
                 setLoading(false);
             }
         };
 
-        if (clubSlug) {
-            fetchClubMembers();
+        if (clubSlug && projectId) {
+            fetchData();
         }
-    }, [clubSlug]);
+    }, [clubSlug, projectId]);
 
     useEffect(() => {
         if (searchTerm.trim() === '') {
             setFilteredMembers(members);
         } else {
-            const filtered = members.filter(member =>
-                member.user.toLowerCase().includes(searchTerm.toLowerCase())
-            );
+            const filtered = members.filter(member => {
+                const search = searchTerm.toLowerCase();
+                return (
+                    member.username.toLowerCase().includes(search) ||
+                    member.first_name.toLowerCase().includes(search) ||
+                    member.last_name.toLowerCase().includes(search) ||
+                    `${member.first_name} ${member.last_name}`.toLowerCase().includes(search)
+                );
+            });
             setFilteredMembers(filtered);
         }
     }, [searchTerm, members]);
@@ -164,7 +192,9 @@ export const MemberSearchDropdown: React.FC<MemberSearchDropdownProps> = ({
                 <div className="flex-1 overflow-y-auto">
                     {filteredMembers.length === 0 ? (
                         <div className="text-center text-gray-500 dark:text-gray-400 py-8">
-                            {searchTerm ? 'No members found matching your search.' : 'No club members available.'}
+                            {searchTerm
+                                ? 'No members found matching your search.'
+                                : 'All club members are already in this project.'}
                         </div>
                     ) : (
                         <div className="space-y-2">
@@ -179,9 +209,12 @@ export const MemberSearchDropdown: React.FC<MemberSearchDropdownProps> = ({
                                         </div>
                                         <div>
                                             <div className="font-medium text-gray-800 dark:text-gray-200">
-                                                {member.user}
+                                                {member.first_name} {member.last_name}
                                             </div>
-                                            <div className="flex items-center space-x-1">
+                                            <div className="text-sm text-gray-500 dark:text-gray-400">
+                                                @{member.username}
+                                            </div>
+                                            <div className="flex items-center space-x-1 mt-1">
                                                 {member.roles.map((role, index) => (
                                                     <span
                                                         key={index}
@@ -194,11 +227,11 @@ export const MemberSearchDropdown: React.FC<MemberSearchDropdownProps> = ({
                                         </div>
                                     </div>
                                     <button
-                                        onClick={() => handleAddMember(member.user)}
-                                        disabled={addingMember === member.user}
+                                        onClick={() => handleAddMember(member.username)}
+                                        disabled={addingMember === member.username}
                                         className="px-3 py-1 bg-blue-500 hover:bg-blue-600 disabled:bg-blue-300 text-white text-sm font-medium rounded-full transition-colors flex items-center space-x-1"
                                     >
-                                        {addingMember === member.user ? (
+                                        {addingMember === member.username ? (
                                             <>
                                                 <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
                                                 <span>Adding...</span>
