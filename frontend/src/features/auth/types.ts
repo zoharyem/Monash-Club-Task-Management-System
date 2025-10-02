@@ -1,12 +1,12 @@
 // Canonical app user and auth
 export interface User {
-        username: string,
-        first_name: string,
-        last_name: string,
-        email: string
-    }
-export interface AuthResponse { 
-  access: string; 
+  username: string,
+  first_name: string,
+  last_name: string,
+  email: string
+}
+export interface AuthResponse {
+  access: string;
   user: User;
   refresh?: string; // Optional refresh token for token rotation
 }
@@ -66,6 +66,6 @@ export interface Project {
 export interface Membership {
   user: string,
   club: string,
-  roles: string[],  
+  roles: string[],
   joined: string
 }
