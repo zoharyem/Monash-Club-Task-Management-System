@@ -32,6 +32,9 @@ class Command(BaseCommand):
         )
 
     def handle(self, *args, **options):
+        # Set seed for reproducible results
+        random.seed(42)
+
         if options["reset"]:
             self.stdout.write("Resetting database...")
             self.reset_database()
@@ -83,86 +86,118 @@ class Command(BaseCommand):
     def create_users(self):
         """Create demo users with easy login credentials"""
         users_data = [
-            # Club Admins
+            # Club Admins (distributed across different clubs)
             {
-                "username": "clubadmin",
-                "email": "clubadmin@monash.edu",
+                "username": "sarah_admin",
+                "email": "sarah.johnson@monash.edu",
                 "first_name": "Sarah",
                 "last_name": "Johnson",
                 "password": "123",
                 "role": "club_admin",
             },
             {
-                "username": "admin2",
-                "email": "admin2@monash.edu",
+                "username": "michael_admin",
+                "email": "michael.chen@monash.edu",
                 "first_name": "Michael",
                 "last_name": "Chen",
                 "password": "123",
                 "role": "club_admin",
             },
-            # Project Admins (not club admins)
             {
-                "username": "projectadmin",
-                "email": "projectadmin@monash.edu",
+                "username": "alex_admin",
+                "email": "alex.kim@monash.edu",
+                "first_name": "Alex",
+                "last_name": "Kim",
+                "password": "123",
+                "role": "club_admin",
+            },
+            {
+                "username": "emma_admin",
+                "email": "emma.williams@monash.edu",
                 "first_name": "Emma",
                 "last_name": "Williams",
                 "password": "123",
-                "role": "project_admin",
+                "role": "club_admin",
             },
+            # Project Admins (not club admins)
             {
-                "username": "projlead",
-                "email": "projlead@monash.edu",
+                "username": "david_lead",
+                "email": "david.brown@monash.edu",
                 "first_name": "David",
                 "last_name": "Brown",
                 "password": "123",
                 "role": "project_admin",
             },
-            # Regular Members
             {
-                "username": "member1",
-                "email": "member1@monash.edu",
+                "username": "jessica_lead",
+                "email": "jessica.davis@monash.edu",
                 "first_name": "Jessica",
                 "last_name": "Davis",
                 "password": "123",
-                "role": "member",
+                "role": "project_admin",
             },
             {
-                "username": "member2",
-                "email": "member2@monash.edu",
+                "username": "james_lead",
+                "email": "james.wilson@monash.edu",
                 "first_name": "James",
                 "last_name": "Wilson",
+                "password": "123",
+                "role": "project_admin",
+            },
+            # Regular Members
+            {
+                "username": "emily_member",
+                "email": "emily.taylor@monash.edu",
+                "first_name": "Emily",
+                "last_name": "Taylor",
                 "password": "123",
                 "role": "member",
             },
             {
-                "username": "member3",
-                "email": "member3@monash.edu",
+                "username": "lisa_member",
+                "email": "lisa.anderson@monash.edu",
                 "first_name": "Lisa",
                 "last_name": "Anderson",
                 "password": "123",
                 "role": "member",
             },
             {
-                "username": "member4",
-                "email": "member4@monash.edu",
+                "username": "robert_member",
+                "email": "robert.taylor@monash.edu",
                 "first_name": "Robert",
                 "last_name": "Taylor",
                 "password": "123",
                 "role": "member",
             },
             {
-                "username": "member5",
-                "email": "member5@monash.edu",
+                "username": "maria_member",
+                "email": "maria.garcia@monash.edu",
                 "first_name": "Maria",
                 "last_name": "Garcia",
                 "password": "123",
                 "role": "member",
             },
             {
-                "username": "member6",
-                "email": "member6@monash.edu",
+                "username": "kevin_member",
+                "email": "kevin.martinez@monash.edu",
                 "first_name": "Kevin",
                 "last_name": "Martinez",
+                "password": "123",
+                "role": "member",
+            },
+            {
+                "username": "olivia_member",
+                "email": "olivia.rodriguez@monash.edu",
+                "first_name": "Olivia",
+                "last_name": "Rodriguez",
+                "password": "123",
+                "role": "member",
+            },
+            {
+                "username": "liam_member",
+                "email": "liam.white@monash.edu",
+                "first_name": "Liam",
+                "last_name": "White",
                 "password": "123",
                 "role": "member",
             },
@@ -189,27 +224,27 @@ class Command(BaseCommand):
             {
                 "name": "Monash Engineering Society",
                 "desc": "Promoting engineering excellence and innovation at Monash University. We organize technical workshops, industry talks, and networking events.",
-                "admin_users": ["clubadmin"],
+                "admin_users": ["sarah_admin"],
             },
             {
                 "name": "Monash Computer Science Club",
                 "desc": "Connecting computer science students through coding competitions, hackathons, and tech meetups. Building the future of technology together.",
-                "admin_users": ["admin2"],
+                "admin_users": ["michael_admin"],
             },
             {
                 "name": "Monash Robotics Society",
                 "desc": "Exploring the intersection of robotics, AI, and automation. We build robots, participate in competitions, and share knowledge.",
-                "admin_users": ["clubadmin", "admin2"],
+                "admin_users": ["alex_admin", "emma_admin"],
             },
             {
                 "name": "Monash Data Science Group",
                 "desc": "Advancing data science and machine learning through collaborative projects, research, and industry partnerships.",
-                "admin_users": ["admin2"],
+                "admin_users": ["emma_admin"],
             },
             {
                 "name": "Monash Cybersecurity Club",
                 "desc": "Protecting digital infrastructure through ethical hacking, security research, and awareness campaigns.",
-                "admin_users": ["clubadmin"],
+                "admin_users": ["alex_admin"],
             },
         ]
 
@@ -226,7 +261,59 @@ class Command(BaseCommand):
         return clubs
 
     def create_club_structure(self, clubs, users):
-        """Create club roles and memberships"""
+        """Create club roles and memberships with realistic distribution"""
+        # Define realistic membership patterns
+        club_membership_patterns = {
+            "monash-engineering-society": {
+                "members": [
+                    "david_lead",
+                    "jessica_lead",
+                    "emily_member",
+                    "lisa_member",
+                    "robert_member",
+                ],
+                "project_admins": ["david_lead", "jessica_lead"],
+            },
+            "monash-computer-science-club": {
+                "members": [
+                    "james_lead",
+                    "maria_member",
+                    "kevin_member",
+                    "olivia_member",
+                ],
+                "project_admins": ["james_lead"],
+            },
+            "monash-robotics-society": {
+                "members": [
+                    "david_lead",
+                    "emily_member",
+                    "lisa_member",
+                    "robert_member",
+                    "liam_member",
+                ],
+                "project_admins": ["david_lead"],
+            },
+            "monash-data-science-group": {
+                "members": [
+                    "jessica_lead",
+                    "maria_member",
+                    "kevin_member",
+                    "olivia_member",
+                    "liam_member",
+                ],
+                "project_admins": ["jessica_lead"],
+            },
+            "monash-cybersecurity-club": {
+                "members": [
+                    "james_lead",
+                    "robert_member",
+                    "maria_member",
+                    "kevin_member",
+                ],
+                "project_admins": ["james_lead"],
+            },
+        }
+
         for club_slug, club_data in clubs.items():
             club = club_data["object"]
 
@@ -240,14 +327,28 @@ class Command(BaseCommand):
                 membership = Membership.objects.create(user=admin_user, club=club)
                 membership.roles.set([admin_role])
 
-            # Add regular members to each club
-            all_members = users["member"] + users["project_admin"]
-            for member in all_members[:3]:  # Add 3 members to each club
-                membership, created = Membership.objects.get_or_create(
-                    user=member, club=club
-                )
-                if created:
-                    membership.roles.set([member_role])
+            # Add members based on realistic patterns
+            if club_slug in club_membership_patterns:
+                pattern = club_membership_patterns[club_slug]
+
+                # Add regular members
+                for member_username in pattern["members"]:
+                    if member_username in users:
+                        member_user = users[member_username]
+                        membership, created = Membership.objects.get_or_create(
+                            user=member_user, club=club
+                        )
+                        if created:
+                            membership.roles.set([member_role])
+            else:
+                # Fallback: add some random members
+                all_members = users["member"] + users["project_admin"]
+                for member in all_members[:3]:
+                    membership, created = Membership.objects.get_or_create(
+                        user=member, club=club
+                    )
+                    if created:
+                        membership.roles.set([member_role])
 
     def create_projects(self, clubs):
         """Create realistic projects for each club"""
@@ -354,7 +455,41 @@ class Command(BaseCommand):
         return projects
 
     def create_project_structure(self, projects, clubs, users):
-        """Create project roles and memberships with proper admin inheritance"""
+        """Create project roles and memberships with realistic distribution"""
+        # Define realistic project membership patterns
+        project_membership_patterns = {
+            "monash-engineering-society": {
+                "project_admins": ["david_lead", "jessica_lead"],
+                "members": ["emily_member", "lisa_member", "robert_member"],
+            },
+            "monash-computer-science-club": {
+                "project_admins": ["james_lead"],
+                "members": ["maria_member", "kevin_member", "olivia_member"],
+            },
+            "monash-robotics-society": {
+                "project_admins": ["david_lead"],
+                "members": [
+                    "emily_member",
+                    "lisa_member",
+                    "robert_member",
+                    "liam_member",
+                ],
+            },
+            "monash-data-science-group": {
+                "project_admins": ["jessica_lead"],
+                "members": [
+                    "maria_member",
+                    "kevin_member",
+                    "olivia_member",
+                    "liam_member",
+                ],
+            },
+            "monash-cybersecurity-club": {
+                "project_admins": ["james_lead"],
+                "members": ["robert_member", "maria_member", "kevin_member"],
+            },
+        }
+
         for project_id, project_data in projects.items():
             project = project_data["object"]
             club = project.club
@@ -384,26 +519,49 @@ class Command(BaseCommand):
                 ):
                     membership.user_role.add(admin_role)
 
-            # Add some project-specific admins (not club admins)
-            if project_id % 3 == 0:  # Every 3rd project gets a project admin
-                project_admin = users["project_admin"][0]
-                membership, created = ProjectMembership.objects.get_or_create(
-                    user=project_admin, project=project
-                )
-                if (
-                    created
-                    or not membership.user_role.filter(role_name="admin").exists()
-                ):
-                    membership.user_role.add(admin_role)
+            # Add project-specific admins based on club patterns
+            club_slug = None
+            for slug, club_data in clubs.items():
+                if club_data["object"] == club:
+                    club_slug = slug
+                    break
 
-            # Add regular members
-            all_members = users["member"] + users["project_admin"]
-            for member in all_members[: random.randint(2, 4)]:
-                membership, created = ProjectMembership.objects.get_or_create(
-                    user=member, project=project
-                )
-                if created:
-                    membership.user_role.add(member_role)
+            if club_slug and club_slug in project_membership_patterns:
+                pattern = project_membership_patterns[club_slug]
+
+                # Add project admins
+                for admin_username in pattern["project_admins"]:
+                    if admin_username in users:
+                        admin_user = users[admin_username]
+                        membership, created = ProjectMembership.objects.get_or_create(
+                            user=admin_user, project=project
+                        )
+                        if (
+                            created
+                            or not membership.user_role.filter(
+                                role_name="admin"
+                            ).exists()
+                        ):
+                            membership.user_role.add(admin_role)
+
+                # Add regular members
+                for member_username in pattern["members"]:
+                    if member_username in users:
+                        member_user = users[member_username]
+                        membership, created = ProjectMembership.objects.get_or_create(
+                            user=member_user, project=project
+                        )
+                        if created:
+                            membership.user_role.add(member_role)
+            else:
+                # Fallback: add some random members
+                all_members = users["member"] + users["project_admin"]
+                for member in all_members[: random.randint(2, 4)]:
+                    membership, created = ProjectMembership.objects.get_or_create(
+                        user=member, project=project
+                    )
+                    if created:
+                        membership.user_role.add(member_role)
 
     def create_task_statuses(self, projects):
         """Create standard task statuses for each project"""
