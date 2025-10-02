@@ -161,82 +161,136 @@ export const ClubProjectsManager: React.FC<ClubProjectsManagerProps> = ({ clubSl
             )}
 
             {/* Archive Confirmation Modal */}
-            {showArchiveConfirm && (
-                <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-                    <div className="bg-white rounded-lg p-6 w-full max-w-md">
-                        <h3 className="text-lg font-semibold mb-4">Archive Project</h3>
-                        <p className="text-gray-600 mb-6">
-                            Are you sure you want to archive this project? This action can be undone later.
-                        </p>
-                        <div className="flex justify-end space-x-3">
-                            <button
-                                onClick={() => setShowArchiveConfirm(null)}
-                                className="px-4 py-2 text-gray-600 border border-gray-300 rounded-md hover:bg-gray-50"
-                            >
-                                Cancel
-                            </button>
-                            <button
-                                onClick={() => handleArchiveProject(showArchiveConfirm)}
-                                className="px-4 py-2 bg-red-600 text-white rounded-md hover:bg-red-700"
-                            >
-                                Archive Project
-                            </button>
+            {showArchiveConfirm && (() => {
+                const project = projects.find(p => p.id === showArchiveConfirm);
+                const isCompleted = project?.completion_percentage === 100;
+                return (
+                    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+                        <div className="bg-white rounded-lg p-6 w-full max-w-md">
+                            <h3 className="text-lg font-semibold mb-4">
+                                {isCompleted ? 'Archive Completed Project' : 'Archive Project'}
+                            </h3>
+                            {isCompleted ? (
+                                <div className="mb-6">
+                                    <div className="bg-green-50 border border-green-200 rounded-md p-3 mb-4">
+                                        <p className="text-green-800 text-sm font-medium">
+                                            🎉 This project is 100% complete!
+                                        </p>
+                                    </div>
+                                    <p className="text-gray-600">
+                                        Archiving this completed project will move it to the archived section,
+                                        helping you keep your active projects organized. This action can be undone later.
+                                    </p>
+                                </div>
+                            ) : (
+                                <p className="text-gray-600 mb-6">
+                                    Are you sure you want to archive this project? This action can be undone later.
+                                </p>
+                            )}
+                            <div className="flex justify-end space-x-3">
+                                <button
+                                    onClick={() => setShowArchiveConfirm(null)}
+                                    className="px-4 py-2 text-gray-600 border border-gray-300 rounded-md hover:bg-gray-50"
+                                >
+                                    Cancel
+                                </button>
+                                <button
+                                    onClick={() => handleArchiveProject(showArchiveConfirm)}
+                                    className={`px-4 py-2 text-white rounded-md ${isCompleted
+                                        ? 'bg-green-600 hover:bg-green-700'
+                                        : 'bg-red-600 hover:bg-red-700'
+                                        }`}
+                                >
+                                    {isCompleted ? 'Archive Completed Project' : 'Archive Project'}
+                                </button>
+                            </div>
                         </div>
                     </div>
-                </div>
-            )}
+                );
+            })()}
 
             {/* Active Projects */}
             <div className="mb-8">
                 <h3 className="text-lg font-semibold text-gray-900 mb-4">Active Projects ({activeProjects.length})</h3>
                 {activeProjects.length > 0 ? (
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                        {activeProjects.map((project) => (
-                            <div
-                                key={project.id}
-                                className="bg-white border border-gray-200 rounded-lg p-4 hover:shadow-md transition-shadow cursor-pointer"
-                                onClick={() => handleProjectClick(project.id)}
-                            >
-                                <div className="flex justify-between items-start mb-2">
-                                    <h4 className="font-semibold text-gray-900">{project.project_name}</h4>
-                                    <div className="flex space-x-1">
-                                        {project.completion_percentage === 100 && (
+                        {activeProjects.map((project) => {
+                            const isCompleted = project.completion_percentage === 100;
+                            return (
+                                <div
+                                    key={project.id}
+                                    className={`rounded-lg p-4 transition-all cursor-pointer ${isCompleted
+                                        ? 'bg-gray-100 border-2 border-green-300 hover:shadow-lg'
+                                        : 'bg-white border border-gray-200 hover:shadow-md'
+                                        }`}
+                                    onClick={() => handleProjectClick(project.id)}
+                                >
+                                    <div className="flex justify-between items-start mb-2">
+                                        <h4 className={`font-semibold ${isCompleted ? 'text-gray-600' : 'text-gray-900'}`}>
+                                            {project.project_name}
+                                            {isCompleted && (
+                                                <span className="ml-2 inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800">
+                                                    ✓ Complete
+                                                </span>
+                                            )}
+                                        </h4>
+                                        <div className="flex space-x-1">
+                                            {isCompleted && (
+                                                <button
+                                                    onClick={(e) => {
+                                                        e.stopPropagation();
+                                                        setShowArchiveConfirm(project.id);
+                                                    }}
+                                                    className="bg-green-500 hover:bg-green-600 text-white px-3 py-1 rounded-md text-sm font-medium transition-colors"
+                                                    title="Archive completed project"
+                                                >
+                                                    Archive
+                                                </button>
+                                            )}
                                             <button
                                                 onClick={(e) => {
                                                     e.stopPropagation();
                                                     setShowArchiveConfirm(project.id);
                                                 }}
-                                                className="text-green-600 hover:text-red-600 p-1"
-                                                title="Archive project (100% complete)"
+                                                className="text-gray-400 hover:text-red-600 p-1"
+                                                title="Archive project"
                                             >
                                                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 8l6 6 6-6" />
+                                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
                                                 </svg>
                                             </button>
-                                        )}
-                                        <button
-                                            onClick={(e) => {
-                                                e.stopPropagation();
-                                                setShowArchiveConfirm(project.id);
-                                            }}
-                                            className="text-gray-400 hover:text-red-600 p-1"
-                                            title="Archive project"
-                                        >
-                                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                                            </svg>
-                                        </button>
+                                        </div>
                                     </div>
-                                </div>
-                                <p className="text-gray-600 text-sm mb-3">{project.project_desc}</p>
-                                <div className="flex justify-between items-center text-sm text-gray-500">
-                                    <span>{project.member_count} members</span>
-                                    {project.completion_percentage !== undefined && (
-                                        <span>{project.completion_percentage}% complete</span>
+                                    <p className={`text-sm mb-3 ${isCompleted ? 'text-gray-500' : 'text-gray-600'}`}>
+                                        {project.project_desc}
+                                    </p>
+                                    <div className="flex justify-between items-center text-sm">
+                                        <span className={isCompleted ? 'text-gray-500' : 'text-gray-500'}>
+                                            {project.member_count} members
+                                        </span>
+                                        {project.completion_percentage !== undefined && (
+                                            <span className={`font-medium ${isCompleted
+                                                ? 'text-green-600'
+                                                : project.completion_percentage >= 75
+                                                    ? 'text-blue-600'
+                                                    : project.completion_percentage >= 50
+                                                        ? 'text-yellow-600'
+                                                        : 'text-gray-500'
+                                                }`}>
+                                                {project.completion_percentage}% complete
+                                            </span>
+                                        )}
+                                    </div>
+                                    {isCompleted && (
+                                        <div className="mt-3 p-2 bg-green-50 border border-green-200 rounded-md">
+                                            <p className="text-xs text-green-700 font-medium">
+                                                🎉 This project is complete! Consider archiving it to clean up your active projects.
+                                            </p>
+                                        </div>
                                     )}
                                 </div>
-                            </div>
-                        ))}
+                            );
+                        })}
                     </div>
                 ) : (
                     <div className="text-center text-gray-500 py-8 bg-gray-50 rounded-lg">
