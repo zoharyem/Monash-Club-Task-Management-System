@@ -5,17 +5,31 @@ import { Task } from '../api/taskApi';
 import { addRecentTask } from '../../../shared/lib/recentTasks';
 import { useTaskContext } from '../context/TaskContext';
 
-// Color schemes for clubs and projects
-const CLUB_COLORS = {
-  'Monash Judo': '#8B5CF6', // Purple
-  'Chess Club': '#10B981', // Green
-  'default': '#6B7280' // Gray
-};
-
-const PROJECT_COLORS = {
-  'UniGames Project': '#F59E0B', // Amber
-  'Chess Club Website': '#3B82F6', // Blue
-  'default': '#EF4444' // Red
+// Generate random colors for clubs and projects
+const generateRandomColor = () => {
+  const colors = [
+    '#8B5CF6', // Purple
+    '#10B981', // Green
+    '#F59E0B', // Amber
+    '#3B82F6', // Blue
+    '#EF4444', // Red
+    '#EC4899', // Pink
+    '#06B6D4', // Cyan
+    '#84CC16', // Lime
+    '#F97316', // Orange
+    '#6366F1', // Indigo
+    '#14B8A6', // Teal
+    '#A855F7', // Violet
+    '#22C55E', // Emerald
+    '#F43F5E', // Rose
+    '#0EA5E9', // Sky
+    '#8B5A2B', // Brown
+    '#64748B', // Slate
+    '#DC2626', // Red-600
+    '#059669', // Green-600
+    '#7C3AED'  // Violet-600
+  ];
+  return colors[Math.floor(Math.random() * colors.length)];
 };
 
 export default function MyCalendar() {
@@ -27,8 +41,8 @@ export default function MyCalendar() {
     clubs: Record<string, string>;
     projects: Record<string, string>;
   }>({
-    clubs: { ...CLUB_COLORS },
-    projects: { ...PROJECT_COLORS }
+    clubs: {},
+    projects: {}
   });
 
   const monthNames = [
@@ -84,12 +98,28 @@ export default function MyCalendar() {
 
   // Get color for club (border)
   const getClubColor = (clubName: string) => {
-    return customColors.clubs[clubName] || customColors.clubs.default;
+    if (!customColors.clubs[clubName]) {
+      const newColor = generateRandomColor();
+      setCustomColors(prev => ({
+        clubs: Object.assign({}, prev.clubs, { [clubName]: newColor }),
+        projects: prev.projects
+      }));
+      return newColor;
+    }
+    return customColors.clubs[clubName];
   };
 
   // Get color for project (fill)
   const getProjectColor = (projectName: string) => {
-    return customColors.projects[projectName] || customColors.projects.default;
+    if (!customColors.projects[projectName]) {
+      const newColor = generateRandomColor();
+      setCustomColors(prev => ({
+        clubs: prev.clubs,
+        projects: Object.assign({}, prev.projects, { [projectName]: newColor })
+      }));
+      return newColor;
+    }
+    return customColors.projects[projectName];
   };
 
   // Change club color
