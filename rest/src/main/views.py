@@ -481,7 +481,7 @@ class ProjectListTasksView(APIView):
 
     permission_classes = [IsAuthenticated, IsProjectMember]
 
-    def get(self, request, club_name, project_id):
+    def get(self, request, club_slug, project_id):
         project = get_object_or_404(Project, id=project_id)
         tasks = Task.objects.filter(task_project=project)
         serializer = TaskSerializer(tasks, many=True)
