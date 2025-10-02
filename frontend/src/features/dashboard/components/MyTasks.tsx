@@ -22,7 +22,7 @@ export default function MyTasks() {
   const { user } = useAuthCtx();
   const { tasks, loading, error, refreshTasks } = useTaskContext();
   const [activeTab, setActiveTab] = useState<TaskTab>('all');
-  const [expandedCategories, setExpandedCategories] = useState<Set<string>>(new Set(['Today', 'Overdue', 'Next', 'Unscheduled']));
+  const [expandedCategories, setExpandedCategories] = useState<Set<string>>(new Set(['Today', 'Overdue']));
   const [selectedTask, setSelectedTask] = useState<Task | null>(null);
 
   const tabs = [
@@ -109,25 +109,29 @@ export default function MyTasks() {
     return true;
   });
 
+  // Calculate days overdue for a task
+  const getDaysOverdue = (task: Task): number => {
+    const today = new Date();
+    const dueDate = new Date(task.task_due_date);
+    const diffTime = today.getTime() - dueDate.getTime();
+    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+    return Math.max(0, diffDays);
+  };
+
   // Categorize tasks based on due date
   const categorizeTasks = (): TaskCategory[] => {
     const today = new Date();
     const todayStr = today.toISOString().split('T')[0];
+    const nextWeek = new Date(today.getTime() + 7 * 24 * 60 * 60 * 1000);
 
     const categories: TaskCategory[] = [
       { name: 'Today', count: 0, tasks: [] },
       { name: 'Overdue', count: 0, tasks: [] },
-      { name: 'Next', count: 0, tasks: [] },
-      { name: 'Unscheduled', count: 0, tasks: [] }
+      { name: 'Next', count: 0, tasks: [] }
     ];
 
     filteredTasks.forEach(task => {
-      if (!task.task_due_date) {
-        categories[3]!.tasks.push(task);
-        categories[3]!.count++;
-        return;
-      }
-
+      // Since task_due_date is required, we don't need to check for null
       const dueDate = new Date(task.task_due_date);
       const dueDateStr = dueDate.toISOString().split('T')[0];
 
@@ -138,13 +142,18 @@ export default function MyTasks() {
         // Only show overdue if task is not done
         categories[1]!.tasks.push(task);
         categories[1]!.count++;
-      } else if (dueDate <= new Date(today.getTime() + 7 * 24 * 60 * 60 * 1000)) {
+      } else {
+        // All other tasks (future dates) go in Next
         categories[2]!.tasks.push(task);
         categories[2]!.count++;
-      } else {
-        categories[3]!.tasks.push(task);
-        categories[3]!.count++;
       }
+    });
+
+    // Sort overdue tasks by days overdue (most overdue first)
+    categories[1]!.tasks.sort((a, b) => {
+      const daysOverdueA = getDaysOverdue(a);
+      const daysOverdueB = getDaysOverdue(b);
+      return daysOverdueB - daysOverdueA; // Descending order (most overdue first)
     });
 
     return categories;
@@ -276,6 +285,11 @@ export default function MyTasks() {
                         <span className={`px-2 py-1 text-xs font-medium rounded-full border ${getStatusChipColor(task.task_status)}`}>
                           {task.task_status}
                         </span>
+                        {category.name === 'Overdue' && task.task_status !== 'done' && (
+                          <span className="px-2 py-1 text-xs font-medium rounded-full bg-red-100 text-red-800 border border-red-200">
+                            {getDaysOverdue(task)} day{getDaysOverdue(task) !== 1 ? 's' : ''} overdue
+                          </span>
+                        )}
                       </div>
                       <p className="text-xs text-gray-500">
                         {task.club_name || 'Unknown Club'} / {task.task_project_name || task.task_project || 'Unknown Project'}
