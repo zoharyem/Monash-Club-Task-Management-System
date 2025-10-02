@@ -457,36 +457,69 @@ class Command(BaseCommand):
     def create_project_structure(self, projects, clubs, users):
         """Create project roles and memberships with realistic distribution"""
         # Define realistic project membership patterns
+        # Each project gets different members and different project admins
+        # Project leads are distributed across projects, not leading everything
         project_membership_patterns = {
-            "monash-engineering-society": {
-                "project_admins": ["david_lead", "jessica_lead"],
-                "members": ["emily_member", "lisa_member", "robert_member"],
-            },
-            "monash-computer-science-club": {
-                "project_admins": ["james_lead"],
-                "members": ["maria_member", "kevin_member", "olivia_member"],
-            },
-            "monash-robotics-society": {
+            # Engineering Society Projects
+            "Smart Campus IoT Network": {
                 "project_admins": ["david_lead"],
-                "members": [
-                    "emily_member",
-                    "lisa_member",
-                    "robert_member",
-                    "liam_member",
-                ],
+                "members": ["emily_member", "lisa_member"],
             },
-            "monash-data-science-group": {
+            "Student Workshop Series": {
                 "project_admins": ["jessica_lead"],
-                "members": [
-                    "maria_member",
-                    "kevin_member",
-                    "olivia_member",
-                    "liam_member",
-                ],
+                "members": ["robert_member", "emily_member"],
             },
-            "monash-cybersecurity-club": {
+            "Industry Partnership Program": {
+                "project_admins": [],  # Only club admins lead this one
+                "members": ["david_lead", "jessica_lead", "lisa_member"],
+            },
+            # Computer Science Club Projects
+            "Monash Hackathon 2024": {
                 "project_admins": ["james_lead"],
-                "members": ["robert_member", "maria_member", "kevin_member"],
+                "members": ["maria_member", "kevin_member"],
+            },
+            "Open Source Contributions": {
+                "project_admins": [],  # Only club admins lead this one
+                "members": ["james_lead", "olivia_member"],
+            },
+            "Programming Tutorials Series": {
+                "project_admins": [],  # Only club admins lead this one
+                "members": ["kevin_member", "maria_member"],
+            },
+            # Robotics Society Projects
+            "Autonomous Drone Project": {
+                "project_admins": ["david_lead"],
+                "members": ["emily_member", "robert_member"],
+            },
+            "Robotic Arm Design": {
+                "project_admins": [],  # Only club admins lead this one
+                "members": ["david_lead", "lisa_member", "liam_member"],
+            },
+            "Competition Preparation": {
+                "project_admins": [],  # Only club admins lead this one
+                "members": ["robert_member", "emily_member"],
+            },
+            # Data Science Group Projects
+            "Machine Learning Workshop": {
+                "project_admins": ["jessica_lead"],
+                "members": ["maria_member", "olivia_member"],
+            },
+            "Kaggle Competition Team": {
+                "project_admins": [],  # Only club admins lead this one
+                "members": ["jessica_lead", "kevin_member", "liam_member"],
+            },
+            "Data Visualization Portal": {
+                "project_admins": [],  # Only club admins lead this one
+                "members": ["olivia_member", "maria_member"],
+            },
+            # Cybersecurity Club Projects
+            "Security Awareness Campaign": {
+                "project_admins": ["james_lead"],
+                "members": ["robert_member", "maria_member"],
+            },
+            "Capture The Flag Competition": {
+                "project_admins": [],  # Only club admins lead this one
+                "members": ["kevin_member", "maria_member"],
             },
         }
 
@@ -519,15 +552,11 @@ class Command(BaseCommand):
                 ):
                     membership.user_role.add(admin_role)
 
-            # Add project-specific admins based on club patterns
-            club_slug = None
-            for slug, club_data in clubs.items():
-                if club_data["object"] == club:
-                    club_slug = slug
-                    break
+            # Add project-specific admins and members based on project name
+            project_name = project.project_name
 
-            if club_slug and club_slug in project_membership_patterns:
-                pattern = project_membership_patterns[club_slug]
+            if project_name in project_membership_patterns:
+                pattern = project_membership_patterns[project_name]
 
                 # Add project admins
                 for admin_username in pattern["project_admins"]:
@@ -556,7 +585,11 @@ class Command(BaseCommand):
             else:
                 # Fallback: add some random members
                 all_members = users["member"] + users["project_admin"]
-                for member in all_members[: random.randint(2, 4)]:
+                num_members = random.randint(1, 3)  # Fewer members for variety
+                selected_members = random.sample(
+                    all_members, min(num_members, len(all_members))
+                )
+                for member in selected_members:
                     membership, created = ProjectMembership.objects.get_or_create(
                         user=member, project=project
                     )
