@@ -1222,3 +1222,118 @@ class AddMemberToProjectView(APIView):
                 {"error": f"Failed to add member: {str(e)}"},
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR,
             )
+
+
+class UserMemberships(APIView):
+    """Get user's club and project memberships with notification flags"""
+
+    permission_classes = [IsOwner]
+
+    def get(self, request, username):
+        try:
+            user = User.objects.get(username=username)
+
+            # Get club memberships with flags
+            club_memberships = Membership.objects.filter(user=user).select_related(
+                "club"
+            )
+            club_data = []
+            for membership in club_memberships:
+                club_data.append(
+                    {
+                        "id": membership.id,
+                        "club_name": membership.club.club_name,
+                        "club_slug": membership.club.club_slug,
+                        "is_new_member": membership.is_new_member,
+                        "status_changed": membership.status_changed,
+                        "roles": [role.role_name for role in membership.roles.all()],
+                        "joined": membership.joined,
+                    }
+                )
+
+            # Get project memberships with flags
+            project_memberships = ProjectMembership.objects.filter(
+                user=user
+            ).select_related("project", "project__club")
+            project_data = []
+            for membership in project_memberships:
+                project_data.append(
+                    {
+                        "id": membership.id,
+                        "project_name": membership.project.project_name,
+                        "project_id": membership.project.id,
+                        "club_name": membership.project.club.club_name,
+                        "club_slug": membership.project.club.club_slug,
+                        "is_new_member": membership.is_new_member,
+                        "status_changed": membership.status_changed,
+                        "roles": [
+                            role.role_name for role in membership.user_role.all()
+                        ],
+                    }
+                )
+
+            return Response(
+                {"club_memberships": club_data, "project_memberships": project_data}
+            )
+
+        except User.DoesNotExist:
+            return Response(
+                {"error": "User not found"}, status=status.HTTP_404_NOT_FOUND
+            )
+        except Exception as e:
+            return Response(
+                {"error": f"Failed to fetch memberships: {str(e)}"},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            )
+
+
+class DismissNotification(APIView):
+    """Dismiss a notification by setting the appropriate flag to False"""
+
+    permission_classes = [IsOwner]
+
+    def post(self, request, username, notification_type, membership_id):
+        try:
+            user = User.objects.get(username=username)
+
+            if notification_type == "club_new_member":
+                membership = Membership.objects.get(id=membership_id, user=user)
+                membership.is_new_member = False
+                membership.save()
+
+            elif notification_type == "club_status_changed":
+                membership = Membership.objects.get(id=membership_id, user=user)
+                membership.status_changed = False
+                membership.save()
+
+            elif notification_type == "project_new_member":
+                membership = ProjectMembership.objects.get(id=membership_id, user=user)
+                membership.is_new_member = False
+                membership.save()
+
+            elif notification_type == "project_status_changed":
+                membership = ProjectMembership.objects.get(id=membership_id, user=user)
+                membership.status_changed = False
+                membership.save()
+
+            else:
+                return Response(
+                    {"error": "Invalid notification type"},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+            return Response({"success": True})
+
+        except User.DoesNotExist:
+            return Response(
+                {"error": "User not found"}, status=status.HTTP_404_NOT_FOUND
+            )
+        except (Membership.DoesNotExist, ProjectMembership.DoesNotExist):
+            return Response(
+                {"error": "Membership not found"}, status=status.HTTP_404_NOT_FOUND
+            )
+        except Exception as e:
+            return Response(
+                {"error": f"Failed to dismiss notification: {str(e)}"},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            )

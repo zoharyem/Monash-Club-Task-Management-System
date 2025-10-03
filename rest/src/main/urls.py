@@ -170,6 +170,16 @@ urlpatterns = [
         views.UserClubProjectSubtaskView.as_view(),
         name="User club project subtask creation",
     ),
+    path(
+        "user/<str:username>/memberships/",
+        views.UserMemberships.as_view(),
+        name="user memberships with flags",
+    ),
+    path(
+        "user/<str:username>/dismiss/<str:notification_type>/<int:membership_id>/",
+        views.DismissNotification.as_view(),
+        name="dismiss notification",
+    ),
 ]
 
 urlpatterns = format_suffix_patterns(urlpatterns)

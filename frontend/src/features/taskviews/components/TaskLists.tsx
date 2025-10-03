@@ -5,14 +5,17 @@ import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { patchTask } from "../api/tasksAPI";
 import { useAuthCtx } from "../../auth/AuthProvider";
+import { addRecentTask } from "../../../shared/lib/recentTasks";
 
 interface TaskListProps {
   status: TaskStatus;
   taskData: Task[];
+  onRefresh?: () => void;
 }
 
 interface TaskProps {
   task: Task;
+  onRefresh?: () => void;
 }
 
 const listColourMap = (status: TaskStatus): { base: string; border: string; header: string } => {
@@ -33,11 +36,11 @@ const getMatchingTaskStatuses = (taskData: Task[], status: TaskStatus): Task[] =
 }
 
 
-export function KanBanList({ status, taskData }: TaskListProps) {
+export function KanBanList({ status, taskData, onRefresh }: TaskListProps) {
   if (!taskData) return <>Loading</>;
   const matchingTasks: Task[] = getMatchingTaskStatuses(taskData, status)
   console.log(`MATCHING TASKS: ${matchingTasks}`)
-  const KanBanTaskComponents = getKanBanTaskComponents(matchingTasks);
+  const KanBanTaskComponents = getKanBanTaskComponents(matchingTasks, onRefresh);
 
   const listColour = listColourMap(status);
 
@@ -56,10 +59,10 @@ export function KanBanList({ status, taskData }: TaskListProps) {
   );
 }
 
-export function TaskList({ status, taskData }: TaskListProps) {
+export function TaskList({ status, taskData, onRefresh }: TaskListProps) {
   if (!taskData) return <>Loading</>;
   const matchingTasks: Task[] = getMatchingTaskStatuses(taskData, status)
-  const listTaskComponents = getListTaskComponents(matchingTasks);
+  const listTaskComponents = getListTaskComponents(matchingTasks, onRefresh);
   const listColour = listColourMap(status);
   return (
     <div className={`flex flex-col min-h-0 border ${listColour.base} ${listColour.border} rounded-lg`}>
@@ -76,12 +79,16 @@ export function TaskList({ status, taskData }: TaskListProps) {
   );
 }
 
-export function KanBanTaskComponent({ task }: TaskProps) {
+export function KanBanTaskComponent({ task, onRefresh }: TaskProps) {
   return (
-    <div className="w-full text-left bg-white text-blue-500 border border-black-500 rounded-md p-2" data-task-id={task.id}>
+    <div
+      className="w-full text-left bg-white text-blue-500 border border-black-500 rounded-md p-2 cursor-pointer hover:bg-gray-50"
+      data-task-id={task.id}
+      onClick={() => addRecentTask(task as any, 'viewed')}
+    >
       <div className="flex items-center justify-between">
         <h3 className="font-semibold text-xs">{task.task_name}</h3>
-        <InspectTaskButton task={task} />
+        <InspectTaskButton task={task} onRefresh={onRefresh} />
       </div>
       <p className="text-[8px] text-gray-700">{`${task.club_name} - ${task.task_project}`}</p>
       <p className="text-[10px] text-gray-700">{task.task_desc}</p>
@@ -89,9 +96,13 @@ export function KanBanTaskComponent({ task }: TaskProps) {
   );
 }
 
-export function ListTaskComponent({ task }: TaskProps) {
+export function ListTaskComponent({ task, onRefresh }: TaskProps) {
   return (
-    <div className="flex items-center justify-between w-full bg-white text-blue-500 border-b border border-black-500 rounded-md p-2" data-task-id={task.id}>
+    <div
+      className="flex items-center justify-between w-full bg-white text-blue-500 border-b border border-black-500 rounded-md p-2 cursor-pointer hover:bg-gray-50"
+      data-task-id={task.id}
+      onClick={() => addRecentTask(task as any, 'viewed')}
+    >
       {/* Left side: task info */}
       <div className="flex flex-col flex-1">
         <div className="flex items-center gap-2">
@@ -102,20 +113,20 @@ export function ListTaskComponent({ task }: TaskProps) {
       </div>
 
       {/* Right side: actions */}
-      <InspectTaskButton task={task} />
+      <InspectTaskButton task={task} onRefresh={onRefresh} />
     </div>
   );
 }
 
-function getKanBanTaskComponents(filteredTasks: Task[]) {
+function getKanBanTaskComponents(filteredTasks: Task[], onRefresh?: () => void) {
   return filteredTasks.map((task, index) => (
-    <KanBanTaskComponent key={index} task={task} />
+    <KanBanTaskComponent key={index} task={task} onRefresh={onRefresh} />
   ));
 }
 
-function getListTaskComponents(filteredTasks: Task[]) {
+function getListTaskComponents(filteredTasks: Task[], onRefresh?: () => void) {
   return filteredTasks.map((task, index) => (
-    <ListTaskComponent key={index} task={task} />
+    <ListTaskComponent key={index} task={task} onRefresh={onRefresh} />
   ));
 }
 
@@ -142,7 +153,7 @@ interface InspectTaskPopupProps {
 }
 
 
-function InspectTaskButton({ task }: { task: Task }) {
+function InspectTaskButton({ task, onRefresh }: { task: Task; onRefresh?: () => void }) {
   const [showPopup, setShowPopup] = useState(false);
   const [currentStatus, setCurrentStatus] = useState(task.task_status);
   const user = useAuthCtx().user;
@@ -164,7 +175,14 @@ function InspectTaskButton({ task }: { task: Task }) {
           onStatusChange={async (newStatus) => {
             try {
               const updatedTask = await patchTask(user!, task, { task_status: newStatus });
-              window.location.reload();
+              // Track the task update in recent tasks
+              addRecentTask(task as any, 'updated');
+              // Refresh task data without page reload
+              if (onRefresh) {
+                await onRefresh();
+              } else {
+                window.location.reload(); // Fallback to page reload if no refresh function
+              }
             } catch (err) {
               console.log("failed to change status", err)
             }

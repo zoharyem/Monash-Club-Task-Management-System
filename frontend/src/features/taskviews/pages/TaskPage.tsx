@@ -6,7 +6,7 @@ import { faCheck } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { Tabs } from "@/shared/components/Tab"
 import { useAuthCtx } from "../../auth/hooks/useAuth";
-  
+
 export function useFetchData<T>(
   getter: (user: User) => Promise<T[]>,
   setter: (data: T[]) => void,
@@ -14,7 +14,7 @@ export function useFetchData<T>(
   loginSignal: boolean
 ) {
   useEffect(() => {
-    if(!user){
+    if (!user) {
       // console.log("there was no user");
       return;
     }
@@ -33,86 +33,98 @@ export function useFetchData<T>(
 
 export default function TaskPage() {
 
-    const [taskData, setTaskData] = useState<Task[]>([]);
-    const [membershipData, setMembershipData] = useState<Membership[]>([]);
-    const [projectData, setProjectData] = useState<Project[]>([]);
+  const [taskData, setTaskData] = useState<Task[]>([]);
+  const [membershipData, setMembershipData] = useState<Membership[]>([]);
+  const [projectData, setProjectData] = useState<Project[]>([]);
 
-    const [showFilterPopup, setShowFilterPopup] = useState(false);
-    const [selectedClubs, setSelectedClubs] = useState<string[]>([]);
-    const [selectedProjects, setSelectedProjects] = useState<string[]>([]); 
+  const [showFilterPopup, setShowFilterPopup] = useState(false);
+  const [selectedClubs, setSelectedClubs] = useState<string[]>([]);
+  const [selectedProjects, setSelectedProjects] = useState<string[]>([]);
 
-    const { user, isAuthenticated } = useAuthCtx();
+  const { user, isAuthenticated } = useAuthCtx();
 
-    useFetchData(getUserTasks, setTaskData, user, isAuthenticated);
-    useFetchData(getUserMemeberships, setMembershipData, user, isAuthenticated);
-    useFetchData(getUserProjects, setProjectData, user, isAuthenticated);
+  useFetchData(getUserTasks, setTaskData, user, isAuthenticated);
+  useFetchData(getUserMemeberships, setMembershipData, user, isAuthenticated);
+  useFetchData(getUserProjects, setProjectData, user, isAuthenticated);
 
-    const userClubs: string[] = membershipData.reduce<string[]>((acc, membership) => 
-        acc.includes(membership.club) ? acc : [...acc, membership.club], []);
-    
-    const userProjects: string[] = projectData.reduce<string[]>((acc, project) => 
-        acc.includes(project.project) ? acc : [...acc, project.project], []);
+  // Refresh function for tasks
+  const refreshTasks = async () => {
+    if (user) {
+      try {
+        const tasks = await getUserTasks(user);
+        setTaskData(tasks);
+      } catch (err) {
+        console.error('Failed to refresh tasks:', err);
+      }
+    }
+  };
 
-    const filteredTasks = taskData.filter(task => {
-        const clubMatch =
-            selectedClubs.length === 0 || selectedClubs.includes(task.club_name);
-        const projectMatch =
-            selectedProjects.length === 0 || selectedProjects.includes(task.task_project);
-        return clubMatch && projectMatch;
-    })
+  const userClubs: string[] = membershipData.reduce<string[]>((acc, membership) =>
+    acc.includes(membership.club) ? acc : [...acc, membership.club], []);
 
-    console.log(`FILTERED TASKS: ${filteredTasks}`)
+  const userProjects: string[] = projectData.reduce<string[]>((acc, project) =>
+    acc.includes(project.project) ? acc : [...acc, project.project], []);
 
-    return (
-        <div className ="flex flex-col flex-1">
-            <div className="relative p-3">
-                <h1 className="text-2xl font-bold text-center text-white mix-blend-difference">My Tasks</h1>
-                <button
-                    onClick={() => setShowFilterPopup(true)}
-                    className="text-white mix-blend-difference absolute right-0
+  const filteredTasks = taskData.filter(task => {
+    const clubMatch =
+      selectedClubs.length === 0 || selectedClubs.includes(task.club_name);
+    const projectMatch =
+      selectedProjects.length === 0 || selectedProjects.includes(task.task_project);
+    return clubMatch && projectMatch;
+  })
+
+  console.log(`FILTERED TASKS: ${filteredTasks}`)
+
+  return (
+    <div className="flex flex-col flex-1">
+      <div className="relative p-3">
+        <h1 className="text-2xl font-bold text-center text-white mix-blend-difference">My Tasks</h1>
+        <button
+          onClick={() => setShowFilterPopup(true)}
+          className="text-white mix-blend-difference absolute right-0
                      top-1/2 transform -translate-y-1/2 px-3 py-1 
                      border border-gray-400 rounded hover:shadow-lg hover:border-black transition-all 
                      duration-200 hover:cursor-pointer"
-                >
-                    Filter Tasks
-                </button>
-                {showFilterPopup && (
-                    <FilterPopup 
-                        clubs={userClubs}
-                        projects={userProjects}
-                        setSelectedClubs={setSelectedClubs}
-                        setSelectedProjects={setSelectedProjects}
-                        onClose={() => (setShowFilterPopup(false))}>
-                    </FilterPopup>
-                )}
-            </div>
-            <div>
-              <Tabs 
-              tabs = {[
-                {
-                  id: "kanban", 
-                  title: "Kanban", 
-                  content: 
-                  <div className="flex flex-1 justify-evenly gap-4"> 
-                    <KanBanList status="todo" taskData={filteredTasks} /> 
-                    <KanBanList status="in-progress" taskData={filteredTasks} />
-                    <KanBanList status="done" taskData={filteredTasks} /> 
-                  </div>
-                  }, {
-                    id: "tasks", 
-                    title: "Tasks", 
-                    content: 
-                    <div className="flex flex-col gap-2"> 
-                      <TaskList status="todo" taskData={filteredTasks} /> 
-                      <TaskList status="in-progress" taskData={filteredTasks} />
-                      <TaskList status="done" taskData={filteredTasks} /> 
-                    </div>
-                  }
-              ]}>
-              </Tabs>
-            </div>
-        </div>
-    )
+        >
+          Filter Tasks
+        </button>
+        {showFilterPopup && (
+          <FilterPopup
+            clubs={userClubs}
+            projects={userProjects}
+            setSelectedClubs={setSelectedClubs}
+            setSelectedProjects={setSelectedProjects}
+            onClose={() => (setShowFilterPopup(false))}>
+          </FilterPopup>
+        )}
+      </div>
+      <div>
+        <Tabs
+          tabs={[
+            {
+              id: "kanban",
+              title: "Kanban",
+              content:
+                <div className="flex flex-1 justify-evenly gap-4">
+                  <KanBanList status="todo" taskData={filteredTasks} onRefresh={refreshTasks} />
+                  <KanBanList status="in-progress" taskData={filteredTasks} onRefresh={refreshTasks} />
+                  <KanBanList status="done" taskData={filteredTasks} onRefresh={refreshTasks} />
+                </div>
+            }, {
+              id: "tasks",
+              title: "Tasks",
+              content:
+                <div className="flex flex-col gap-2">
+                  <TaskList status="todo" taskData={filteredTasks} onRefresh={refreshTasks} />
+                  <TaskList status="in-progress" taskData={filteredTasks} onRefresh={refreshTasks} />
+                  <TaskList status="done" taskData={filteredTasks} onRefresh={refreshTasks} />
+                </div>
+            }
+          ]}>
+        </Tabs>
+      </div>
+    </div>
+  )
 }
 
 interface FilterPopupProps {
@@ -123,19 +135,19 @@ interface FilterPopupProps {
   onClose: () => void;
 }
 
-function FilterPopup({ clubs, projects, setSelectedClubs, setSelectedProjects, onClose }: FilterPopupProps)  {
-    const [localClubs, setLocalClubs] = useState<string[]>([]);
-    const [localProjects, setLocalProjects] = useState<string[]>([]);
+function FilterPopup({ clubs, projects, setSelectedClubs, setSelectedProjects, onClose }: FilterPopupProps) {
+  const [localClubs, setLocalClubs] = useState<string[]>([]);
+  const [localProjects, setLocalProjects] = useState<string[]>([]);
 
-    const toggleSelection = (item: string, selected: string[], setSelected: React.Dispatch<React.SetStateAction<string[]>>
-    ) => {
-        if (selected.includes(item)) {
-            setSelected(selected.filter((i) => i !== item));
-        } else {
-            setSelected([...selected, item]);
-        }
-    };
-    return (
+  const toggleSelection = (item: string, selected: string[], setSelected: React.Dispatch<React.SetStateAction<string[]>>
+  ) => {
+    if (selected.includes(item)) {
+      setSelected(selected.filter((i) => i !== item));
+    } else {
+      setSelected([...selected, item]);
+    }
+  };
+  return (
     <div className="fixed inset-0 backdrop-blur-sm bg-black/30 flex justify-center items-center">
       <div className="bg-white p-6 rounded-2xl shadow-xl w-fit max-w-2xl">
         <h2 className="text-xl font-bold mb-6 text-center">Filter Tasks</h2>

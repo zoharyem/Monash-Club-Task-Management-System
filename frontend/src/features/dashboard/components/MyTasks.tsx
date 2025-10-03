@@ -1,8 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import DashboardCard from './DashboardCard';
-import { Task, fetchUserTasks, updateTaskStatus } from '../api/taskApi';
+import { Task } from '../api/taskApi';
 import { useAuthCtx } from '../../auth/AuthProvider';
-import { patchTask } from '@/features/taskviews/api/tasksAPI';
+import { addRecentTask } from '../../../shared/lib/recentTasks';
+import { useTaskContext } from '../context/TaskContext';
+import { patchTask } from '../../taskviews/api/tasksAPI';
 
 type TaskTab = 'all' | 'todo' | 'done';
 
@@ -14,65 +16,50 @@ interface TaskCategory {
 
 export default function MyTasks() {
   const { user } = useAuthCtx();
+  const { tasks, loading, error, refreshTasks } = useTaskContext();
   const [activeTab, setActiveTab] = useState<TaskTab>('all');
-  const [tasks, setTasks] = useState<Task[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
   const [expandedCategories, setExpandedCategories] = useState<Set<string>>(new Set(['Today', 'Overdue', 'Next', 'Unscheduled']));
-  
+
   const tabs = [
     { id: 'all', label: 'All Tasks' },
     { id: 'todo', label: 'To Do' },
     { id: 'done', label: 'Done' }
   ];
 
-  // Fetch tasks on component mount
-  useEffect(() => {
-    const loadTasks = async () => {
-      if (!user?.username) return;
-      
-      try {
-        setLoading(true);
-        const fetchedTasks = await fetchUserTasks(user.username);
-        setTasks(fetchedTasks);
-      } catch (err: any) {
-        setError(err?.response?.data?.detail || 'Failed to load tasks');
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    loadTasks();
-  }, [user]);
-
   // Handle task status toggle
   const handleTaskToggle = async (task: Task) => {
     try {
       const newStatus = task.task_status === 'done' ? 'todo' : 'done';
-      
-      // Optimistically update the UI
-      setTasks(prevTasks => 
-        prevTasks.map(t => 
-          t.id === task.id ? { ...t, task_status: newStatus } : t
-        )
-      );
 
-      // Update on the backend
-      await patchTask(
-        user!, task,
-        { task_status: newStatus }
-      );
+      if (!user) {
+        throw new Error('User not authenticated');
+      }
 
-      // Dispatch custom event to notify other components
-      window.dispatchEvent(new CustomEvent('taskStatusChanged', { detail: { taskId: task.id, newStatus } }));
-    } catch (err: any) {
-      // Revert on error
-      setTasks(prevTasks => 
-        prevTasks.map(t => 
-          t.id === task.id ? { ...t, task_status: task.task_status } : t
-        )
-      );
-      setError('Failed to update task status');
+      // Convert dashboard Task to auth Task format for patchTask
+      const authTask = {
+        id: task.id,
+        task_user: task.task_user,
+        club_name: task.club_name,
+        club_slug: task.club_slug,
+        task_project: task.task_project,
+        task_project_id: task.task_project_id,
+        task_status: task.task_status as any, // Convert string to TaskStatus
+        task_name: task.task_name,
+        task_desc: task.task_desc,
+        task_due_date: task.task_due_date,
+        task_subtasks: [] // Add required field
+      };
+
+      // Use the exact same function as TaskLists
+      const updatedTask = await patchTask(user, authTask, { task_status: newStatus });
+
+      // Track the task update in recent tasks
+      addRecentTask(task, 'updated');
+
+      // Refresh task data without page reload
+      await refreshTasks();
+    } catch (err) {
+      console.log("failed to change status", err);
     }
   };
 
@@ -80,7 +67,7 @@ export default function MyTasks() {
   const filteredTasks = tasks.filter(task => {
     if (activeTab === 'all') return true;
     if (activeTab === 'todo') return task.task_status !== 'done';
-    if (activeTab === 'done') return task.task_status === 'todo';
+    if (activeTab === 'done') return task.task_status === 'done';
     return true;
   });
 
@@ -88,7 +75,7 @@ export default function MyTasks() {
   const categorizeTasks = (): TaskCategory[] => {
     const today = new Date();
     const todayStr = today.toISOString().split('T')[0];
-    
+
     const categories: TaskCategory[] = [
       { name: 'Today', count: 0, tasks: [] },
       { name: 'Overdue', count: 0, tasks: [] },
@@ -102,10 +89,10 @@ export default function MyTasks() {
         categories[3]!.count++;
         return;
       }
-      
+
       const dueDate = new Date(task.task_due_date);
       const dueDateStr = dueDate.toISOString().split('T')[0];
-      
+
       if (dueDateStr === todayStr) {
         categories[0]!.tasks.push(task);
         categories[0]!.count++;
@@ -171,8 +158,8 @@ export default function MyTasks() {
       <DashboardCard title="My Tasks">
         <div className="text-red-600 text-center py-4">
           {error}
-          <button 
-            onClick={() => window.location.reload()} 
+          <button
+            onClick={() => window.location.reload()}
             className="ml-2 text-purple-600 hover:text-purple-800 underline"
           >
             Retry
@@ -190,11 +177,10 @@ export default function MyTasks() {
           <button
             key={tab.id}
             onClick={() => setActiveTab(tab.id as TaskTab)}
-            className={`px-3 py-2 text-sm font-medium rounded-md transition-colors ${
-              activeTab === tab.id
-                ? 'bg-purple-100 text-purple-700'
-                : 'text-gray-500 hover:text-gray-700 hover:bg-gray-100'
-            }`}
+            className={`px-3 py-2 text-sm font-medium rounded-md transition-colors ${activeTab === tab.id
+              ? 'bg-purple-100 text-purple-700'
+              : 'text-gray-500 hover:text-gray-700 hover:bg-gray-100'
+              }`}
           >
             {tab.label}
           </button>
@@ -210,12 +196,11 @@ export default function MyTasks() {
               className="w-full flex items-center justify-between p-3 bg-gray-50 hover:bg-gray-100 transition-colors"
             >
               <div className="flex items-center space-x-2">
-                <svg 
-                  className={`w-4 h-4 text-gray-500 transition-transform ${
-                    expandedCategories.has(category.name) ? 'rotate-90' : ''
-                  }`} 
-                  fill="none" 
-                  stroke="currentColor" 
+                <svg
+                  className={`w-4 h-4 text-gray-500 transition-transform ${expandedCategories.has(category.name) ? 'rotate-90' : ''
+                    }`}
+                  fill="none"
+                  stroke="currentColor"
                   viewBox="0 0 24 24"
                 >
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
@@ -224,18 +209,17 @@ export default function MyTasks() {
               </div>
               <span className="text-sm text-gray-500">{category.count}</span>
             </button>
-            
+
             {category.tasks.length > 0 && expandedCategories.has(category.name) && (
               <div className="p-3 space-y-2">
                 {category.tasks.map((task, index) => (
                   <div key={`${task.id}-${category.name}-${index}`} className="flex items-center space-x-3">
                     <button
                       onClick={() => handleTaskToggle(task)}
-                      className={`w-4 h-4 rounded-full border-2 flex items-center justify-center transition-colors ${
-                        task.task_status === 'done' 
-                          ? 'bg-green-500 border-green-500' 
-                          : 'border-gray-300 hover:border-gray-400'
-                      }`}
+                      className={`w-4 h-4 rounded-full border-2 flex items-center justify-center transition-colors ${task.task_status === 'done'
+                        ? 'bg-green-500 border-green-500'
+                        : 'border-gray-300 hover:border-gray-400'
+                        }`}
                     >
                       {task.task_status === 'done' && (
                         <svg className="w-2 h-2 text-white" fill="currentColor" viewBox="0 0 20 20">
@@ -243,7 +227,10 @@ export default function MyTasks() {
                         </svg>
                       )}
                     </button>
-                    <div className="flex-1">
+                    <div
+                      className="flex-1 cursor-pointer hover:bg-gray-50 p-1 rounded"
+                      onClick={() => addRecentTask(task, 'viewed')}
+                    >
                       <div className="flex items-center space-x-2 mb-1">
                         <p className={`text-sm ${task.task_status === 'done' ? 'line-through text-gray-500' : 'text-gray-900'}`}>
                           {task.task_name || 'Untitled Task'}

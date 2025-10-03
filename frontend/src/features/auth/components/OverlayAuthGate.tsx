@@ -17,7 +17,7 @@ export default function OverlayAuthGate({ children }: { children: React.ReactNod
   return (
     <div className="relative min-h-screen">
       {children}
-      {!authed && <AuthOverlay initialMode="signup" />}
+      {!authed && <AuthOverlay />}
     </div>
   )
 }
