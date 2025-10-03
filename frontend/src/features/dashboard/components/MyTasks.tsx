@@ -1,10 +1,14 @@
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import DashboardCard from './DashboardCard';
 import { Task } from '../api/taskApi';
 import { useAuthCtx } from '../../auth/AuthProvider';
 import { addRecentTask } from '../../../shared/lib/recentTasks';
 import { useTaskContext } from '../context/TaskContext';
 import { patchTask } from '../../taskviews/api/tasksAPI';
+import { TaskStatus, taskStatuses } from '../../auth/types';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { faChevronDown } from '@fortawesome/free-solid-svg-icons';
 
 type TaskTab = 'all' | 'todo' | 'done';
 
@@ -18,7 +22,8 @@ export default function MyTasks() {
   const { user } = useAuthCtx();
   const { tasks, loading, error, refreshTasks } = useTaskContext();
   const [activeTab, setActiveTab] = useState<TaskTab>('all');
-  const [expandedCategories, setExpandedCategories] = useState<Set<string>>(new Set(['Today', 'Overdue', 'Next', 'Unscheduled']));
+  const [expandedCategories, setExpandedCategories] = useState<Set<string>>(new Set(['Today', 'Overdue']));
+  const [selectedTask, setSelectedTask] = useState<Task | null>(null);
 
   const tabs = [
     { id: 'all', label: 'All Tasks' },
@@ -63,6 +68,39 @@ export default function MyTasks() {
     }
   };
 
+  const handleTaskClick = (task: Task) => {
+    addRecentTask(task, 'viewed');
+    setSelectedTask(task);
+  };
+
+  const handleStatusChange = async (newStatus: TaskStatus) => {
+    if (!selectedTask || !user) return;
+
+    try {
+      // Convert dashboard Task to auth Task format for patchTask
+      const authTask = {
+        id: selectedTask.id,
+        task_user: selectedTask.task_user,
+        club_name: selectedTask.club_name,
+        club_slug: selectedTask.club_slug,
+        task_project: selectedTask.task_project,
+        task_project_id: selectedTask.task_project_id,
+        task_status: selectedTask.task_status as any,
+        task_name: selectedTask.task_name,
+        task_desc: selectedTask.task_desc,
+        task_due_date: selectedTask.task_due_date,
+        task_subtasks: []
+      };
+
+      await patchTask(user, authTask, { task_status: newStatus });
+      addRecentTask(selectedTask, 'updated');
+      await refreshTasks();
+      setSelectedTask(null);
+    } catch (err) {
+      console.log("failed to change status", err);
+    }
+  };
+
   // Filter tasks based on active tab
   const filteredTasks = tasks.filter(task => {
     if (activeTab === 'all') return true;
@@ -71,25 +109,29 @@ export default function MyTasks() {
     return true;
   });
 
+  // Calculate days overdue for a task
+  const getDaysOverdue = (task: Task): number => {
+    const today = new Date();
+    const dueDate = new Date(task.task_due_date);
+    const diffTime = today.getTime() - dueDate.getTime();
+    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+    return Math.max(0, diffDays);
+  };
+
   // Categorize tasks based on due date
   const categorizeTasks = (): TaskCategory[] => {
     const today = new Date();
     const todayStr = today.toISOString().split('T')[0];
+    const nextWeek = new Date(today.getTime() + 7 * 24 * 60 * 60 * 1000);
 
     const categories: TaskCategory[] = [
       { name: 'Today', count: 0, tasks: [] },
       { name: 'Overdue', count: 0, tasks: [] },
-      { name: 'Next', count: 0, tasks: [] },
-      { name: 'Unscheduled', count: 0, tasks: [] }
+      { name: 'Next', count: 0, tasks: [] }
     ];
 
     filteredTasks.forEach(task => {
-      if (!task.task_due_date) {
-        categories[3]!.tasks.push(task);
-        categories[3]!.count++;
-        return;
-      }
-
+      // Since task_due_date is required, we don't need to check for null
       const dueDate = new Date(task.task_due_date);
       const dueDateStr = dueDate.toISOString().split('T')[0];
 
@@ -100,13 +142,18 @@ export default function MyTasks() {
         // Only show overdue if task is not done
         categories[1]!.tasks.push(task);
         categories[1]!.count++;
-      } else if (dueDate <= new Date(today.getTime() + 7 * 24 * 60 * 60 * 1000)) {
+      } else {
+        // All other tasks (future dates) go in Next
         categories[2]!.tasks.push(task);
         categories[2]!.count++;
-      } else {
-        categories[3]!.tasks.push(task);
-        categories[3]!.count++;
       }
+    });
+
+    // Sort overdue tasks by days overdue (most overdue first)
+    categories[1]!.tasks.sort((a, b) => {
+      const daysOverdueA = getDaysOverdue(a);
+      const daysOverdueB = getDaysOverdue(b);
+      return daysOverdueB - daysOverdueA; // Descending order (most overdue first)
     });
 
     return categories;
@@ -229,7 +276,7 @@ export default function MyTasks() {
                     </button>
                     <div
                       className="flex-1 cursor-pointer hover:bg-gray-50 p-1 rounded"
-                      onClick={() => addRecentTask(task, 'viewed')}
+                      onClick={() => handleTaskClick(task)}
                     >
                       <div className="flex items-center space-x-2 mb-1">
                         <p className={`text-sm ${task.task_status === 'done' ? 'line-through text-gray-500' : 'text-gray-900'}`}>
@@ -238,6 +285,11 @@ export default function MyTasks() {
                         <span className={`px-2 py-1 text-xs font-medium rounded-full border ${getStatusChipColor(task.task_status)}`}>
                           {task.task_status}
                         </span>
+                        {category.name === 'Overdue' && task.task_status !== 'done' && (
+                          <span className="px-2 py-1 text-xs font-medium rounded-full bg-red-100 text-red-800 border border-red-200">
+                            {getDaysOverdue(task)} day{getDaysOverdue(task) !== 1 ? 's' : ''} overdue
+                          </span>
+                        )}
                       </div>
                       <p className="text-xs text-gray-500">
                         {task.club_name || 'Unknown Club'} / {task.task_project_name || task.task_project || 'Unknown Project'}
@@ -250,6 +302,86 @@ export default function MyTasks() {
           </div>
         ))}
       </div>
+
+      {/* Task Details Popup */}
+      {selectedTask && (
+        <InspectTaskPopup
+          task={selectedTask}
+          onClose={() => setSelectedTask(null)}
+          onStatusChange={handleStatusChange}
+        />
+      )}
     </DashboardCard>
+  );
+}
+
+// InspectTaskPopup component (copied from TaskLists.tsx)
+interface InspectTaskPopupProps {
+  task: Task;
+  onClose: () => void;
+  onStatusChange: (newStatus: TaskStatus) => void;
+}
+
+function InspectTaskPopup({ task, onClose, onStatusChange }: InspectTaskPopupProps) {
+  const [statusOpen, setStatusOpen] = useState(false);
+
+  const handleStatusSelect = (newStatus: TaskStatus) => {
+    onStatusChange(newStatus);
+    setStatusOpen(false);
+  };
+
+  return createPortal(
+    <div className="fixed inset-0 z-50 flex justify-end">
+      {/* Background overlay */}
+      <div
+        className="absolute inset-0 bg-black/30"
+        onClick={onClose}
+      />
+
+      {/* Popup panel */}
+      <div className="absolute top-0 right-0 h-full w-96 bg-white shadow-xl p-6 flex flex-col gap-4">
+        {/* Header */}
+        <div className="flex justify-between items-start">
+          <div className="flex-1 min-w-0 pr-4">
+            <h2 className="text-xl font-bold truncate">{task.task_name}</h2>
+            <p className="text-sm text-gray-500">{task.club_name}</p>
+            <p className="text-sm text-gray-500">{task.task_project}</p>
+          </div>
+
+          {/* Status dropdown */}
+          <div className="relative flex-shrink-0">
+            <button
+              onClick={() => setStatusOpen(!statusOpen)}
+              className="px-3 py-1 border rounded text-black flex items-center gap-1 hover:bg-gray-100 whitespace-nowrap"
+            >
+              {task.task_status}
+              <FontAwesomeIcon icon={faChevronDown} size="xs" />
+            </button>
+            {statusOpen && (
+              <div className="absolute right-0 mt-2 w-40 text-black bg-white border rounded shadow-lg z-10" style={{ transform: 'translateX(-100%)' }}>
+                {taskStatuses.map((status) => (
+                  <button
+                    key={status}
+                    className="w-full text-left px-3 py-2 hover:bg-gray-100"
+                    onClick={() => handleStatusSelect(status)}
+                  >
+                    {status}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Description */}
+        <div className="border p-3 rounded bg-gray-50 text-black h-32 overflow-auto">
+          {task.task_desc}
+        </div>
+
+        {/* Due date */}
+        <p className="text-sm text-gray-600">Due: {task.task_due_date}</p>
+      </div>
+    </div>,
+    document.body
   );
 }

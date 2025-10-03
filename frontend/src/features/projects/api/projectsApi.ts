@@ -10,7 +10,7 @@ export interface ProjectMembership {
 export interface Project {
     id: number;
     project_name: string;
-    projet_desc: string;
+    project_desc: string;
     club: string;
     club_slug?: string;
 }
@@ -68,7 +68,7 @@ export const fetchUserProjects = async (username: string): Promise<ProjectWithRo
                 const projectWithRole: ProjectWithRole = {
                     id: projectDetails.id,
                     project_name: projectDetails.project_name,
-                    projet_desc: projectDetails.project_desc, // Fixed: use project_desc from API
+                    project_desc: projectDetails.project_desc, // Fixed: use project_desc from API
                     club: projectDetails.club, // This will be the club name from the API
                     user_role: membership.user_role,
                     isAdmin,

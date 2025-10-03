@@ -92,10 +92,6 @@ export default function Alerts() {
     setNotifications([]);
   };
 
-  const handleCreateTestNotifications = () => {
-    notificationService.createTestNotifications();
-    setNotifications(notificationService.getNotifications());
-  };
 
   const getNotificationIcon = (type: string) => {
     switch (type) {
@@ -173,20 +169,15 @@ export default function Alerts() {
           <div>
             <div className="flex justify-between items-center mb-3">
               <h3 className="text-sm font-medium text-gray-700">Notifications</h3>
-              <div className="flex space-x-2">
-                <button
-                  onClick={handleCreateTestNotifications}
-                  className="text-xs text-green-600 hover:text-green-800 underline"
-                >
-                  Test
-                </button>
-                <button
-                  onClick={handleDismissAllNotifications}
-                  className="text-xs text-blue-600 hover:text-blue-800 underline"
-                >
-                  Dismiss All
-                </button>
-              </div>
+              <button
+                onClick={handleDismissAllNotifications}
+                className="px-3 py-1.5 text-xs font-medium text-gray-600 bg-gray-100 hover:bg-gray-200 border border-gray-300 rounded-md transition-colors duration-200 flex items-center space-x-1"
+              >
+                <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                </svg>
+                <span>Dismiss All</span>
+              </button>
             </div>
             <div className="space-y-2 max-h-48 overflow-y-auto">
               {notifications.map((notification) => (

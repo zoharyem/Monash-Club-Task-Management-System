@@ -56,12 +56,18 @@ class ClubRole(models.Model):
 
 
 class Membership(models.Model):
+    STATUS_CHOICES = [
+        ("active", "Active"),
+        ("pending", "Pending"),
+    ]
+
     user = models.ForeignKey(User, on_delete=models.CASCADE)
     club = models.ForeignKey(Club, on_delete=models.CASCADE)
     roles = models.ManyToManyField(ClubRole, blank=False, null=False)
     joined = models.DateField(auto_now_add=True)
     is_new_member = models.BooleanField(default=True)
     status_changed = models.BooleanField(default=False)
+    status = models.CharField(max_length=10, choices=STATUS_CHOICES, default="active")
 
     def save(self, *args, **kwargs):
         is_new = self.pk is None
@@ -89,6 +95,7 @@ class Project(models.Model):
     club = models.ForeignKey(Club, on_delete=models.CASCADE)
     project_name = models.CharField(max_length=40)
     project_desc = models.CharField(max_length=100)
+    archived = models.BooleanField(default=False)
 
     def __str__(self):
         return self.project_name
@@ -157,7 +164,7 @@ class Task(models.Model):
     task_project = models.ForeignKey(Project, on_delete=models.CASCADE)
     task_name = models.CharField(max_length=40)
     task_desc = models.CharField(max_length=150)
-    task_due_date = models.DateField(auto_now_add=True)
+    task_due_date = models.DateField()
     task_subtasks = models.ManyToManyField("self", symmetrical=False, blank=True)
     task_status = models.ForeignKey(
         TaskStatus, blank=True, null=True, on_delete=models.CASCADE
@@ -173,3 +180,26 @@ class Task(models.Model):
                 name="Needs to have a user or a project",
             ),
         ]
+
+
+class InviteCode(models.Model):
+    code = models.CharField(max_length=20, unique=True)
+    club = models.ForeignKey(Club, on_delete=models.CASCADE)
+    created_by = models.ForeignKey(User, on_delete=models.CASCADE)
+    created_at = models.DateTimeField(auto_now_add=True)
+    expires_at = models.DateTimeField()
+    is_used = models.BooleanField(default=False)
+    used_by = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="used_invite_codes",
+    )
+    used_at = models.DateTimeField(null=True, blank=True)
+
+    def __str__(self):
+        return f"Invite code: {self.code} for {self.club.club_name}"
+
+    class Meta:
+        unique_together = [["code"]]

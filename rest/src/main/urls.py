@@ -102,11 +102,6 @@ urlpatterns = [
         name="List and add members to a project",
     ),
     path(
-        "club/<str:club_slug>/members/",
-        views.ClubMembershipList.as_view(),
-        name="club detail view",
-    ),
-    path(
         "club/<str:club_name>/roles/", views.ClubRoleList.as_view(), name="club roles"
     ),
     path(
@@ -179,6 +174,32 @@ urlpatterns = [
         "user/<str:username>/dismiss/<str:notification_type>/<int:membership_id>/",
         views.DismissNotification.as_view(),
         name="dismiss notification",
+    ),
+    # Club admin and invite code endpoints
+    path(
+        "club/<str:club_slug>/invite-codes/",
+        views.InviteCodeListView.as_view(),
+        name="club invite codes",
+    ),
+    path(
+        "join-club/",
+        views.JoinClubView.as_view(),
+        name="join club with invite code",
+    ),
+    path(
+        "club/<str:club_slug>/members/",
+        views.ClubMembershipManagementView.as_view(),
+        name="club membership management",
+    ),
+    path(
+        "club/<str:club_slug>/members/<int:membership_id>/",
+        views.ClubMembershipManagementView.as_view(),
+        name="club membership detail",
+    ),
+    path(
+        "club/<str:club_slug>/project-members/",
+        views.ProjectClubMembersView.as_view(),
+        name="project club members",
     ),
 ]
 

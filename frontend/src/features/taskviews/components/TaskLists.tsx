@@ -214,23 +214,23 @@ export function InspectTaskPopup({ task, onClose, onStatusChange }: InspectTaskP
       <div className="absolute top-0 right-0 h-full w-96 bg-white shadow-xl p-6 flex flex-col gap-4">
         {/* Header */}
         <div className="flex justify-between items-start">
-          <div>
+          <div className="flex-1 min-w-0 pr-4">
             <h2 className="text-xl font-bold truncate">{task.task_name}</h2>
             <p className="text-sm text-gray-500">{task.club_name}</p>
             <p className="text-sm text-gray-500">{task.task_project}</p>
           </div>
 
           {/* Status dropdown */}
-          <div className="relative">
+          <div className="relative flex-shrink-0">
             <button
               onClick={() => setStatusOpen(!statusOpen)}
-              className="px-3 py-1 border rounded text-black flex items-center gap-1 hover:bg-gray-100"
+              className="px-3 py-1 border rounded text-black flex items-center gap-1 hover:bg-gray-100 whitespace-nowrap"
             >
               {task.task_status}
               <FontAwesomeIcon icon={faChevronDown} size="xs" />
             </button>
             {statusOpen && (
-              <div className="absolute right-0 mt-2 w-40 text-black bg-white border rounded shadow-lg z-10">
+              <div className="absolute right-0 mt-2 w-40 text-black bg-white border rounded shadow-lg z-10" style={{ transform: 'translateX(-100%)' }}>
                 {taskStatuses.map((status) => (
                   <button
                     key={status}
