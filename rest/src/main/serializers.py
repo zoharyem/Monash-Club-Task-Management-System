@@ -143,19 +143,15 @@ class TaskStatusSerializer(serializers.ModelSerializer):
 
 class TaskSerializer(serializers.ModelSerializer):
     username = serializers.CharField(write_only=True)
-    club_name = serializers.CharField(
-        source="task_project.club.club_name", read_only=True
-    )
-    club_slug = serializers.CharField(
-        source="task_project.club.club_slug", read_only=True
-    )
+    club_name = serializers.CharField(source='task_project.club.club_name', read_only=True)
+    club_slug =  serializers.CharField(source='task_project.club.club_slug', read_only=True)
     task_user = serializers.StringRelatedField(read_only=True)
     task_project = serializers.StringRelatedField(read_only=True)
     task_project_id = serializers.IntegerField(source="task_project.id", read_only=True)
-    task_status_name = serializers.CharField(
-        write_only=True, required=False, allow_blank=True
+    task_status = serializers.CharField(
+        required=False, allow_blank=True
     )
-    task_status = serializers.StringRelatedField()
+    task_status_actual = serializers.StringRelatedField(source="task_status.task_status_name")
 
     def validate_task_status_name(self, value):
         # This will be handled in the create method
@@ -166,7 +162,7 @@ class TaskSerializer(serializers.ModelSerializer):
     def create(self, validated_data):
         print(validated_data)
         username = validated_data.pop("username")
-        task_status_name = validated_data.pop("task_status_name", None)
+        task_status_name = validated_data.pop("task_status", None)
 
         user = get_object_or_404(User, username=username)
         project = validated_data.get("task_project")
@@ -195,22 +191,8 @@ class TaskSerializer(serializers.ModelSerializer):
         return task
 
     class Meta:
-        model = Task
-        fields = [
-            "id",
-            "task_user",
-            "club_name",
-            "club_slug",
-            "task_project",
-            "task_project_id",
-            "task_status",
-            "task_name",
-            "task_desc",
-            "task_due_date",
-            "task_subtasks",
-            "username",
-            "task_status_name",
-        ]
+        model = Task 
+        fields = ['id', 'task_user','club_name', 'club_slug', 'task_project', 'task_project_id', 'task_status', 'task_name', 'task_desc', 'task_due_date', 'task_subtasks', 'username', 'task_status_actual' ]
 
 
 #  ecific endpoints

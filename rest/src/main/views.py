@@ -1116,16 +1116,18 @@ class UserClubProjectTaskDetailView(APIView):
             )
         data = request.data.copy()
 
-        data["task_status"] = get_object_or_404(
+        status_obj = get_object_or_404(
             TaskStatus,
             task_status_name=data["task_status"],
             task_status_project=project,
         )
 
+        data["task_status_name"] = status_obj.task_status_name 
+
         serializer = TaskSerializer(task, data=data, partial=True)
 
         if serializer.is_valid():
-            serializer.save(task_status=data["task_status"])
+            serializer.save(task_status=status_obj)
             return Response(serializer.data)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
@@ -1201,6 +1203,7 @@ class UserClubProjectSubtaskView(APIView):
         )  # TaskSerializer expects username, not task_user
 
         serializer = TaskSerializer(data=data)
+        print("data:", data)
         if serializer.is_valid():
             subtask = serializer.save(task_project=project)
 

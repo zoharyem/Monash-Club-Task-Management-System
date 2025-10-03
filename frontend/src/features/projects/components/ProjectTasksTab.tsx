@@ -44,9 +44,9 @@ export const ProjectTasksTab: React.FC<ProjectTasksTabProps> = ({ projectId, pro
 
     return (
         <div className="flex flex-1 justify-evenly gap-4" id="project-tasks-container">
-            <KanBanList status="todo" taskData={tasks} />
-            <KanBanList status="in-progress" taskData={tasks} />
-            <KanBanList status="done" taskData={tasks} />
+            <KanBanList status="todo" taskData={tasks} isAdminView={true} />
+            <KanBanList status="in-progress" taskData={tasks} isAdminView={true} />
+            <KanBanList status="done" taskData={tasks} isAdminView={true}/>
         </div>
     );
 };
