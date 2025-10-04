@@ -93,6 +93,18 @@ function DeletePopup( { task, onClose }: DeletePopupProps ) {
         <>
             <div className="flex justify-center">
                 <div className="text-black" onClick={() => onClose()}>HELLO YOURE DELETING {task.task_name}</div>
+                <div
+                      className="w-full text-left bg-white text-red-500 border border-black-500 rounded-md p-2 cursor-pointer hover:bg-gray-50"
+                    >
+                      <div className="flex items-center justify-between">
+                        <h3 className="font-semibold text-xs">Are you sure you want to delete <span className="text-blue-500">{task.task_name}</span></h3>
+                        <div className="flex items-center gap-1 pr-2">
+                      </div>
+                      {(isAdminView? 
+                        <p className="text-[8px] text-gray-700">{`Assigned to: ${task.task_user}`}</p>:
+                        <p className="text-[8px] text-gray-700">{`${task.club_name} - ${task.task_project}`}</p>)}
+                      <p className="text-[10px] text-gray-700">{task.task_desc}</p>
+                    </div>
             </div>
         </>,
         document.body)
