@@ -339,7 +339,7 @@ function InspectTaskPopup({ task, onClose, onStatusChange }: InspectTaskPopupPro
       />
 
       {/* Popup panel */}
-      <div className="absolute top-0 right-0 h-full w-96 bg-white shadow-xl p-6 flex flex-col gap-4">
+      <div className="absolute top-0 right-0 h-full w-96 bg-white  shadow-xl p-6 flex flex-col gap-4">
         {/* Header */}
         <div className="flex justify-between items-start">
           <div className="flex-1 min-w-0 pr-4">

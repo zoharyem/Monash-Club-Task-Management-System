@@ -6,6 +6,7 @@ import { createPortal } from "react-dom";
 import { patchTask, postUserSubtask } from "../api/tasksAPI";
 import { useAuthCtx } from "../../auth/AuthProvider";
 import { addRecentTask } from "../../../shared/lib/recentTasks";
+import DeleteTaskButton from "./DeleteTaskButton";
 
 interface TaskListProps {
   status: TaskStatus;
@@ -89,10 +90,11 @@ export function KanBanTaskComponent({ task, isAdminView}: TaskProps) {
         <div className="flex items-center gap-1 pr-2">
         <AddSubtaskButton task={task} />
         <InspectTaskButton task={task} />
+        { isAdminView && <DeleteTaskButton task={task} />}
         </div>
       </div>
       {(isAdminView? 
-        <p className="text-[8px] text-gray-700">{`Assigned: ${task.task_user}`}</p>:
+        <p className="text-[8px] text-gray-900">{`Assigned to: ${task.task_user}`}</p>:
         <p className="text-[8px] text-gray-700">{`${task.club_name} - ${task.task_project}`}</p>)}
       <p className="text-[10px] text-gray-700">{task.task_desc}</p>
     </div>
@@ -295,7 +297,7 @@ export function AddSubtaskPopup({
             )}
           </div>
 
-        <div className="space-y-4">
+        <div className="space-y-4 text-black">
           {/* Title input */}
           <input
             type="text"
@@ -326,7 +328,7 @@ export function AddSubtaskPopup({
         <div className="flex justify-end gap-4 mt-auto">
           <button
             onClick={onClose}
-            className="px-4 py-2 border rounded-lg hover:bg-gray-100 transition"
+            className="px-4 py-2 border bg-red-400 rounded-lg hover:bg-red-100 transition"
           >
             Cancel
           </button>
