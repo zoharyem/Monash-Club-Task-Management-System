@@ -81,41 +81,105 @@ export function TaskList({ status, taskData, onTaskModified }: TaskListProps) {
 }
 
 export function KanBanTaskComponent({ task, isAdminView, onTaskModified }: TaskProps) {
+  const [showInspectPopup, setShowInspectPopup] = useState(false);
+  const [currentStatus, setCurrentStatus] = useState(task.task_status);
+  const { user } = useAuthCtx();
+
+  const handleTaskClick = () => {
+    addRecentTask(task as any, 'viewed');
+    setShowInspectPopup(true);
+  };
+
+  const handleStatusChange = async (newStatus: TaskStatus) => {
+    try {
+      if (!user) return;
+      await patchTask(user, task, { task_status: newStatus });
+      setCurrentStatus(newStatus);
+      if (onTaskModified) onTaskModified();
+    } catch (err) {
+      console.error("Failed to change status", err);
+    }
+  };
+
   return (
-    <div
-      className="w-full text-left bg-white text-blue-500 border border-black-500 rounded-md p-2 hover:bg-gray-50"
-      data-task-id={task.id}
-      onClick={() => addRecentTask(task as any, 'viewed')}
-    >
-      <div className="flex items-center justify-between">
-        <h3 className="font-semibold text-xs">{task.task_name}</h3>
-        <div className="flex items-center gap-1 pr-2">
-          <AddSubtaskButton task={task} onTaskModified={onTaskModified} />
-          <InspectTaskButton task={task} onTaskModified={onTaskModified} />
-          {isAdminView && <DeleteTaskButton task={task} onTaskModified={onTaskModified} />}
+    <>
+      <div
+        className="w-full text-left bg-white text-blue-500 border border-black-500 rounded-md p-2 hover:bg-gray-50 cursor-pointer"
+        data-task-id={task.id}
+        onClick={handleTaskClick}
+      >
+        <div className="flex items-center justify-between">
+          <h3 className="font-semibold text-xs">{task.task_name}</h3>
+          <div className="flex items-center gap-1 pr-2" onClick={(e) => e.stopPropagation()}>
+            <AddSubtaskButton task={task} onTaskModified={onTaskModified} />
+            {isAdminView && <DeleteTaskButton task={task} onTaskModified={onTaskModified} />}
+          </div>
         </div>
+        {(isAdminView ?
+          <p className="text-[8px] text-gray-900">{`Assigned to: ${task.task_user}`}</p> :
+          <p className="text-[8px] text-gray-700">{`${task.club_name} - ${task.task_project}`}</p>)}
+        <p className="text-[10px] text-gray-700">{task.task_desc}</p>
       </div>
-      {(isAdminView ?
-        <p className="text-[8px] text-gray-900">{`Assigned to: ${task.task_user}`}</p> :
-        <p className="text-[8px] text-gray-700">{`${task.club_name} - ${task.task_project}`}</p>)}
-      <p className="text-[10px] text-gray-700">{task.task_desc}</p>
-    </div>
+
+      {showInspectPopup && (
+        <InspectTaskPopup
+          task={{ ...task, task_status: currentStatus }}
+          onClose={() => setShowInspectPopup(false)}
+          onStatusChange={handleStatusChange}
+        />
+      )}
+    </>
   );
 }
 
 export function ListTaskComponent({ task, isAdminView, onTaskModified }: TaskProps) {
+  const [showInspectPopup, setShowInspectPopup] = useState(false);
+  const [currentStatus, setCurrentStatus] = useState(task.task_status);
+  const { user } = useAuthCtx();
+
+  const handleTaskClick = () => {
+    addRecentTask(task as any, 'viewed');
+    setShowInspectPopup(true);
+  };
+
+  const handleStatusChange = async (newStatus: TaskStatus) => {
+    try {
+      if (!user) return;
+      await patchTask(user, task, { task_status: newStatus });
+      setCurrentStatus(newStatus);
+      if (onTaskModified) onTaskModified();
+    } catch (err) {
+      console.error("Failed to change status", err);
+    }
+  };
+
   return (
-    <div className="flex items-center justify-between w-full bg-white text-blue-500 border-b border border-black-500 rounded-md p-2" data-task-id={task.id}>
-      <div className="flex flex-col flex-1">
-        <div className="flex items-center gap-2">
-          <h3 className="font-medium text-sm text-gray-800">{task.task_name}</h3>
-          {isAdminView && (<span className="text-sm text-gray-600">{`- ${task.club_name} - ${task.task_project}`}</span>)}
+    <>
+      <div
+        className="flex items-center justify-between w-full bg-white text-blue-500 border-b border border-black-500 rounded-md p-2 hover:bg-gray-50 cursor-pointer"
+        data-task-id={task.id}
+        onClick={handleTaskClick}
+      >
+        <div className="flex flex-col flex-1">
+          <div className="flex items-center gap-2">
+            <h3 className="font-medium text-sm text-gray-800">{task.task_name}</h3>
+            {isAdminView && (<span className="text-sm text-gray-600">{`- ${task.club_name} - ${task.task_project}`}</span>)}
+          </div>
+          <p className="text-[11px] text-gray-600 truncate">{task.task_desc}</p>
         </div>
-        <p className="text-[11px] text-gray-600 truncate">{task.task_desc}</p>
+        <div onClick={(e) => e.stopPropagation()}>
+          <AddSubtaskButton task={task} onTaskModified={onTaskModified} />
+        </div>
       </div>
-      <AddSubtaskButton task={task} onTaskModified={onTaskModified} />
-      <InspectTaskButton task={task} onTaskModified={onTaskModified} />
-    </div>
+
+      {showInspectPopup && (
+        <InspectTaskPopup
+          task={{ ...task, task_status: currentStatus }}
+          onClose={() => setShowInspectPopup(false)}
+          onStatusChange={handleStatusChange}
+        />
+      )}
+    </>
   );
 }
 
