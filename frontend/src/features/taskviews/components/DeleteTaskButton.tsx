@@ -3,7 +3,7 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faPlus, faTrashCan } from "@fortawesome/free-solid-svg-icons";
 import { useEffect, useRef, useState } from "react";
 import { useAuthCtx } from "@/features/auth/AuthProvider";
-import { patchTask, Task } from "../api/tasksAPI";
+import { deleteTask, patchTask, Task } from "../api/tasksAPI";
 
 
 interface DeleteTaskButtonAttrs{
@@ -27,10 +27,10 @@ export default function DeleteTaskButton( { task }: DeleteTaskButtonAttrs) {
         }
       }, [hovering]);
     
-      const handleDeleteTask = async (task: Partial<Task>) => {
+      const handleDeleteTask = async (task: Task) => {
         try {
           if (!user) return;
-          await patchTask(user, task, { deleted: true });
+          await deleteTask(user, task);
           window.location.reload();
         } catch (err) {
           console.error("Failed to add subtask:", err);
@@ -85,28 +85,28 @@ export default function DeleteTaskButton( { task }: DeleteTaskButtonAttrs) {
 interface DeletePopupProps {
     task: Task;
     onClose: () => void;
+    onApply: (task: Task) => Promise<void>;
 }
 
-function DeletePopup( { task, onClose }: DeletePopupProps ) {
+function DeletePopup( { task, onClose,  onApply }: DeletePopupProps ) {
     return(
         createPortal(
         <>
-            <div className="flex justify-center">
-                <div className="text-black" onClick={() => onClose()}>HELLO YOURE DELETING {task.task_name}</div>
-                <div
-                      className="w-full text-left bg-white text-red-500 border border-black-500 rounded-md p-2 cursor-pointer hover:bg-gray-50"
-                    >
-                      <div className="flex items-center justify-between">
-                        <h3 className="font-semibold text-xs">Are you sure you want to delete <span className="text-blue-500">{task.task_name}</span></h3>
-                        <div className="flex items-center gap-1 pr-2">
-                      </div>
-                      {(isAdminView? 
-                        <p className="text-[8px] text-gray-700">{`Assigned to: ${task.task_user}`}</p>:
-                        <p className="text-[8px] text-gray-700">{`${task.club_name} - ${task.task_project}`}</p>)}
-                      <p className="text-[10px] text-gray-700">{task.task_desc}</p>
+            <div className="fixed inset-0 backdrop-blur-lg flex items-center justify-center z-50 ">
+                <div className="flex flex-col items-center g-white p-8 rounded-lg shadow-lg bg-gray-200 hover:bg-gray-50 text-black border border-black" >
+                    <div className="flex text-center content-center items-center justify-center">
+                        <h3 className="font-semibold text-xl">Are you sure you want to delete <br/> <span className="text-blue-500">{task.task_name}</span></h3>
                     </div>
+                    <div className="items-center justify-center">
+                      <p className="text-[10px] text-gray-700">{`Assigned to: ${task.task_user}`}</p>
+                    </div>
+                    <div className="flex items-center gap-1 pr-2">
+                      <button className="border border-black bg-red-500 hover:bg-red-300 rounded-md w-24" onClick={() => onApply(task)}>Yes, Delete</button>
+                      <button className="border border-black bg-blue-400 hover:bg-blue-200 rounded-md w-24" onClick={() => onClose()}>No</button>
+                    </div>
+                  </div>
             </div>
         </>,
         document.body)
-    )
+    );
 }

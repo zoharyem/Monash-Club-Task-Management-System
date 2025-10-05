@@ -18,6 +18,11 @@ export async function postUserSubtask(user: User, parentTask: Task, subTask: Par
     return response.data
 }
 
+export async function deleteTask(user: { username: string }, task: Task): Promise<Task> {
+  const response = await api.delete(`user/${user.username}/${task.club_slug}/${task.task_project_id}/${task.id}/`);
+  return response.data;
+}
+
 export async function patchTask(user: { username: string }, task: Task, updates: Partial<Task>): Promise<Task> {
   const response = await api.patch(`user/${user.username}/${task.club_slug}/${task.task_project_id}/${task.id}/`, updates);
   return response.data;

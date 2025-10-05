@@ -81,7 +81,7 @@ export function TaskList({ status, taskData, onRefresh }: TaskListProps) {
 export function KanBanTaskComponent({ task, isAdminView}: TaskProps) {
   return (
     <div
-      className="w-full text-left bg-white text-blue-500 border border-black-500 rounded-md p-2 cursor-pointer hover:bg-gray-50"
+      className="w-full text-left bg-white text-blue-500 border border-black-500 rounded-md p-2 hover:bg-gray-50"
       data-task-id={task.id}
       onClick={() => addRecentTask(task as any, 'viewed')}
     >
