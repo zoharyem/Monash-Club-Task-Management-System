@@ -15,6 +15,7 @@ from main.permissions import (
     IsClubMember,
     IsOwner,
     IsProjectAdmin,
+    IsProjectAdminOrClubAdmin,
     IsProjectMember,
 )
 from rest_framework.views import APIView
@@ -34,6 +35,8 @@ from main.serializers import (
     SignupSerializer,
     ClubRoleSerilizer,
     MembershipSerializer,
+    InviteCodeSerializer,
+    JoinClubSerializer,
 )
 from main.models import (
     Project,
@@ -45,6 +48,7 @@ from main.models import (
     Club,
     ClubRole,
     Membership,
+    InviteCode,
 )
 from main.serializers import (
     EventSerializer,
@@ -406,7 +410,34 @@ class ClubProjects(APIView):
         serializer = ProjectSerializer(data=data)
 
         if serializer.is_valid():
-            serializer.save(club=club)
+            project = serializer.save(club=club)
+
+            # Add all club admins as project admins
+            from main.models import Membership, ProjectMembership, ProjectRole
+
+            # Get all club admins
+            admin_memberships = Membership.objects.filter(
+                club=club, roles__role_name__icontains="admin"
+            ).distinct()
+
+            # Create or get the admin role for this project
+            admin_role, _ = ProjectRole.objects.get_or_create(
+                project=project, role_name="admin"
+            )
+
+            # Add each club admin as a project admin
+            for membership in admin_memberships:
+                project_membership, created = ProjectMembership.objects.get_or_create(
+                    user=membership.user, project=project
+                )
+                if (
+                    created
+                    or not project_membership.user_role.filter(
+                        role_name="admin"
+                    ).exists()
+                ):
+                    project_membership.user_role.add(admin_role)
+
             return Response(serializer.data, status=status.HTTP_201_CREATED)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
@@ -422,6 +453,15 @@ class ProjectDetailView(APIView):
         project = Project.objects.get(id=project_id)
         serializer = ProjectSerializer(project, many=False)
         return Response(serializer.data)
+
+    def patch(self, request, club_name, project_id):
+        project = get_object_or_404(Project, id=project_id)
+        serializer = ProjectSerializer(project, data=request.data, partial=True)
+
+        if serializer.is_valid():
+            serializer.save()
+            return Response(serializer.data)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
 
 class ProjectMembershipView(APIView):
@@ -481,19 +521,19 @@ class ProjectListTasksView(APIView):
 
     permission_classes = [IsAuthenticated, IsProjectMember]
 
-    def get(self, request, club_name, project_id):
+    def get(self, request, club_slug, project_id):
         project = get_object_or_404(Project, id=project_id)
         tasks = Task.objects.filter(task_project=project)
         serializer = TaskSerializer(tasks, many=True)
         return Response(serializer.data)
 
     def post(self, request, club_slug, project_id):
+        print("request:", request)
+        project = get_object_or_404(Project, id=project_id)
         data = request.data.copy()
-        data["task_project"] = project_id
-
         serializer = TaskSerializer(data=data)
         if serializer.is_valid():
-            serializer.save()
+            task = serializer.save(task_project=project)
             return Response(serializer.data, status=status.HTTP_201_CREATED)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
@@ -1076,16 +1116,18 @@ class UserClubProjectTaskDetailView(APIView):
             )
         data = request.data.copy()
 
-        data["task_status"] = get_object_or_404(
+        status_obj = get_object_or_404(
             TaskStatus,
             task_status_name=data["task_status"],
             task_status_project=project,
         )
 
+        data["task_status_name"] = status_obj.task_status_name 
+
         serializer = TaskSerializer(task, data=data, partial=True)
 
         if serializer.is_valid():
-            serializer.save(task_status=data["task_status"])
+            serializer.save(task_status=status_obj)
             return Response(serializer.data)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
@@ -1161,6 +1203,7 @@ class UserClubProjectSubtaskView(APIView):
         )  # TaskSerializer expects username, not task_user
 
         serializer = TaskSerializer(data=data)
+        print("data:", data)
         if serializer.is_valid():
             subtask = serializer.save(task_project=project)
 
@@ -1220,5 +1263,373 @@ class AddMemberToProjectView(APIView):
         except Exception as e:
             return Response(
                 {"error": f"Failed to add member: {str(e)}"},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            )
+
+
+class UserMemberships(APIView):
+    """Get user's club and project memberships with notification flags"""
+
+    permission_classes = [IsOwner]
+
+    def get(self, request, username):
+        try:
+            user = User.objects.get(username=username)
+
+            # Get club memberships with flags
+            club_memberships = Membership.objects.filter(user=user).select_related(
+                "club"
+            )
+            club_data = []
+            for membership in club_memberships:
+                club_data.append(
+                    {
+                        "id": membership.id,
+                        "club_name": membership.club.club_name,
+                        "club_slug": membership.club.club_slug,
+                        "is_new_member": membership.is_new_member,
+                        "status_changed": membership.status_changed,
+                        "roles": [role.role_name for role in membership.roles.all()],
+                        "joined": membership.joined,
+                    }
+                )
+
+            # Get project memberships with flags
+            project_memberships = ProjectMembership.objects.filter(
+                user=user
+            ).select_related("project", "project__club")
+            project_data = []
+            for membership in project_memberships:
+                project_data.append(
+                    {
+                        "id": membership.id,
+                        "project_name": membership.project.project_name,
+                        "project_id": membership.project.id,
+                        "club_name": membership.project.club.club_name,
+                        "club_slug": membership.project.club.club_slug,
+                        "is_new_member": membership.is_new_member,
+                        "status_changed": membership.status_changed,
+                        "roles": [
+                            role.role_name for role in membership.user_role.all()
+                        ],
+                    }
+                )
+
+            return Response(
+                {"club_memberships": club_data, "project_memberships": project_data}
+            )
+
+        except User.DoesNotExist:
+            return Response(
+                {"error": "User not found"}, status=status.HTTP_404_NOT_FOUND
+            )
+        except Exception as e:
+            return Response(
+                {"error": f"Failed to fetch memberships: {str(e)}"},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            )
+
+
+class DismissNotification(APIView):
+    """Dismiss a notification by setting the appropriate flag to False"""
+
+    permission_classes = [IsOwner]
+
+    def post(self, request, username, notification_type, membership_id):
+        try:
+            user = User.objects.get(username=username)
+
+            if notification_type == "club_new_member":
+                membership = Membership.objects.get(id=membership_id, user=user)
+                membership.is_new_member = False
+                membership.save()
+
+            elif notification_type == "club_status_changed":
+                membership = Membership.objects.get(id=membership_id, user=user)
+                membership.status_changed = False
+                membership.save()
+
+            elif notification_type == "project_new_member":
+                membership = ProjectMembership.objects.get(id=membership_id, user=user)
+                membership.is_new_member = False
+                membership.save()
+
+            elif notification_type == "project_status_changed":
+                membership = ProjectMembership.objects.get(id=membership_id, user=user)
+                membership.status_changed = False
+                membership.save()
+
+            else:
+                return Response(
+                    {"error": "Invalid notification type"},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+            return Response({"success": True})
+
+        except User.DoesNotExist:
+            return Response(
+                {"error": "User not found"}, status=status.HTTP_404_NOT_FOUND
+            )
+        except (Membership.DoesNotExist, ProjectMembership.DoesNotExist):
+            return Response(
+                {"error": "Membership not found"}, status=status.HTTP_404_NOT_FOUND
+            )
+        except Exception as e:
+            return Response(
+                {"error": f"Failed to dismiss notification: {str(e)}"},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            )
+
+
+class InviteCodeListView(APIView):
+    """List and create invite codes for a club"""
+
+    permission_classes = [IsAuthenticated, IsClubAdmin]
+
+    def get(self, request, club_slug):
+        try:
+            club = get_object_or_404(Club, club_slug=club_slug)
+            invite_codes = InviteCode.objects.filter(club=club).order_by("-created_at")
+            serializer = InviteCodeSerializer(invite_codes, many=True)
+            return Response(serializer.data)
+
+        except Exception as e:
+            return Response(
+                {"error": f"Failed to fetch invite codes: {str(e)}"},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            )
+
+    def post(self, request, club_slug):
+        try:
+            club = get_object_or_404(Club, club_slug=club_slug)
+
+            # Create invite code
+            data = {
+                "club": club.id,
+                "created_by": request.user.id,
+            }
+
+            serializer = InviteCodeSerializer(data=data)
+            if serializer.is_valid():
+                invite_code = serializer.save()
+                return Response(
+                    InviteCodeSerializer(invite_code).data,
+                    status=status.HTTP_201_CREATED,
+                )
+
+            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+        except Exception as e:
+            return Response(
+                {"error": f"Failed to create invite code: {str(e)}"},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            )
+
+
+class JoinClubView(APIView):
+    """Join a club using an invite code"""
+
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        try:
+            serializer = JoinClubSerializer(data=request.data)
+            if not serializer.is_valid():
+                return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+            invite_code_str = serializer.validated_data["invite_code"]
+            invite_code = InviteCode.objects.get(code=invite_code_str)
+
+            # Check if user is already a member of this club
+            if Membership.objects.filter(
+                user=request.user, club=invite_code.club
+            ).exists():
+                return Response(
+                    {"error": "You are already a member of this club"},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+            # Create membership with pending status
+            membership = Membership.objects.create(
+                user=request.user, club=invite_code.club, status="pending"
+            )
+
+            # Add default member role
+            default_role, _ = ClubRole.objects.get_or_create(
+                club=invite_code.club, role_name="Member"
+            )
+            membership.roles.add(default_role)
+
+            # Mark invite code as used
+            from django.utils import timezone
+
+            invite_code.is_used = True
+            invite_code.used_by = request.user
+            invite_code.used_at = timezone.now()
+            invite_code.save()
+
+            # Return membership data
+            membership_serializer = MembershipSerializer(membership)
+            return Response(
+                {
+                    "message": "Successfully joined the club!",
+                    "membership": membership_serializer.data,
+                },
+                status=status.HTTP_201_CREATED,
+            )
+
+        except InviteCode.DoesNotExist:
+            return Response(
+                {"error": "Invalid invite code"},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+        except Exception as e:
+            return Response(
+                {"error": f"Failed to join club: {str(e)}"},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            )
+
+
+class ClubMembershipManagementView(APIView):
+    """Manage club memberships - approve pending members, change roles, etc."""
+
+    permission_classes = [IsAuthenticated, IsClubAdmin]
+
+    def get(self, request, club_slug):
+        try:
+            club = get_object_or_404(Club, club_slug=club_slug)
+            memberships = Membership.objects.filter(club=club).select_related("user")
+
+            members_data = []
+            for membership in memberships:
+                members_data.append(
+                    {
+                        "id": membership.id,
+                        "user_id": membership.user.id,
+                        "username": membership.user.username,
+                        "first_name": membership.user.first_name,
+                        "last_name": membership.user.last_name,
+                        "email": membership.user.email,
+                        "status": membership.status,
+                        "roles": [role.role_name for role in membership.roles.all()],
+                        "joined": membership.joined,
+                    }
+                )
+
+            return Response({"members": members_data})
+
+        except Exception as e:
+            return Response(
+                {"error": f"Failed to fetch club members: {str(e)}"},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            )
+
+    def patch(self, request, club_slug, membership_id):
+        try:
+            club = get_object_or_404(Club, club_slug=club_slug)
+            membership = get_object_or_404(Membership, id=membership_id, club=club)
+
+            # Update membership status or roles
+            if "status" in request.data:
+                membership.status = request.data["status"]
+                membership.status_changed = True
+                membership.save()
+
+            if "roles" in request.data:
+                # Update roles
+                role_names = request.data["roles"]
+                roles = ClubRole.objects.filter(club=club, role_name__in=role_names)
+                membership.roles.set(roles)
+
+            # Return the same format as the GET endpoint
+            member_data = {
+                "id": membership.id,
+                "user_id": membership.user.id,
+                "username": membership.user.username,
+                "first_name": membership.user.first_name,
+                "last_name": membership.user.last_name,
+                "email": membership.user.email,
+                "status": membership.status,
+                "roles": [role.role_name for role in membership.roles.all()],
+                "joined": membership.joined,
+            }
+            return Response(member_data)
+
+        except Exception as e:
+            return Response(
+                {"error": f"Failed to update membership: {str(e)}"},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            )
+
+
+class ProjectClubMembersView(APIView):
+    """Get club members for project admins - read-only access to club member information"""
+
+    permission_classes = [IsAuthenticated, IsProjectAdminOrClubAdmin]
+
+    def get(self, request, club_slug):
+        try:
+            club = get_object_or_404(Club, club_slug=club_slug)
+            memberships = Membership.objects.filter(club=club).select_related("user")
+
+            members_data = []
+            for membership in memberships:
+                members_data.append(
+                    {
+                        "id": membership.id,
+                        "user_id": membership.user.id,
+                        "username": membership.user.username,
+                        "first_name": membership.user.first_name,
+                        "last_name": membership.user.last_name,
+                        "email": membership.user.email,
+                        "status": membership.status,
+                        "roles": [role.role_name for role in membership.roles.all()],
+                        "joined": membership.joined,
+                    }
+                )
+
+            return Response({"members": members_data})
+
+        except Exception as e:
+            return Response(
+                {"error": f"Failed to fetch club members: {str(e)}"},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            )
+
+    def patch(self, request, club_slug, membership_id):
+        try:
+            club = get_object_or_404(Club, club_slug=club_slug)
+            membership = get_object_or_404(Membership, id=membership_id, club=club)
+
+            # Update membership status or roles
+            if "status" in request.data:
+                membership.status = request.data["status"]
+                membership.status_changed = True
+                membership.save()
+
+            if "roles" in request.data:
+                # Update roles
+                role_names = request.data["roles"]
+                roles = ClubRole.objects.filter(club=club, role_name__in=role_names)
+                membership.roles.set(roles)
+
+            # Return the same format as the GET endpoint
+            member_data = {
+                "id": membership.id,
+                "user_id": membership.user.id,
+                "username": membership.user.username,
+                "first_name": membership.user.first_name,
+                "last_name": membership.user.last_name,
+                "email": membership.user.email,
+                "status": membership.status,
+                "roles": [role.role_name for role in membership.roles.all()],
+                "joined": membership.joined,
+            }
+            return Response(member_data)
+
+        except Exception as e:
+            return Response(
+                {"error": f"Failed to update membership: {str(e)}"},
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR,
             )

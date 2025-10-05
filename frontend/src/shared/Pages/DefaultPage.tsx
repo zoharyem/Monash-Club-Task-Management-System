@@ -6,7 +6,7 @@ interface PageProps {
   content: React.ReactNode;
 }
 
-export function DefultPage({content}: PageProps) {
+export function DefaultPage({content}: PageProps) {
     return (
         <div className="w-full h-screen flex flex-col">
             <div className="flex flex-row items-center space-x-4 p-4 bg-blue-100 flex-shrink-0">

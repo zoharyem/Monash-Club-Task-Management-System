@@ -436,7 +436,8 @@ class Command(BaseCommand):
                 task_project=project,
                 task_name=task_name[:40],
                 task_desc=self.fake.text(max_nb_chars=150),
-                task_status=random.choice(project_task_statuses)
+                task_status=random.choice(project_task_statuses),
+                task_due_date=future_date
             )
             tasks.append(task)
         

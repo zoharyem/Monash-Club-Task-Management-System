@@ -56,7 +56,7 @@ urlpatterns = [
         name="List and add members to a project",
     ),
     path(
-        "club/<str:club_name>/<int:project_id>/tasks/",
+        "club/<str:club_slug>/<int:project_id>/tasks/",
         views.ProjectListTasksView.as_view(),
         name="List and add members to a project",
     ),
@@ -82,7 +82,7 @@ urlpatterns = [
         name="project-members",
     ),
     path(
-        "club/<str:club_name>/<int:project_id>/tasks/",
+        "club/<str:club_slug>/<int:project_id>/tasks/",
         views.ProjectListTasksView.as_view(),
         name="project-tasks",
     ),
@@ -100,11 +100,6 @@ urlpatterns = [
         "club/<str:club_name>/<int:project_id>/<int:task_id>/",
         views.TaskDetailView.as_view(),
         name="List and add members to a project",
-    ),
-    path(
-        "club/<str:club_slug>/members/",
-        views.ClubMembershipList.as_view(),
-        name="club detail view",
     ),
     path(
         "club/<str:club_name>/roles/", views.ClubRoleList.as_view(), name="club roles"
@@ -169,6 +164,42 @@ urlpatterns = [
         "user/<str:username>/<str:club_slug>/<int:project_id>/<int:task_pk>/subtasks/",
         views.UserClubProjectSubtaskView.as_view(),
         name="User club project subtask creation",
+    ),
+    path(
+        "user/<str:username>/memberships/",
+        views.UserMemberships.as_view(),
+        name="user memberships with flags",
+    ),
+    path(
+        "user/<str:username>/dismiss/<str:notification_type>/<int:membership_id>/",
+        views.DismissNotification.as_view(),
+        name="dismiss notification",
+    ),
+    # Club admin and invite code endpoints
+    path(
+        "club/<str:club_slug>/invite-codes/",
+        views.InviteCodeListView.as_view(),
+        name="club invite codes",
+    ),
+    path(
+        "join-club/",
+        views.JoinClubView.as_view(),
+        name="join club with invite code",
+    ),
+    path(
+        "club/<str:club_slug>/members/",
+        views.ClubMembershipManagementView.as_view(),
+        name="club membership management",
+    ),
+    path(
+        "club/<str:club_slug>/members/<int:membership_id>/",
+        views.ClubMembershipManagementView.as_view(),
+        name="club membership detail",
+    ),
+    path(
+        "club/<str:club_slug>/project-members/",
+        views.ProjectClubMembersView.as_view(),
+        name="project club members",
     ),
 ]
 

@@ -1,73 +1,56 @@
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import DashboardCard from './DashboardCard';
-import { Task, fetchUserTasks } from '../api/taskApi';
-import { useAuthCtx } from '../../auth/AuthProvider';
+import { Task } from '../api/taskApi';
+import { addRecentTask } from '../../../shared/lib/recentTasks';
+import { useTaskContext } from '../context/TaskContext';
 
-// Color schemes for clubs and projects
-const CLUB_COLORS = {
-  'Monash Judo': '#8B5CF6', // Purple
-  'Chess Club': '#10B981', // Green
-  'default': '#6B7280' // Gray
-};
-
-const PROJECT_COLORS = {
-  'UniGames Project': '#F59E0B', // Amber
-  'Chess Club Website': '#3B82F6', // Blue
-  'default': '#EF4444' // Red
+// Generate random colors for clubs and projects
+const generateRandomColor = () => {
+  const colors = [
+    '#8B5CF6', // Purple
+    '#10B981', // Green
+    '#F59E0B', // Amber
+    '#3B82F6', // Blue
+    '#EF4444', // Red
+    '#EC4899', // Pink
+    '#06B6D4', // Cyan
+    '#84CC16', // Lime
+    '#F97316', // Orange
+    '#6366F1', // Indigo
+    '#14B8A6', // Teal
+    '#A855F7', // Violet
+    '#22C55E', // Emerald
+    '#F43F5E', // Rose
+    '#0EA5E9', // Sky
+    '#8B5A2B', // Brown
+    '#64748B', // Slate
+    '#DC2626', // Red-600
+    '#059669', // Green-600
+    '#7C3AED'  // Violet-600
+  ];
+  return colors[Math.floor(Math.random() * colors.length)];
 };
 
 export default function MyCalendar() {
-  const { user } = useAuthCtx();
-  const [tasks, setTasks] = useState<Task[]>([]);
+  const { tasks, loading } = useTaskContext();
   const [currentDate, setCurrentDate] = useState(new Date());
-  const [loading, setLoading] = useState(true);
   const [hoveredTask, setHoveredTask] = useState<Task | null>(null);
+  const [mousePosition, setMousePosition] = useState({ x: 0, y: 0 });
   const [customColors, setCustomColors] = useState<{
     clubs: Record<string, string>;
     projects: Record<string, string>;
   }>({
-    clubs: { ...CLUB_COLORS },
-    projects: { ...PROJECT_COLORS }
+    clubs: {},
+    projects: {}
   });
-  
+
   const monthNames = [
     'January', 'February', 'March', 'April', 'May', 'June',
     'July', 'August', 'September', 'October', 'November', 'December'
   ];
 
   const daysOfWeek = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-
-  // Load tasks
-  const loadTasks = async () => {
-    if (!user?.username) return;
-    
-    try {
-      setLoading(true);
-      const fetchedTasks = await fetchUserTasks(user.username);
-      setTasks(fetchedTasks);
-    } catch (error) {
-      console.error('Failed to load tasks:', error);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    loadTasks();
-  }, [user]);
-
-  // Listen for task status changes
-  useEffect(() => {
-    const handleTaskStatusChange = () => {
-      loadTasks();
-    };
-
-    window.addEventListener('taskStatusChanged', handleTaskStatusChange);
-    
-    return () => {
-      window.removeEventListener('taskStatusChanged', handleTaskStatusChange);
-    };
-  }, [user]);
 
   // Get the first day of the month and total days
   const firstDayOfMonth = new Date(currentDate.getFullYear(), currentDate.getMonth(), 1);
@@ -77,12 +60,12 @@ export default function MyCalendar() {
 
   // Generate calendar days
   const calendarDays = [];
-  
+
   // Add empty cells for days before the first day of the month
   for (let i = 0; i < startingDayIndex; i++) {
     calendarDays.push(null);
   }
-  
+
   // Add all days of the month
   for (let day = 1; day <= totalDays; day++) {
     calendarDays.push(day);
@@ -90,18 +73,53 @@ export default function MyCalendar() {
 
   // Get tasks for a specific date
   const getTasksForDate = (day: number) => {
-    const dateStr = new Date(currentDate.getFullYear(), currentDate.getMonth(), day).toISOString().split('T')[0];
-    return tasks.filter(task => task.task_due_date === dateStr);
+    // Create date in local timezone
+    const targetDate = new Date(currentDate.getFullYear(), currentDate.getMonth(), day);
+    const dateStr = `${targetDate.getFullYear()}-${String(targetDate.getMonth() + 1).padStart(2, '0')}-${String(targetDate.getDate()).padStart(2, '0')}`;
+
+    const tasksForDay = tasks.filter(task => {
+      // Handle different date formats more robustly
+      if (!task.task_due_date) return false;
+
+      const dueDate = task.task_due_date as string;
+      let taskDateStr = dueDate;
+
+      // If the date includes time, extract just the date part
+      if (dueDate?.includes('T')) {
+        taskDateStr = dueDate.split('T')[0] ?? dueDate;
+      }
+
+
+      return taskDateStr === dateStr;
+    });
+
+    return tasksForDay;
   };
 
   // Get color for club (border)
   const getClubColor = (clubName: string) => {
-    return customColors.clubs[clubName] || customColors.clubs.default;
+    if (!customColors.clubs[clubName]) {
+      const newColor = generateRandomColor();
+      setCustomColors(prev => ({
+        clubs: Object.assign({}, prev.clubs, { [clubName]: newColor }),
+        projects: prev.projects
+      }));
+      return newColor;
+    }
+    return customColors.clubs[clubName];
   };
 
   // Get color for project (fill)
   const getProjectColor = (projectName: string) => {
-    return customColors.projects[projectName] || customColors.projects.default;
+    if (!customColors.projects[projectName]) {
+      const newColor = generateRandomColor();
+      setCustomColors(prev => ({
+        clubs: prev.clubs,
+        projects: Object.assign({}, prev.projects, { [projectName]: newColor })
+      }));
+      return newColor;
+    }
+    return customColors.projects[projectName];
   };
 
   // Change club color
@@ -163,7 +181,7 @@ export default function MyCalendar() {
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
           </svg>
         </button>
-        
+
         <div className="flex items-center space-x-4">
           <h4 className="text-lg font-medium text-gray-900">
             {monthNames[currentDate.getMonth()]} {currentDate.getFullYear()}
@@ -175,7 +193,7 @@ export default function MyCalendar() {
             Today
           </button>
         </div>
-        
+
         <button
           onClick={goToNextMonth}
           className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
@@ -185,7 +203,7 @@ export default function MyCalendar() {
           </svg>
         </button>
       </div>
-      
+
       {/* Days of week header */}
       <div className="grid grid-cols-7 gap-1 mb-2">
         {daysOfWeek.map((day) => (
@@ -194,7 +212,7 @@ export default function MyCalendar() {
           </div>
         ))}
       </div>
-      
+
       {/* Calendar grid */}
       <div className="grid grid-cols-7 gap-1">
         {calendarDays.map((day, index) => {
@@ -209,46 +227,56 @@ export default function MyCalendar() {
           return (
             <div
               key={`day-${day}`}
-              className={`h-20 p-1 border border-gray-100 rounded-lg ${
-                isToday ? 'bg-blue-50 border-blue-200' : ''
-              }`}
+              className={`h-24 p-1 border border-gray-100 rounded-lg flex flex-col ${isToday ? 'bg-blue-50 border-blue-200' : ''
+                }`}
             >
-              <div className={`text-sm font-medium mb-1 ${
-                isToday ? 'text-blue-600' : isSunday ? 'text-red-500' : 'text-gray-900'
-              }`}>
+              <div className={`text-sm font-medium mb-1 flex-shrink-0 ${isToday ? 'text-blue-600' : isSunday ? 'text-red-500' : 'text-gray-900'
+                }`}>
                 {day}
               </div>
-              
+
               {/* Tasks for this day */}
-              <div className="space-y-1">
-                {tasksForDay.slice(0, 1).map((task) => (
+              <div className="flex-1 overflow-hidden space-y-0.5">
+                {tasksForDay.slice(0, 3).map((task) => (
                   <div
                     key={task.id}
                     className="relative group"
-                    onMouseEnter={() => setHoveredTask(task)}
+                    onMouseEnter={(e) => {
+                      setHoveredTask(task);
+                      setMousePosition({ x: e.clientX, y: e.clientY });
+                    }}
                     onMouseLeave={() => setHoveredTask(null)}
                   >
                     <div
-                      className="text-xs p-1 rounded truncate text-white font-medium cursor-pointer transition-all duration-200 hover:scale-105"
+                      className="text-xs px-1 py-0.5 rounded text-white font-medium cursor-pointer transition-all duration-200 hover:scale-105 overflow-hidden"
                       style={{
-                        backgroundColor: getProjectColor(task.task_project || task.task_project),
-                        border: `4px solid ${getClubColor(task.club_name)}`,
-                        borderRightWidth: '8px'
+                        backgroundColor: getProjectColor(task.task_project_name || task.task_project),
+                        border: `2px solid ${getClubColor(task.club_name)}`,
+                        borderRightWidth: '4px',
+                        maxHeight: '20px',
+                        lineHeight: '1.2'
                       }}
-                      title={`${task.task_name} - ${task.task_status}\nClub: ${task.club_name}\nProject: ${task.task_project || task.task_project}`}
+                      title={`${task.task_name} - ${task.task_status}\nClub: ${task.club_name}\nProject: ${task.task_project_name || task.task_project}`}
+                      onClick={() => addRecentTask(task, 'viewed')}
                     >
-                      {task.task_name}
+                      <span className="block truncate">{task.task_name}</span>
                     </div>
-                    
-                    {/* Hover tooltip with color picker */}
-                    {hoveredTask?.id === task.id && (
-                      <div className="absolute z-50 bg-white border border-gray-200 rounded-lg shadow-lg p-3 min-w-64">
+
+                    {/* Hover tooltip with color picker - rendered via portal */}
+                    {hoveredTask?.id === task.id && createPortal(
+                      <div className="fixed z-[9999] bg-white border border-gray-200 rounded-lg shadow-lg p-3 min-w-64"
+                        style={{
+                          top: mousePosition.y + 10,
+                          left: mousePosition.x + 10,
+                          maxWidth: '300px',
+                          pointerEvents: 'auto'
+                        }}>
                         <div className="space-y-2">
                           <div>
                             <h4 className="font-medium text-gray-900">{task.task_name}</h4>
                             <p className="text-xs text-gray-500">{task.task_status}</p>
                           </div>
-                          
+
                           <div className="space-y-2">
                             <div>
                               <label className="text-xs font-medium text-gray-700">Club Color (Border)</label>
@@ -262,30 +290,31 @@ export default function MyCalendar() {
                                 <span className="text-xs text-gray-600">{task.club_name}</span>
                               </div>
                             </div>
-                            
+
                             <div>
                               <label className="text-xs font-medium text-gray-700">Project Color (Fill)</label>
                               <div className="flex items-center space-x-2 mt-1">
                                 <input
                                   type="color"
-                                  value={getProjectColor(task.task_project || task.task_project)}
-                                  onChange={(e) => changeProjectColor(task.task_project || task.task_project, e.target.value)}
+                                  value={getProjectColor(task.task_project_name || task.task_project)}
+                                  onChange={(e) => changeProjectColor(task.task_project_name || task.task_project, e.target.value)}
                                   className="w-6 h-6 rounded border"
                                 />
                                 <span className="text-xs text-gray-600">
-                                  {task.task_project || task.task_project}
+                                  {task.task_project_name || task.task_project}
                                 </span>
                               </div>
                             </div>
                           </div>
                         </div>
-                      </div>
+                      </div>,
+                      document.body
                     )}
                   </div>
                 ))}
-                {tasksForDay.length > 1 && (
+                {tasksForDay.length > 3 && (
                   <div className="text-xs text-gray-500 text-center">
-                    +{tasksForDay.length - 1} more
+                    +{tasksForDay.length - 3} more
                   </div>
                 )}
               </div>

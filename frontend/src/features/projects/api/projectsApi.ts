@@ -1,3 +1,4 @@
+import { Task, User } from '@/features/auth/types';
 import { api } from '../../../shared/lib/api';
 
 export interface ProjectMembership {
@@ -10,7 +11,7 @@ export interface ProjectMembership {
 export interface Project {
     id: number;
     project_name: string;
-    projet_desc: string;
+    project_desc: string;
     club: string;
     club_slug?: string;
 }
@@ -68,7 +69,7 @@ export const fetchUserProjects = async (username: string): Promise<ProjectWithRo
                 const projectWithRole: ProjectWithRole = {
                     id: projectDetails.id,
                     project_name: projectDetails.project_name,
-                    projet_desc: projectDetails.project_desc, // Fixed: use project_desc from API
+                    project_desc: projectDetails.project_desc, // Fixed: use project_desc from API
                     club: projectDetails.club, // This will be the club name from the API
                     user_role: membership.user_role,
                     isAdmin,
@@ -117,3 +118,8 @@ export const fetchClubSlug = async (clubName: string): Promise<string | null> =>
         return null;
     }
 };
+
+export async function postUserTask(task: Partial<Task>): Promise<Task> {
+    const response = await api.post(`club/${task.club_slug}/${task.task_project_id}/tasks/`, task)
+    return response.data
+}
