@@ -99,6 +99,77 @@ class IsOwner(permissions.BasePermission):
         return view.kwargs.get("username") == request.user.username
 
 
+class IsTaskOwnerOrProjectAdmin(permissions.BasePermission):
+    """
+    Permission for subtask management:
+    - User assigned to the parent task can manage its subtasks
+    - Project admins can manage subtasks
+    - Club admins can manage subtasks
+    """
+
+    def has_permission(self, request, view):
+        if not request.user.is_authenticated:
+            return False
+
+        club_slug = view.kwargs.get("club_slug")
+        project_id = view.kwargs.get("project_id")
+        task_pk = view.kwargs.get("task_pk")
+
+        if not all([club_slug, project_id, task_pk]):
+            return False
+
+        try:
+            from main.models import Club, Project, Task
+
+            club = Club.objects.get(club_slug=club_slug)
+            project = Project.objects.get(id=project_id, club=club)
+            parent_task = Task.objects.get(id=task_pk, task_project=project)
+
+            # Check if user is assigned to the parent task
+            if parent_task.task_user == request.user:
+                return True
+
+            # Check if user is a club admin
+            is_club_admin = self._is_club_admin(request.user, club)
+            if is_club_admin:
+                return True
+
+            # Check if user is a project admin
+            is_project_admin = self._is_project_admin(request.user, project)
+            if is_project_admin:
+                return True
+
+            print(
+                f"Permission denied: User {request.user.username} is not assigned to task {task_pk}, "
+                f"not a project admin, and not a club admin"
+            )
+            return False
+
+        except (Club.DoesNotExist, Project.DoesNotExist, Task.DoesNotExist) as e:
+            print(f"Permission denied: {str(e)}")
+            return False
+
+    def _is_club_admin(self, user, club):
+        """Check if user is a club admin"""
+        try:
+            from main.models import Membership
+
+            membership = Membership.objects.get(user=user, club=club)
+            return membership.roles.filter(role_name="admin").exists()
+        except Membership.DoesNotExist:
+            return False
+
+    def _is_project_admin(self, user, project):
+        """Check if user is a project admin"""
+        try:
+            from main.models import ProjectMembership
+
+            membership = ProjectMembership.objects.get(user=user, project=project)
+            return membership.user_role.filter(role_name="admin").exists()
+        except ProjectMembership.DoesNotExist:
+            return False
+
+
 # =============================================================================
 # BASIC ROLE PERMISSIONS
 # =============================================================================

@@ -8,6 +8,7 @@ import { createPortal } from 'react-dom';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faChevronDown } from '@fortawesome/free-solid-svg-icons';
 import { postUserTask } from '../api/projectsApi';
+import { enrichTasksWithSubtasks } from '../../taskviews/api/tasksAPI';
 
 interface ProjectTasksTabProps {
   projectId: number;
@@ -31,7 +32,9 @@ export const ProjectTasksTab: React.FC<ProjectTasksTabProps> = ({ projectId, pro
       setLoading(true);
       // Fetch all tasks for this specific project
       const response = await api.get(`club/${clubSlug}/${projectId}/tasks/`);
-      setTasks(response.data);
+      // Enrich tasks with full subtask data
+      const enrichedTasks = await enrichTasksWithSubtasks(response.data);
+      setTasks(enrichedTasks);
     } catch (error) {
       console.error('Error fetching project tasks:', error);
       setTasks([]);

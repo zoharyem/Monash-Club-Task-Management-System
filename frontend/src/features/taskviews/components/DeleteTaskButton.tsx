@@ -90,20 +90,50 @@ interface DeletePopupProps {
 }
 
 function DeletePopup({ task, onClose, onApply }: DeletePopupProps) {
+  const hasSubtasks = task.task_subtasks && task.task_subtasks.length > 0;
+  const subtaskCount = hasSubtasks ? task.task_subtasks.length : 0;
+
   return (
     createPortal(
       <>
         <div className="fixed inset-0 backdrop-blur-lg flex items-center justify-center z-50 ">
-          <div className="flex flex-col items-center g-white p-8 rounded-lg shadow-lg bg-gray-200 hover:bg-gray-50 text-black border border-black" >
-            <div className="flex text-center content-center items-center justify-center">
-              <h3 className="font-semibold text-xl">Are you sure you want to delete <br /> <span className="text-blue-500">{task.task_name}</span></h3>
+          <div className="flex flex-col items-center g-white p-8 rounded-lg shadow-lg bg-gray-200 hover:bg-gray-50 text-black border border-black max-w-md" >
+            <div className="flex text-center content-center items-center justify-center mb-4">
+              <h3 className="font-semibold text-xl">Are you sure you want to delete <br /> <span className="text-blue-500">{task.task_name}</span>?</h3>
             </div>
-            <div className="items-center justify-center">
+            <div className="items-center justify-center mb-4">
               <p className="text-[10px] text-gray-700">{`Assigned to: ${task.task_user}`}</p>
             </div>
-            <div className="flex items-center gap-1 pr-2">
-              <button className="border border-black bg-red-500 hover:bg-red-300 rounded-md w-24" onClick={() => onApply(task)}>Yes, Delete</button>
-              <button className="border border-black bg-blue-400 hover:bg-blue-200 rounded-md w-24" onClick={() => onClose()}>No</button>
+
+            {/* Warning about subtasks */}
+            {hasSubtasks && (
+              <div className="w-full mb-4 p-3 bg-red-50 border-2 border-red-300 rounded-lg">
+                <p className="text-sm font-semibold text-red-800 mb-2">
+                  ⚠️ Warning: This will also delete {subtaskCount} subtask{subtaskCount !== 1 ? 's' : ''}!
+                </p>
+                <div className="space-y-1 max-h-32 overflow-y-auto">
+                  {task.task_subtasks.map((subtask, index) => (
+                    <p key={index} className="text-xs text-red-700 pl-2">
+                      • {subtask.task_name}
+                    </p>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <div className="flex items-center gap-2">
+              <button
+                className="border border-black bg-red-500 hover:bg-red-300 rounded-md px-4 py-2 font-semibold"
+                onClick={() => onApply(task)}
+              >
+                Yes, Delete {hasSubtasks ? 'All' : ''}
+              </button>
+              <button
+                className="border border-black bg-blue-400 hover:bg-blue-200 rounded-md px-4 py-2 font-semibold"
+                onClick={() => onClose()}
+              >
+                Cancel
+              </button>
             </div>
           </div>
         </div>

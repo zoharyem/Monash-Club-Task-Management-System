@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { getUserProjects, getUserTasks, getUserMemeberships } from "../api/tasksAPI";
+import { getUserProjects, getUserTasks, getUserMemeberships, enrichTasksWithSubtasks } from "../api/tasksAPI";
 import { KanBanList, TaskList } from "../components/TaskLists";
 import { User, Task, Club, Project, Membership, TaskStatus, taskStatuses } from "../../auth/types";
 import { faCheck } from "@fortawesome/free-solid-svg-icons";
@@ -11,7 +11,8 @@ export function useFetchData<T>(
   getter: (user: User) => Promise<T[]>,
   setter: (data: T[]) => void,
   user: User | null,
-  loginSignal: boolean
+  loginSignal: boolean,
+  enricher?: (data: T[]) => Promise<T[]>
 ) {
   useEffect(() => {
     if (!user) {
@@ -20,7 +21,11 @@ export function useFetchData<T>(
     }
     const fetchData = async () => {
       try {
-        const ret = await getter(user);
+        let ret = await getter(user);
+        // If an enricher function is provided, enrich the data
+        if (enricher) {
+          ret = await enricher(ret);
+        }
         setter(ret);
         console.log("Fetched:", ret);
       } catch (err) {
@@ -43,7 +48,7 @@ export default function TaskPage() {
 
   const { user, isAuthenticated } = useAuthCtx();
 
-  useFetchData(getUserTasks, setTaskData, user, isAuthenticated);
+  useFetchData(getUserTasks, setTaskData, user, isAuthenticated, enrichTasksWithSubtasks as any);
   useFetchData(getUserMemeberships, setMembershipData, user, isAuthenticated);
   useFetchData(getUserProjects, setProjectData, user, isAuthenticated);
 
@@ -52,7 +57,9 @@ export default function TaskPage() {
     if (user) {
       try {
         const tasks = await getUserTasks(user);
-        setTaskData(tasks);
+        // Enrich tasks with full subtask data
+        const enrichedTasks = await enrichTasksWithSubtasks(tasks);
+        setTaskData(enrichedTasks);
       } catch (err) {
         console.error('Failed to refresh tasks:', err);
       }

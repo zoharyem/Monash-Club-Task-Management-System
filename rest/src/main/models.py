@@ -173,6 +173,18 @@ class Task(models.Model):
     def __str__(self):
         return f"Task: {self.task_name}\n Due: {self.task_due_date}\n Description: {self.task_desc}\n"
 
+    def delete(self, *args, **kwargs):
+        """Override delete to cascade deletion to all subtasks"""
+        # Get all subtasks before deleting parent
+        subtasks = self.task_subtasks.all()
+
+        # Delete all subtasks
+        for subtask in subtasks:
+            subtask.delete()
+
+        # Call parent delete method
+        super().delete(*args, **kwargs)
+
     class Meta:
         constraints = [
             models.CheckConstraint(

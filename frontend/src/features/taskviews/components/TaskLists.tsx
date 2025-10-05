@@ -19,6 +19,14 @@ interface TaskProps {
   task: Task;
   isAdminView?: boolean
   onTaskModified?: () => void;
+  parentTask?: Task; // For subtasks, reference to parent
+}
+
+interface SubtaskCardProps {
+  subtask: Task;
+  parentTask: Task;
+  isAdminView?: boolean;
+  onTaskModified?: () => void;
 }
 
 export const statusColourMap = (status: TaskStatus): { base: string; border: string; header: string, bg: string, text: string } => {
@@ -34,10 +42,79 @@ export const statusColourMap = (status: TaskStatus): { base: string; border: str
   }
 };
 
+// Helper function to filter out subtasks from the main task list
+const filterOutSubtasks = (tasks: Task[]): Task[] => {
+  const allSubtaskIds = new Set<number>();
+
+  // Collect all subtask IDs
+  tasks.forEach(task => {
+    if (task.task_subtasks && task.task_subtasks.length > 0) {
+      task.task_subtasks.forEach(subtask => {
+        allSubtaskIds.add(subtask.id);
+      });
+    }
+  });
+
+  // Filter out tasks that are subtasks
+  return tasks.filter(task => !allSubtaskIds.has(task.id));
+};
+
 const getMatchingTaskStatuses = (taskData: Task[], status: TaskStatus): Task[] => {
-  return taskData.filter((task) => task.task_status === status)
+  // First filter out subtasks, then filter by status
+  const parentTasksOnly = filterOutSubtasks(taskData);
+  return parentTasksOnly.filter((task) => task.task_status === status);
 }
 
+// Subtask Card Component - compact version for displaying inside parent tasks
+function SubtaskCard({ subtask, parentTask, isAdminView, onTaskModified }: SubtaskCardProps) {
+  const [showInspectPopup, setShowInspectPopup] = useState(false);
+  const [currentStatus, setCurrentStatus] = useState(subtask.task_status);
+  const { user } = useAuthCtx();
+
+  const handleSubtaskClick = (e: React.MouseEvent) => {
+    e.stopPropagation(); // Prevent parent card click
+    addRecentTask(subtask as any, 'viewed');
+    setShowInspectPopup(true);
+  };
+
+  const handleStatusChange = async (newStatus: TaskStatus) => {
+    try {
+      if (!user) return;
+      await patchTask(user, subtask, { task_status: newStatus });
+      setCurrentStatus(newStatus);
+      if (onTaskModified) onTaskModified();
+    } catch (err) {
+      console.error("Failed to change subtask status", err);
+    }
+  };
+
+  const statusColors = statusColourMap(subtask.task_status);
+
+  return (
+    <>
+      <div
+        className="w-full text-left bg-gray-50 border border-gray-300 rounded px-2 py-1.5 hover:bg-gray-100 cursor-pointer transition-colors text-xs"
+        onClick={handleSubtaskClick}
+      >
+        <div className="flex items-center justify-between gap-2">
+          <span className="font-medium text-gray-700 truncate flex-1">{subtask.task_name}</span>
+          <span className={`px-1.5 py-0.5 rounded text-[10px] font-medium ${statusColors.bg} ${statusColors.text} whitespace-nowrap`}>
+            {subtask.task_status}
+          </span>
+        </div>
+      </div>
+
+      {showInspectPopup && (
+        <InspectTaskPopup
+          task={{ ...subtask, task_status: currentStatus }}
+          parentTask={parentTask}
+          onClose={() => setShowInspectPopup(false)}
+          onStatusChange={handleStatusChange}
+        />
+      )}
+    </>
+  );
+}
 
 export function KanBanList({ status, taskData, isAdminView = false, onTaskModified }: TaskListProps) {
   if (!taskData) return <>Loading</>;
@@ -101,6 +178,8 @@ export function KanBanTaskComponent({ task, isAdminView, onTaskModified }: TaskP
     }
   };
 
+  const hasSubtasks = task.task_subtasks && task.task_subtasks.length > 0;
+
   return (
     <>
       <div
@@ -119,6 +198,24 @@ export function KanBanTaskComponent({ task, isAdminView, onTaskModified }: TaskP
           <p className="text-[8px] text-gray-900">{`Assigned to: ${task.task_user}`}</p> :
           <p className="text-[8px] text-gray-700">{`${task.club_name} - ${task.task_project}`}</p>)}
         <p className="text-[10px] text-gray-700">{task.task_desc}</p>
+
+        {/* Subtasks Section */}
+        {hasSubtasks && (
+          <div className="mt-2 pt-2 border-t border-gray-200 space-y-1" onClick={(e) => e.stopPropagation()}>
+            <div className="text-[9px] text-gray-500 font-semibold uppercase mb-1">
+              Subtasks ({task.task_subtasks.length})
+            </div>
+            {task.task_subtasks.map((subtask) => (
+              <SubtaskCard
+                key={subtask.id}
+                subtask={subtask}
+                parentTask={task}
+                isAdminView={isAdminView}
+                onTaskModified={onTaskModified}
+              />
+            ))}
+          </div>
+        )}
       </div>
 
       {showInspectPopup && (
@@ -153,23 +250,45 @@ export function ListTaskComponent({ task, isAdminView, onTaskModified }: TaskPro
     }
   };
 
+  const hasSubtasks = task.task_subtasks && task.task_subtasks.length > 0;
+
   return (
     <>
       <div
-        className="flex items-center justify-between w-full bg-white text-blue-500 border-b border border-black-500 rounded-md p-2 hover:bg-gray-50 cursor-pointer"
+        className="flex flex-col w-full bg-white text-blue-500 border-b border border-black-500 rounded-md p-2 hover:bg-gray-50 cursor-pointer"
         data-task-id={task.id}
         onClick={handleTaskClick}
       >
-        <div className="flex flex-col flex-1">
-          <div className="flex items-center gap-2">
-            <h3 className="font-medium text-sm text-gray-800">{task.task_name}</h3>
-            {isAdminView && (<span className="text-sm text-gray-600">{`- ${task.club_name} - ${task.task_project}`}</span>)}
+        <div className="flex items-center justify-between">
+          <div className="flex flex-col flex-1">
+            <div className="flex items-center gap-2">
+              <h3 className="font-medium text-sm text-gray-800">{task.task_name}</h3>
+              {isAdminView && (<span className="text-sm text-gray-600">{`- ${task.club_name} - ${task.task_project}`}</span>)}
+            </div>
+            <p className="text-[11px] text-gray-600 truncate">{task.task_desc}</p>
           </div>
-          <p className="text-[11px] text-gray-600 truncate">{task.task_desc}</p>
+          <div onClick={(e) => e.stopPropagation()}>
+            <AddSubtaskButton task={task} onTaskModified={onTaskModified} />
+          </div>
         </div>
-        <div onClick={(e) => e.stopPropagation()}>
-          <AddSubtaskButton task={task} onTaskModified={onTaskModified} />
-        </div>
+
+        {/* Subtasks Section */}
+        {hasSubtasks && (
+          <div className="mt-2 pt-2 border-t border-gray-200 space-y-1" onClick={(e) => e.stopPropagation()}>
+            <div className="text-[9px] text-gray-500 font-semibold uppercase mb-1">
+              Subtasks ({task.task_subtasks.length})
+            </div>
+            {task.task_subtasks.map((subtask) => (
+              <SubtaskCard
+                key={subtask.id}
+                subtask={subtask}
+                parentTask={task}
+                isAdminView={isAdminView}
+                onTaskModified={onTaskModified}
+              />
+            ))}
+          </div>
+        )}
       </div>
 
       {showInspectPopup && (
@@ -303,6 +422,7 @@ export function AddSubtaskPopup({
     task_due_date: dueDate,
     task_project: parentTask.task_project,
     club_name: parentTask.club_name,
+    username: parentTask.task_user, // Subtask must have same assignee as parent
   };
 
   const handleApply = () => {
@@ -335,6 +455,26 @@ export function AddSubtaskPopup({
           </h2>
           <p className="text-sm text-gray-500">{parentTask.club_name}</p>
           <p className="text-sm text-gray-500">{parentTask.task_project}</p>
+
+          {/* Assignee Info */}
+          <div className="mt-2 p-2 bg-blue-50 border border-blue-200 rounded">
+            <p className="text-xs text-blue-700">
+              <strong>Assigned to:</strong> {parentTask.task_user}
+            </p>
+            <p className="text-xs text-blue-600 mt-1">
+              Subtasks automatically inherit the parent task's assignee
+            </p>
+          </div>
+
+          {/* Parent Due Date Info */}
+          <div className="mt-2 p-2 bg-amber-50 border border-amber-200 rounded">
+            <p className="text-xs text-amber-700">
+              <strong>Parent task due date:</strong> {parentTask.task_due_date}
+            </p>
+            <p className="text-xs text-amber-600 mt-1">
+              ⚠️ Subtasks must be due on or before the parent task's due date
+            </p>
+          </div>
         </div>
 
         {/* Status selector */}
@@ -416,6 +556,7 @@ interface InspectTaskPopupProps {
   task: Task;
   onClose: () => void;
   onStatusChange: (newStatus: TaskStatus) => void;
+  parentTask?: Task; // Optional parent task for subtasks
 }
 
 
@@ -495,6 +636,7 @@ export function InspectTaskPopup({
   task,
   onClose,
   onStatusChange,
+  parentTask,
 }: InspectTaskPopupProps) {
   const [statusOpen, setStatusOpen] = useState(false);
 
@@ -512,6 +654,13 @@ export function InspectTaskPopup({
       <div className="absolute top-0 right-0 h-full w-96 bg-white shadow-2xl p-6 flex flex-col gap-6 border-l border-gray-200">
         <div className="flex flex-col gap-2">
           <div className="space-y-1">
+            {/* Show parent task if this is a subtask */}
+            {parentTask && (
+              <div className="mb-2 p-2 bg-blue-50 border border-blue-200 rounded-lg">
+                <p className="text-xs text-blue-600 font-semibold uppercase">Subtask of:</p>
+                <p className="text-sm text-blue-800 font-medium">{parentTask.task_name}</p>
+              </div>
+            )}
             <h2 className="text-2xl font-semibold text-gray-900 truncate">
               {task.task_name}
             </h2>
