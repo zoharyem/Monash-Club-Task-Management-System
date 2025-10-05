@@ -106,18 +106,18 @@ export default function TaskPage() {
               title: "Kanban",
               content:
                 <div className="flex flex-1 justify-evenly gap-4">
-                  <KanBanList status="todo" taskData={filteredTasks} onRefresh={refreshTasks} />
-                  <KanBanList status="in-progress" taskData={filteredTasks} onRefresh={refreshTasks} />
-                  <KanBanList status="done" taskData={filteredTasks} onRefresh={refreshTasks} />
+                  <KanBanList status="todo" taskData={filteredTasks} onTaskModified={refreshTasks} />
+                  <KanBanList status="in-progress" taskData={filteredTasks} onTaskModified={refreshTasks} />
+                  <KanBanList status="done" taskData={filteredTasks} onTaskModified={refreshTasks} />
                 </div>
             }, {
               id: "tasks",
               title: "Tasks",
               content:
                 <div className="flex flex-col gap-2">
-                  <TaskList status="todo" taskData={filteredTasks} onRefresh={refreshTasks} />
-                  <TaskList status="in-progress" taskData={filteredTasks} onRefresh={refreshTasks} />
-                  <TaskList status="done" taskData={filteredTasks} onRefresh={refreshTasks} />
+                  <TaskList status="todo" taskData={filteredTasks} onTaskModified={refreshTasks} />
+                  <TaskList status="in-progress" taskData={filteredTasks} onTaskModified={refreshTasks} />
+                  <TaskList status="done" taskData={filteredTasks} onTaskModified={refreshTasks} />
                 </div>
             }
           ]}>

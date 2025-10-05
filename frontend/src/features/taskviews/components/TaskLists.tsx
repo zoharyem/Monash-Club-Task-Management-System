@@ -12,11 +12,13 @@ interface TaskListProps {
   status: TaskStatus;
   taskData: Task[];
   isAdminView?: boolean
+  onTaskModified?: () => void;
 }
 
 interface TaskProps {
   task: Task;
   isAdminView?: boolean
+  onTaskModified?: () => void;
 }
 
 export const statusColourMap = (status: TaskStatus): { base: string; border: string; header: string, bg: string, text: string } => {
@@ -37,11 +39,11 @@ const getMatchingTaskStatuses = (taskData: Task[], status: TaskStatus): Task[] =
 }
 
 
-export function KanBanList({ status, taskData, isAdminView = false }: TaskListProps) {
+export function KanBanList({ status, taskData, isAdminView = false, onTaskModified }: TaskListProps) {
   if (!taskData) return <>Loading</>;
   const matchingTasks: Task[] = getMatchingTaskStatuses(taskData, status)
   console.log(`MATCHING TASKS: ${matchingTasks}`)
-  const KanBanTaskComponents = getKanBanTaskComponents(matchingTasks, isAdminView);
+  const KanBanTaskComponents = getKanBanTaskComponents(matchingTasks, isAdminView, onTaskModified);
 
   const listColour = statusColourMap(status);
 
@@ -59,10 +61,10 @@ export function KanBanList({ status, taskData, isAdminView = false }: TaskListPr
   );
 }
 
-export function TaskList({ status, taskData, onRefresh }: TaskListProps) {
+export function TaskList({ status, taskData, onTaskModified }: TaskListProps) {
   if (!taskData) return <>Loading</>;
   const matchingTasks: Task[] = getMatchingTaskStatuses(taskData, status)
-  const listTaskComponents = getListTaskComponents(matchingTasks);
+  const listTaskComponents = getListTaskComponents(matchingTasks, onTaskModified);
   const listColour = statusColourMap(status);
   return (
     <div className={`flex flex-col min-h-0 border ${listColour.base} ${listColour.border} rounded-lg`}>
@@ -78,7 +80,7 @@ export function TaskList({ status, taskData, onRefresh }: TaskListProps) {
   );
 }
 
-export function KanBanTaskComponent({ task, isAdminView}: TaskProps) {
+export function KanBanTaskComponent({ task, isAdminView, onTaskModified }: TaskProps) {
   return (
     <div
       className="w-full text-left bg-white text-blue-500 border border-black-500 rounded-md p-2 hover:bg-gray-50"
@@ -88,49 +90,50 @@ export function KanBanTaskComponent({ task, isAdminView}: TaskProps) {
       <div className="flex items-center justify-between">
         <h3 className="font-semibold text-xs">{task.task_name}</h3>
         <div className="flex items-center gap-1 pr-2">
-        <AddSubtaskButton task={task} />
-        <InspectTaskButton task={task} />
-        { isAdminView && <DeleteTaskButton task={task} />}
+          <AddSubtaskButton task={task} onTaskModified={onTaskModified} />
+          <InspectTaskButton task={task} onTaskModified={onTaskModified} />
+          {isAdminView && <DeleteTaskButton task={task} onTaskModified={onTaskModified} />}
         </div>
       </div>
-      {(isAdminView? 
-        <p className="text-[8px] text-gray-900">{`Assigned to: ${task.task_user}`}</p>:
+      {(isAdminView ?
+        <p className="text-[8px] text-gray-900">{`Assigned to: ${task.task_user}`}</p> :
         <p className="text-[8px] text-gray-700">{`${task.club_name} - ${task.task_project}`}</p>)}
       <p className="text-[10px] text-gray-700">{task.task_desc}</p>
     </div>
   );
 }
 
-export function ListTaskComponent({ task, isAdminView }: TaskProps) {
+export function ListTaskComponent({ task, isAdminView, onTaskModified }: TaskProps) {
   return (
     <div className="flex items-center justify-between w-full bg-white text-blue-500 border-b border border-black-500 rounded-md p-2" data-task-id={task.id}>
       <div className="flex flex-col flex-1">
         <div className="flex items-center gap-2">
           <h3 className="font-medium text-sm text-gray-800">{task.task_name}</h3>
-          { isAdminView && (<span className="text-sm text-gray-600">{`- ${task.club_name} - ${task.task_project}`}</span>)}
+          {isAdminView && (<span className="text-sm text-gray-600">{`- ${task.club_name} - ${task.task_project}`}</span>)}
         </div>
         <p className="text-[11px] text-gray-600 truncate">{task.task_desc}</p>
       </div>
-      <AddSubtaskButton task={task} />
-      <InspectTaskButton task={task} />
+      <AddSubtaskButton task={task} onTaskModified={onTaskModified} />
+      <InspectTaskButton task={task} onTaskModified={onTaskModified} />
     </div>
   );
 }
 
-function getKanBanTaskComponents(filteredTasks: Task[], isAdminView: boolean) {
+function getKanBanTaskComponents(filteredTasks: Task[], isAdminView: boolean, onTaskModified?: () => void) {
   return filteredTasks.map((task, index) => (
-    <KanBanTaskComponent key={index} task={task} isAdminView={isAdminView}/>
+    <KanBanTaskComponent key={index} task={task} isAdminView={isAdminView} onTaskModified={onTaskModified} />
   ));
 }
 
-function getListTaskComponents(filteredTasks: Task[], onRefresh?: () => void) {
+function getListTaskComponents(filteredTasks: Task[], onTaskModified?: () => void) {
   return filteredTasks.map((task, index) => (
-    <ListTaskComponent key={index} task={task} onRefresh={onRefresh} />
+    <ListTaskComponent key={index} task={task} onTaskModified={onTaskModified} />
   ));
 }
 
 interface AddSubtaskButtonProps {
   task: Task;
+  onTaskModified?: () => void;
 }
 
 
@@ -141,7 +144,7 @@ interface AddSubtaskPopupProps {
 }
 
 
-export function AddSubtaskButton({ task: parentTask }: AddSubtaskButtonProps) {
+export function AddSubtaskButton({ task: parentTask, onTaskModified }: AddSubtaskButtonProps) {
   const [showPopup, setShowPopup] = useState(false);
   const [hovering, setHovering] = useState(false);
   const buttonRef = useRef<HTMLButtonElement | null>(null);
@@ -162,7 +165,7 @@ export function AddSubtaskButton({ task: parentTask }: AddSubtaskButtonProps) {
     try {
       if (!user) return;
       await postUserSubtask(user, parentTask, subTask);
-      window.location.reload();
+      if (onTaskModified) onTaskModified();
     } catch (err) {
       console.error("Failed to add subtask:", err);
     }
@@ -220,7 +223,7 @@ export function AddSubtaskPopup({
 }: AddSubtaskPopupProps) {
   const [statusOpen, setStatusOpen] = useState(false);
   const [status, setStatus] = useState<TaskStatus>("todo");
-  const [title, setTitle] = useState("");       
+  const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [dueDate, setDueDate] = useState("");
 
@@ -230,13 +233,13 @@ export function AddSubtaskPopup({
   };
 
   const subTask: Partial<Task> = {
-      task_name: title,           
-      task_status: status,
-      task_desc: description,
-      task_due_date: dueDate,
-      task_project: parentTask.task_project,
-      club_name: parentTask.club_name,
-    };
+    task_name: title,
+    task_status: status,
+    task_desc: description,
+    task_due_date: dueDate,
+    task_project: parentTask.task_project,
+    club_name: parentTask.club_name,
+  };
 
   const handleApply = () => {
     if (!title.trim()) {
@@ -271,31 +274,31 @@ export function AddSubtaskPopup({
         </div>
 
         {/* Status selector */}
-          <div className="relative">
-            <button
-              onClick={() => setStatusOpen(!statusOpen)}
-              className={`px-3 py-1.5 rounded-lg border border-gray-300 bg-${statusColors.bg}-50 text-sm font-medium flex items-center gap-1 hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500 ${statusColors.text}`}
-            >
-              {status}
-              <FontAwesomeIcon icon={faChevronDown} size="xs" />
-            </button>
-            {statusOpen && (
-              <div className="absolute mt-2 w-44 bg-white border border-gray-200 rounded-md shadow-lg z-10 overflow-hidden">
-                {taskStatuses.map((s) => {
-                  const colors = statusColourMap(s);
-                  return (
-                    <button
-                      key={s}
-                      onClick={() => handleStatusSelect(s)}
-                      className={`w-full text-left px-4 py-2 text-sm ${colors.text} ${colors.bg} hover:brightness-95`}
-                    >
-                      {s}
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-          </div>
+        <div className="relative">
+          <button
+            onClick={() => setStatusOpen(!statusOpen)}
+            className={`px-3 py-1.5 rounded-lg border border-gray-300 bg-${statusColors.bg}-50 text-sm font-medium flex items-center gap-1 hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500 ${statusColors.text}`}
+          >
+            {status}
+            <FontAwesomeIcon icon={faChevronDown} size="xs" />
+          </button>
+          {statusOpen && (
+            <div className="absolute mt-2 w-44 bg-white border border-gray-200 rounded-md shadow-lg z-10 overflow-hidden">
+              {taskStatuses.map((s) => {
+                const colors = statusColourMap(s);
+                return (
+                  <button
+                    key={s}
+                    onClick={() => handleStatusSelect(s)}
+                    className={`w-full text-left px-4 py-2 text-sm ${colors.text} ${colors.bg} hover:brightness-95`}
+                  >
+                    {s}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
 
         <div className="space-y-4 text-black">
           {/* Title input */}
@@ -352,7 +355,7 @@ interface InspectTaskPopupProps {
 }
 
 
-export function InspectTaskButton({ task }: { task: Task }) {
+export function InspectTaskButton({ task, onTaskModified }: { task: Task, onTaskModified?: () => void }) {
   const [showInspectPopup, setShowInspectPopup] = useState(false);
   const [hovering, setHovering] = useState(false);
   const [currentStatus, setCurrentStatus] = useState(task.task_status);
@@ -413,7 +416,7 @@ export function InspectTaskButton({ task }: { task: Task }) {
               if (!user) return;
               const updatedTask = await patchTask(user, task, { task_status: newStatus });
               setCurrentStatus(newStatus);
-              window.location.reload();
+              if (onTaskModified) onTaskModified();
             } catch (err) {
               console.error("Failed to change status", err);
             }
@@ -448,17 +451,17 @@ export function InspectTaskPopup({
             <h2 className="text-2xl font-semibold text-gray-900 truncate">
               {task.task_name}
             </h2>
-          <div className="flex flex-col mt-2 space-y-2">
-            <span className="px-2 py-0.5 rounded-full bg-gray-100 text-s text-gray-700">
-              {task.club_name}
-            </span>
-            <span className="px-2 py-0.5 rounded-full bg-gray-100 text-s text-gray-700">
-              {task.task_project}
-            </span>
-            <span className="px-2 py-0.5 rounded-full bg-gray-100 text-s text-gray-700">
-              Assigned to: {task.task_user}
-            </span>
-          </div>
+            <div className="flex flex-col mt-2 space-y-2">
+              <span className="px-2 py-0.5 rounded-full bg-gray-100 text-s text-gray-700">
+                {task.club_name}
+              </span>
+              <span className="px-2 py-0.5 rounded-full bg-gray-100 text-s text-gray-700">
+                {task.task_project}
+              </span>
+              <span className="px-2 py-0.5 rounded-full bg-gray-100 text-s text-gray-700">
+                Assigned to: {task.task_user}
+              </span>
+            </div>
           </div>
           <div className="relative">
             <button
