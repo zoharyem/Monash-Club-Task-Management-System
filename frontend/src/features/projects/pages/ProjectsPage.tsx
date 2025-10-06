@@ -30,7 +30,7 @@ const ProjectsPage: React.FC = () => {
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
                     {adminProjects.length > 0 ? (
-                        adminProjects.map((project) => (
+                        adminProjects.map((project) => ( project.archived ? null :
                             <ProjectCard
                                 key={project.id}
                                 project={project}
@@ -52,7 +52,7 @@ const ProjectsPage: React.FC = () => {
 
                 <div className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 shadow-sm">
                     {assignedProjects.length > 0 ? (
-                        assignedProjects.map((project, index) => (
+                        assignedProjects.map((project, index) => ( project.archived ? null :
                             <div key={project.id}>
                                 <ProjectListItem project={project} />
                                 {index < assignedProjects.length - 1 && (

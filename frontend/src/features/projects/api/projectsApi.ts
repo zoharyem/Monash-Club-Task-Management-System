@@ -14,6 +14,7 @@ export interface Project {
     project_desc: string;
     club: string;
     club_slug?: string;
+    archived: boolean;
 }
 
 export interface ProjectWithRole extends Project {
@@ -73,7 +74,8 @@ export const fetchUserProjects = async (username: string): Promise<ProjectWithRo
                     club: projectDetails.club, // This will be the club name from the API
                     user_role: membership.user_role,
                     isAdmin,
-                    projectOwner: isAdmin ? 'You' : undefined
+                    projectOwner: isAdmin ? 'You' : undefined,
+                    archived: projectDetails.archived
                 };
 
                 console.log('Adding project:', projectWithRole);

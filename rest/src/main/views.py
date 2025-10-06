@@ -412,6 +412,9 @@ class ClubProjects(APIView):
 
         if serializer.is_valid():
             project = serializer.save(club=club)
+            TaskStatus.objects.create(task_status_name = "todo", task_status_project=project)
+            TaskStatus.objects.create(task_status_name = "in-progress", task_status_project=project)
+            TaskStatus.objects.create(task_status_name = "done", task_status_project=project)
 
             # Add all club admins as project admins
             from main.models import Membership, ProjectMembership, ProjectRole
@@ -532,9 +535,10 @@ class ProjectListTasksView(APIView):
         print("request:", request)
         project = get_object_or_404(Project, id=project_id)
         data = request.data.copy()
+        t_status = get_object_or_404(TaskStatus, task_status_name=data["task_status"], task_status_project=project_id)
         serializer = TaskSerializer(data=data)
         if serializer.is_valid():
-            task = serializer.save(task_project=project)
+            task = serializer.save(task_project=project, task_status=t_status)
             return Response(serializer.data, status=status.HTTP_201_CREATED)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
