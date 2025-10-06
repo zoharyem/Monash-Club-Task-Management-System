@@ -20,6 +20,7 @@ interface TaskProps {
   isAdminView?: boolean
   onTaskModified?: () => void;
   parentTask?: Task; // For subtasks, reference to parent
+  columnStatus?: TaskStatus;
 }
 
 interface SubtaskCardProps {
@@ -118,15 +119,50 @@ function SubtaskCard({ subtask, parentTask, isAdminView, onTaskModified }: Subta
 }
 
 export function KanBanList({ status, taskData, isAdminView = false, onTaskModified }: TaskListProps) {
+  const [isDragOver, setIsDragOver] = useState(false);
+
   if (!taskData) return <>Loading</>;
   const matchingTasks: Task[] = getMatchingTaskStatuses(taskData, status)
   console.log(`MATCHING TASKS: ${matchingTasks}`)
-  const KanBanTaskComponents = getKanBanTaskComponents(matchingTasks, isAdminView, onTaskModified);
+  const KanBanTaskComponents = getKanBanTaskComponents(matchingTasks, isAdminView, onTaskModified, status);
 
   const listColour = statusColourMap(status);
 
+  const handleDragOver = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+    setIsDragOver(true);
+  };
+
+  const handleDragLeave = (e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragOver(false);
+  };
+
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragOver(false);
+
+    const taskId = e.dataTransfer.getData('taskId');
+    const oldStatus = e.dataTransfer.getData('oldStatus');
+
+    if (oldStatus !== status && taskId) {
+      // Trigger status change through the task's own handler
+      const event = new CustomEvent('taskDrop', {
+        detail: { taskId, newStatus: status, oldStatus }
+      });
+      window.dispatchEvent(event);
+    }
+  };
+
   return (
-    <div className={`flex flex-col min-h-0 border ${listColour.base} ${listColour.border} rounded-lg w-72`}>
+    <div
+      className={`flex flex-col min-h-0 border ${listColour.base} ${listColour.border} rounded-lg w-72 transition-all ${isDragOver ? 'ring-2 ring-blue-400 ring-offset-2 bg-blue-50' : ''
+        }`}
+      onDragOver={handleDragOver}
+      onDragLeave={handleDragLeave}
+      onDrop={handleDrop}
+    >
       <div className={`flex items-center justify-between ${listColour.header} text-gray-800 px-3 py-1`}>
         <h2 className="font-bold">
           {status + " (" + KanBanTaskComponents.length + ")"}
@@ -140,12 +176,48 @@ export function KanBanList({ status, taskData, isAdminView = false, onTaskModifi
 }
 
 export function TaskList({ status, taskData, onTaskModified }: TaskListProps) {
+  const [isDragOver, setIsDragOver] = useState(false);
+
   if (!taskData) return <>Loading</>;
   const matchingTasks: Task[] = getMatchingTaskStatuses(taskData, status)
-  const listTaskComponents = getListTaskComponents(matchingTasks, onTaskModified);
+  const listTaskComponents = getListTaskComponents(matchingTasks, onTaskModified, status);
   const listColour = statusColourMap(status);
+
+  const handleDragOver = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+    setIsDragOver(true);
+  };
+
+  const handleDragLeave = (e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragOver(false);
+  };
+
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragOver(false);
+
+    const taskId = e.dataTransfer.getData('taskId');
+    const oldStatus = e.dataTransfer.getData('oldStatus');
+
+    if (oldStatus !== status && taskId) {
+      // Trigger status change through the task's own handler
+      const event = new CustomEvent('taskDrop', {
+        detail: { taskId, newStatus: status, oldStatus }
+      });
+      window.dispatchEvent(event);
+    }
+  };
+
   return (
-    <div className={`flex flex-col min-h-0 border ${listColour.base} ${listColour.border} rounded-lg`}>
+    <div
+      className={`flex flex-col min-h-0 border ${listColour.base} ${listColour.border} rounded-lg transition-all ${isDragOver ? 'ring-2 ring-blue-400 ring-offset-2 bg-blue-50' : ''
+        }`}
+      onDragOver={handleDragOver}
+      onDragLeave={handleDragLeave}
+      onDrop={handleDrop}
+    >
       <div className={`flex items-center justify-between ${listColour.header} text-gray-800 px-3 py-1`}>
         <h2 className="font-bold">
           {status + " (" + listTaskComponents.length + ")"}
@@ -158,10 +230,12 @@ export function TaskList({ status, taskData, onTaskModified }: TaskListProps) {
   );
 }
 
-export function KanBanTaskComponent({ task, isAdminView, onTaskModified }: TaskProps) {
+export function KanBanTaskComponent({ task, isAdminView, onTaskModified, columnStatus }: TaskProps) {
   const [showInspectPopup, setShowInspectPopup] = useState(false);
   const [showSubtaskPopup, setShowSubtaskPopup] = useState(false);
   const [currentStatus, setCurrentStatus] = useState(task.task_status);
+  const [isDragging, setIsDragging] = useState(false);
+  const [showError, setShowError] = useState(false);
   const { user } = useAuthCtx();
 
   const handleTaskClick = () => {
@@ -170,14 +244,41 @@ export function KanBanTaskComponent({ task, isAdminView, onTaskModified }: TaskP
   };
 
   const handleStatusChange = async (newStatus: TaskStatus) => {
+    const oldStatus = currentStatus;
     try {
       if (!user) return;
+      setCurrentStatus(newStatus); // Optimistic update
       await patchTask(user, task, { task_status: newStatus });
-      setCurrentStatus(newStatus);
       if (onTaskModified) onTaskModified();
     } catch (err) {
       console.error("Failed to change status", err);
+      setCurrentStatus(oldStatus); // Revert on error
+      setShowError(true);
+      setTimeout(() => setShowError(false), 3000);
     }
+  };
+
+  // Listen for drop events from drag and drop
+  useEffect(() => {
+    const handleTaskDrop = (e: any) => {
+      if (e.detail.taskId === String(task.id)) {
+        handleStatusChange(e.detail.newStatus);
+      }
+    };
+
+    window.addEventListener('taskDrop', handleTaskDrop);
+    return () => window.removeEventListener('taskDrop', handleTaskDrop);
+  }, [task.id, currentStatus]);
+
+  const handleDragStart = (e: React.DragEvent) => {
+    setIsDragging(true);
+    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData('taskId', String(task.id));
+    e.dataTransfer.setData('oldStatus', currentStatus);
+  };
+
+  const handleDragEnd = () => {
+    setIsDragging(false);
   };
 
   const hasSubtasks = task.task_subtasks && task.task_subtasks.length > 0;
@@ -186,8 +287,11 @@ export function KanBanTaskComponent({ task, isAdminView, onTaskModified }: TaskP
   return (
     <>
       <div
+        draggable
+        onDragStart={handleDragStart}
+        onDragEnd={handleDragEnd}
         className={`w-full text-left bg-white text-blue-500 border border-black-500 rounded-md p-2 hover:bg-gray-50 cursor-pointer transition-all ${isHighlighted ? 'relative z-[55] ring-2 ring-blue-400 shadow-2xl' : ''
-          }`}
+          } ${isDragging ? 'opacity-50' : ''}`}
         data-task-id={task.id}
         onClick={handleTaskClick}
       >
@@ -229,14 +333,24 @@ export function KanBanTaskComponent({ task, isAdminView, onTaskModified }: TaskP
           onStatusChange={handleStatusChange}
         />
       )}
+
+      {/* Error toast */}
+      {showError && createPortal(
+        <div className="fixed bottom-4 left-1/2 transform -translate-x-1/2 bg-red-500 text-white px-6 py-3 rounded-lg shadow-lg z-[100] animate-fade-in">
+          <p className="font-medium">Failed to update task status. Changes reverted.</p>
+        </div>,
+        document.body
+      )}
     </>
   );
 }
 
-export function ListTaskComponent({ task, isAdminView, onTaskModified }: TaskProps) {
+export function ListTaskComponent({ task, isAdminView, onTaskModified, columnStatus }: TaskProps) {
   const [showInspectPopup, setShowInspectPopup] = useState(false);
   const [showSubtaskPopup, setShowSubtaskPopup] = useState(false);
   const [currentStatus, setCurrentStatus] = useState(task.task_status);
+  const [isDragging, setIsDragging] = useState(false);
+  const [showError, setShowError] = useState(false);
   const { user } = useAuthCtx();
 
   const handleTaskClick = () => {
@@ -245,14 +359,41 @@ export function ListTaskComponent({ task, isAdminView, onTaskModified }: TaskPro
   };
 
   const handleStatusChange = async (newStatus: TaskStatus) => {
+    const oldStatus = currentStatus;
     try {
       if (!user) return;
+      setCurrentStatus(newStatus); // Optimistic update
       await patchTask(user, task, { task_status: newStatus });
-      setCurrentStatus(newStatus);
       if (onTaskModified) onTaskModified();
     } catch (err) {
       console.error("Failed to change status", err);
+      setCurrentStatus(oldStatus); // Revert on error
+      setShowError(true);
+      setTimeout(() => setShowError(false), 3000);
     }
+  };
+
+  // Listen for drop events from drag and drop
+  useEffect(() => {
+    const handleTaskDrop = (e: any) => {
+      if (e.detail.taskId === String(task.id)) {
+        handleStatusChange(e.detail.newStatus);
+      }
+    };
+
+    window.addEventListener('taskDrop', handleTaskDrop);
+    return () => window.removeEventListener('taskDrop', handleTaskDrop);
+  }, [task.id, currentStatus]);
+
+  const handleDragStart = (e: React.DragEvent) => {
+    setIsDragging(true);
+    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData('taskId', String(task.id));
+    e.dataTransfer.setData('oldStatus', currentStatus);
+  };
+
+  const handleDragEnd = () => {
+    setIsDragging(false);
   };
 
   const hasSubtasks = task.task_subtasks && task.task_subtasks.length > 0;
@@ -261,8 +402,11 @@ export function ListTaskComponent({ task, isAdminView, onTaskModified }: TaskPro
   return (
     <>
       <div
+        draggable
+        onDragStart={handleDragStart}
+        onDragEnd={handleDragEnd}
         className={`flex flex-col w-full bg-white text-blue-500 border-b border border-black-500 rounded-md p-2 hover:bg-gray-50 cursor-pointer transition-all ${isHighlighted ? 'relative z-[55] ring-2 ring-blue-400 shadow-2xl' : ''
-          }`}
+          } ${isDragging ? 'opacity-50' : ''}`}
         data-task-id={task.id}
         onClick={handleTaskClick}
       >
@@ -305,19 +449,27 @@ export function ListTaskComponent({ task, isAdminView, onTaskModified }: TaskPro
           onStatusChange={handleStatusChange}
         />
       )}
+
+      {/* Error toast */}
+      {showError && createPortal(
+        <div className="fixed bottom-4 left-1/2 transform -translate-x-1/2 bg-red-500 text-white px-6 py-3 rounded-lg shadow-lg z-[100] animate-fade-in">
+          <p className="font-medium">Failed to update task status. Changes reverted.</p>
+        </div>,
+        document.body
+      )}
     </>
   );
 }
 
-function getKanBanTaskComponents(filteredTasks: Task[], isAdminView: boolean, onTaskModified?: () => void) {
+function getKanBanTaskComponents(filteredTasks: Task[], isAdminView: boolean, onTaskModified?: () => void, columnStatus?: TaskStatus) {
   return filteredTasks.map((task, index) => (
-    <KanBanTaskComponent key={index} task={task} isAdminView={isAdminView} onTaskModified={onTaskModified} />
+    <KanBanTaskComponent key={index} task={task} isAdminView={isAdminView} onTaskModified={onTaskModified} columnStatus={columnStatus} />
   ));
 }
 
-function getListTaskComponents(filteredTasks: Task[], onTaskModified?: () => void) {
+function getListTaskComponents(filteredTasks: Task[], onTaskModified?: () => void, columnStatus?: TaskStatus) {
   return filteredTasks.map((task, index) => (
-    <ListTaskComponent key={index} task={task} onTaskModified={onTaskModified} />
+    <ListTaskComponent key={index} task={task} onTaskModified={onTaskModified} columnStatus={columnStatus} />
   ));
 }
 
