@@ -93,7 +93,8 @@ function SubtaskCard({ subtask, parentTask, isAdminView, onTaskModified }: Subta
   return (
     <>
       <div
-        className="w-full text-left bg-gray-50 border border-gray-300 rounded px-2 py-1.5 hover:bg-gray-100 cursor-pointer transition-colors text-xs"
+        className={`w-full text-left bg-gray-50 border border-gray-300 rounded px-2 py-1.5 hover:bg-gray-100 cursor-pointer transition-all text-xs ${showInspectPopup ? 'relative z-[55] ring-2 ring-blue-400 shadow-lg bg-white' : ''
+          }`}
         onClick={handleSubtaskClick}
       >
         <div className="flex items-center justify-between gap-2">
@@ -159,6 +160,7 @@ export function TaskList({ status, taskData, onTaskModified }: TaskListProps) {
 
 export function KanBanTaskComponent({ task, isAdminView, onTaskModified }: TaskProps) {
   const [showInspectPopup, setShowInspectPopup] = useState(false);
+  const [showSubtaskPopup, setShowSubtaskPopup] = useState(false);
   const [currentStatus, setCurrentStatus] = useState(task.task_status);
   const { user } = useAuthCtx();
 
@@ -179,18 +181,20 @@ export function KanBanTaskComponent({ task, isAdminView, onTaskModified }: TaskP
   };
 
   const hasSubtasks = task.task_subtasks && task.task_subtasks.length > 0;
+  const isHighlighted = showInspectPopup || showSubtaskPopup;
 
   return (
     <>
       <div
-        className="w-full text-left bg-white text-blue-500 border border-black-500 rounded-md p-2 hover:bg-gray-50 cursor-pointer"
+        className={`w-full text-left bg-white text-blue-500 border border-black-500 rounded-md p-2 hover:bg-gray-50 cursor-pointer transition-all ${isHighlighted ? 'relative z-[55] ring-2 ring-blue-400 shadow-2xl' : ''
+          }`}
         data-task-id={task.id}
         onClick={handleTaskClick}
       >
         <div className="flex items-center justify-between">
           <h3 className="font-semibold text-xs">{task.task_name}</h3>
           <div className="flex items-center gap-1 pr-2" onClick={(e) => e.stopPropagation()}>
-            <AddSubtaskButton task={task} onTaskModified={onTaskModified} />
+            <AddSubtaskButton task={task} onTaskModified={onTaskModified} onPopupStateChange={setShowSubtaskPopup} />
             {isAdminView && <DeleteTaskButton task={task} onTaskModified={onTaskModified} />}
           </div>
         </div>
@@ -231,6 +235,7 @@ export function KanBanTaskComponent({ task, isAdminView, onTaskModified }: TaskP
 
 export function ListTaskComponent({ task, isAdminView, onTaskModified }: TaskProps) {
   const [showInspectPopup, setShowInspectPopup] = useState(false);
+  const [showSubtaskPopup, setShowSubtaskPopup] = useState(false);
   const [currentStatus, setCurrentStatus] = useState(task.task_status);
   const { user } = useAuthCtx();
 
@@ -251,11 +256,13 @@ export function ListTaskComponent({ task, isAdminView, onTaskModified }: TaskPro
   };
 
   const hasSubtasks = task.task_subtasks && task.task_subtasks.length > 0;
+  const isHighlighted = showInspectPopup || showSubtaskPopup;
 
   return (
     <>
       <div
-        className="flex flex-col w-full bg-white text-blue-500 border-b border border-black-500 rounded-md p-2 hover:bg-gray-50 cursor-pointer"
+        className={`flex flex-col w-full bg-white text-blue-500 border-b border border-black-500 rounded-md p-2 hover:bg-gray-50 cursor-pointer transition-all ${isHighlighted ? 'relative z-[55] ring-2 ring-blue-400 shadow-2xl' : ''
+          }`}
         data-task-id={task.id}
         onClick={handleTaskClick}
       >
@@ -268,7 +275,7 @@ export function ListTaskComponent({ task, isAdminView, onTaskModified }: TaskPro
             <p className="text-[11px] text-gray-600 truncate">{task.task_desc}</p>
           </div>
           <div onClick={(e) => e.stopPropagation()}>
-            <AddSubtaskButton task={task} onTaskModified={onTaskModified} />
+            <AddSubtaskButton task={task} onTaskModified={onTaskModified} onPopupStateChange={setShowSubtaskPopup} />
           </div>
         </div>
 
@@ -317,6 +324,7 @@ function getListTaskComponents(filteredTasks: Task[], onTaskModified?: () => voi
 interface AddSubtaskButtonProps {
   task: Task;
   onTaskModified?: () => void;
+  onPopupStateChange?: (isOpen: boolean) => void;
 }
 
 
@@ -327,7 +335,7 @@ interface AddSubtaskPopupProps {
 }
 
 
-export function AddSubtaskButton({ task: parentTask, onTaskModified }: AddSubtaskButtonProps) {
+export function AddSubtaskButton({ task: parentTask, onTaskModified, onPopupStateChange }: AddSubtaskButtonProps) {
   const [showPopup, setShowPopup] = useState(false);
   const [hovering, setHovering] = useState(false);
   const buttonRef = useRef<HTMLButtonElement | null>(null);
@@ -343,6 +351,13 @@ export function AddSubtaskButton({ task: parentTask, onTaskModified }: AddSubtas
       });
     }
   }, [hovering]);
+
+  // Notify parent when popup state changes
+  useEffect(() => {
+    if (onPopupStateChange) {
+      onPopupStateChange(showPopup);
+    }
+  }, [showPopup, onPopupStateChange]);
 
   const handleApplySubtask = async (subTask: Partial<Task>) => {
     try {
@@ -443,12 +458,12 @@ export function AddSubtaskPopup({
   const statusColors = statusColourMap(status);
 
   return createPortal(
-    <div className="fixed inset-0 z-50 flex justify-end">
+    <>
       <div
-        className="absolute inset-0 bg-black/40 backdrop-blur-sm transition-opacity"
+        className="fixed inset-0 bg-black/40 backdrop-blur-sm transition-opacity z-[50]"
         onClick={onClose}
       />
-      <div className="absolute top-0 right-0 h-full w-[28rem] bg-white shadow-2xl p-6 flex flex-col gap-6 border-l border-gray-200">
+      <div className="fixed top-0 right-0 h-full w-[28rem] bg-white shadow-2xl p-6 flex flex-col gap-6 border-l border-gray-200 z-[60]">
         <div className="space-y-2">
           <h2 className="text-2xl font-semibold text-gray-900 truncate">
             Add Subtask to: {parentTask.task_name}
@@ -547,7 +562,7 @@ export function AddSubtaskPopup({
           </button>
         </div>
       </div>
-    </div>,
+    </>,
     document.body
   );
 }
@@ -646,12 +661,12 @@ export function InspectTaskPopup({
   };
 
   return createPortal(
-    <div className="fixed inset-0 z-50 flex justify-end">
+    <>
       <div
-        className="absolute inset-0 bg-black/40 backdrop-blur-sm transition-opacity"
+        className="fixed inset-0 bg-black/40 backdrop-blur-sm transition-opacity z-[50]"
         onClick={onClose}
       />
-      <div className="absolute top-0 right-0 h-full w-96 bg-white shadow-2xl p-6 flex flex-col gap-6 border-l border-gray-200">
+      <div className="fixed top-0 right-0 h-full w-96 bg-white shadow-2xl p-6 flex flex-col gap-6 border-l border-gray-200 z-[60]">
         <div className="flex flex-col gap-2">
           <div className="space-y-1">
             {/* Show parent task if this is a subtask */}
@@ -709,7 +724,7 @@ export function InspectTaskPopup({
           {task.task_desc}
         </div>
       </div>
-    </div>,
+    </>,
     document.body
   );
 }
