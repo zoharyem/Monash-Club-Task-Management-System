@@ -82,6 +82,8 @@ def test_api(request):
     return JsonResponse({"status": "ok", "message": "Dummy API response"})
 
 
+
+
 class Signup(APIView):
 
     permission_classes = []
@@ -350,7 +352,7 @@ class UserProjects(APIView):
 
     def get(self, request, username):
         user = get_object_or_404(User, username=username)
-        projects = ProjectMembership.objects.filter(user=user)
+        projects = ProjectMembership.objects.filter(user=user, project__archived=False)
         serializer = ProjectMembershipSerializer(projects, many=True)
         return Response(serializer.data)
 
@@ -559,7 +561,7 @@ class UserTaskListView(APIView):
 
     def get(self, request, username):
         user = get_object_or_404(User, username=username)
-        tasks = Task.objects.filter(task_user=user)
+        tasks = Task.objects.filter(task_user=user,  task_project__archived=False)
         serializer = TaskSerializer(tasks, many=True)
         return Response(serializer.data)
 
