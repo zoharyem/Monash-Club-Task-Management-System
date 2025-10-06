@@ -99,6 +99,7 @@ export default function TaskPage() {
           <FilterPopup
             clubs={userClubs}
             projects={userProjects}
+            taskData={taskData}
             setSelectedClubs={setSelectedClubs}
             setSelectedProjects={setSelectedProjects}
             onClose={() => (setShowFilterPopup(false))}>
@@ -137,14 +138,43 @@ export default function TaskPage() {
 interface FilterPopupProps {
   clubs: string[];
   projects: string[];
+  taskData: Task[];
   setSelectedClubs: React.Dispatch<React.SetStateAction<string[]>>
   setSelectedProjects: React.Dispatch<React.SetStateAction<string[]>>
   onClose: () => void;
 }
 
-function FilterPopup({ clubs, projects, setSelectedClubs, setSelectedProjects, onClose }: FilterPopupProps) {
+function FilterPopup({ clubs, projects, taskData, setSelectedClubs, setSelectedProjects, onClose }: FilterPopupProps) {
   const [localClubs, setLocalClubs] = useState<string[]>([]);
   const [localProjects, setLocalProjects] = useState<string[]>([]);
+
+  // Create a mapping of project -> clubs (a project can belong to multiple clubs)
+  const projectToClubs = new Map<string, Set<string>>();
+  taskData.forEach(task => {
+    if (!projectToClubs.has(task.task_project)) {
+      projectToClubs.set(task.task_project, new Set());
+    }
+    projectToClubs.get(task.task_project)!.add(task.club_name);
+  });
+
+  // Check if a project should be enabled (not greyed out)
+  const isProjectEnabled = (project: string): boolean => {
+    if (localClubs.length === 0) return true; // No clubs selected, all projects enabled
+    const projectClubs = projectToClubs.get(project);
+    if (!projectClubs) return false;
+    // Project is enabled if it belongs to at least one selected club
+    return Array.from(projectClubs).some(club => localClubs.includes(club));
+  };
+
+  // Automatically deselect projects that are no longer enabled when clubs change
+  useEffect(() => {
+    if (localClubs.length > 0) {
+      const validProjects = localProjects.filter(project => isProjectEnabled(project));
+      if (validProjects.length !== localProjects.length) {
+        setLocalProjects(validProjects);
+      }
+    }
+  }, [localClubs]);
 
   const toggleSelection = (item: string, selected: string[], setSelected: React.Dispatch<React.SetStateAction<string[]>>
   ) => {
@@ -154,8 +184,9 @@ function FilterPopup({ clubs, projects, setSelectedClubs, setSelectedProjects, o
       setSelected([...selected, item]);
     }
   };
+
   return (
-    <div className="fixed inset-0 backdrop-blur-sm bg-black/30 flex justify-center items-center">
+    <div className="fixed inset-0 backdrop-blur-sm bg-black/30 flex justify-center items-center z-[70]">
       <div className="bg-white p-6 rounded-2xl shadow-xl w-fit max-w-2xl">
         <h2 className="text-xl font-bold mb-6 text-center">Filter Tasks</h2>
 
@@ -172,9 +203,9 @@ function FilterPopup({ clubs, projects, setSelectedClubs, setSelectedProjects, o
                              bg-gray-50 hover:shadow-md hover:border-gray-400 transition-all"
                   onClick={() => toggleSelection(club, localClubs, setLocalClubs)}
                 >
-                  <span className="font-medium text-sm truncate">{club}</span>
+                  <span className="font-medium text-sm break-words text-left flex-1">{club}</span>
                   {localClubs.includes(club) && (
-                    <FontAwesomeIcon icon={faCheck} className="text-blue-500 text-sm" />
+                    <FontAwesomeIcon icon={faCheck} className="text-blue-500 text-sm ml-2 flex-shrink-0" />
                   )}
                 </button>
               ))}
@@ -185,21 +216,27 @@ function FilterPopup({ clubs, projects, setSelectedClubs, setSelectedProjects, o
           <div>
             <h3 className="font-semibold mb-3 text-center">Projects</h3>
             <div className="flex flex-col items-center gap-2">
-              {projects.map((project) => (
-                <button
-                  key={project}
-                  className="w-44 p-2 border rounded-lg flex justify-between items-center 
-                             bg-gray-50 hover:shadow-md hover:border-gray-400 transition-all"
-                  onClick={() =>
-                    toggleSelection(project, localProjects, setLocalProjects)
-                  }
-                >
-                  <span className="font-medium text-sm truncate">{project}</span>
-                  {localProjects.includes(project) && (
-                    <FontAwesomeIcon icon={faCheck} className="text-blue-500 text-sm" />
-                  )}
-                </button>
-              ))}
+              {projects.map((project) => {
+                const enabled = isProjectEnabled(project);
+                return (
+                  <button
+                    key={project}
+                    disabled={!enabled}
+                    className={`w-44 p-2 border rounded-lg flex justify-between items-center transition-all
+                               ${enabled
+                        ? 'bg-gray-50 hover:shadow-md hover:border-gray-400 cursor-pointer'
+                        : 'bg-gray-200 opacity-50 cursor-not-allowed border-gray-300'}`}
+                    onClick={() => enabled && toggleSelection(project, localProjects, setLocalProjects)}
+                  >
+                    <span className={`font-medium text-sm break-words text-left flex-1 ${!enabled ? 'text-gray-400' : ''}`}>
+                      {project}
+                    </span>
+                    {localProjects.includes(project) && enabled && (
+                      <FontAwesomeIcon icon={faCheck} className="text-blue-500 text-sm ml-2 flex-shrink-0" />
+                    )}
+                  </button>
+                );
+              })}
             </div>
           </div>
         </div>
