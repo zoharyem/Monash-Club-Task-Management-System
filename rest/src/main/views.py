@@ -17,6 +17,7 @@ from main.permissions import (
     IsProjectAdmin,
     IsProjectAdminOrClubAdmin,
     IsProjectMember,
+    IsTaskOwnerOrProjectAdmin,
 )
 from rest_framework.views import APIView
 from rest_framework.response import Response
@@ -79,6 +80,8 @@ def test_api(request):
     GET /test/ → { "status": "ok", "message": "Dummy API response" }
     """
     return JsonResponse({"status": "ok", "message": "Dummy API response"})
+
+
 
 
 class Signup(APIView):
@@ -349,7 +352,7 @@ class UserProjects(APIView):
 
     def get(self, request, username):
         user = get_object_or_404(User, username=username)
-        projects = ProjectMembership.objects.filter(user=user)
+        projects = ProjectMembership.objects.filter(user=user, project__archived=False)
         serializer = ProjectMembershipSerializer(projects, many=True)
         return Response(serializer.data)
 
@@ -411,6 +414,9 @@ class ClubProjects(APIView):
 
         if serializer.is_valid():
             project = serializer.save(club=club)
+            TaskStatus.objects.create(task_status_name = "todo", task_status_project=project)
+            TaskStatus.objects.create(task_status_name = "in-progress", task_status_project=project)
+            TaskStatus.objects.create(task_status_name = "done", task_status_project=project)
 
             # Add all club admins as project admins
             from main.models import Membership, ProjectMembership, ProjectRole
@@ -531,9 +537,10 @@ class ProjectListTasksView(APIView):
         print("request:", request)
         project = get_object_or_404(Project, id=project_id)
         data = request.data.copy()
+        t_status = get_object_or_404(TaskStatus, task_status_name=data["task_status"], task_status_project=project_id)
         serializer = TaskSerializer(data=data)
         if serializer.is_valid():
-            task = serializer.save(task_project=project)
+            task = serializer.save(task_project=project, task_status=t_status)
             return Response(serializer.data, status=status.HTTP_201_CREATED)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
@@ -554,7 +561,7 @@ class UserTaskListView(APIView):
 
     def get(self, request, username):
         user = get_object_or_404(User, username=username)
-        tasks = Task.objects.filter(task_user=user)
+        tasks = Task.objects.filter(task_user=user,  task_project__archived=False)
         serializer = TaskSerializer(tasks, many=True)
         return Response(serializer.data)
 
@@ -1122,7 +1129,7 @@ class UserClubProjectTaskDetailView(APIView):
             task_status_project=project,
         )
 
-        data["task_status_name"] = status_obj.task_status_name 
+        data["task_status_name"] = status_obj.task_status_name
 
         serializer = TaskSerializer(task, data=data, partial=True)
 
@@ -1177,30 +1184,28 @@ class UserClubProjectTaskDetailView(APIView):
 
 
 class UserClubProjectSubtaskView(APIView):
-    """Create subtasks for a specific task"""
+    """Create subtasks for a specific task
 
-    permission_classes = [IsAuthenticated, IsOwner]
+    Permissions:
+    - User assigned to the parent task can create subtasks
+    - Project admins can create subtasks
+    - Club admins can create subtasks
+    """
+
+    permission_classes = [IsAuthenticated, IsTaskOwnerOrProjectAdmin]
 
     def post(self, request, username, club_slug, project_id, task_pk):
-        user = get_object_or_404(User, username=username)
+        # Note: username in URL is no longer strictly required to match request.user
+        # since IsTaskOwnerOrProjectAdmin handles permission checking
         club = get_object_or_404(Club, club_slug=club_slug)
         project = get_object_or_404(Project, id=project_id, club=club)
         parent_task = get_object_or_404(Task, id=task_pk, task_project=project)
 
-        # Check if user is a member of this project
-        try:
-            ProjectMembership.objects.get(user=user, project=project)
-        except ProjectMembership.DoesNotExist:
-            return Response(
-                {"error": "User is not a member of this project"},
-                status=status.HTTP_403_FORBIDDEN,
-            )
-
         # Create the subtask
         data = request.data.copy()
-        data["username"] = (
-            user.username
-        )  # TaskSerializer expects username, not task_user
+        # Ensure subtask is assigned to the same user as parent task
+        # (This is enforced in frontend, but we double-check here)
+        data["username"] = parent_task.task_user.username
 
         serializer = TaskSerializer(data=data)
         print("data:", data)

@@ -608,7 +608,13 @@ class Command(BaseCommand):
                 )
 
     def create_tasks(self, projects, users):
-        """Create realistic tasks with various completion levels and dates"""
+        """Create realistic tasks with various completion levels and dates
+
+        IMPORTANT:
+        - All subtasks MUST be assigned to the same user as their parent task.
+        - Tasks can ONLY be assigned to users who are members of that project.
+        This is enforced in both frontend and backend.
+        """
         task_templates = [
             # High-level project tasks
             "Project planning and requirements gathering",
@@ -645,11 +651,22 @@ class Command(BaseCommand):
             "Final project evaluation and lessons learned",
         ]
 
-        all_members = users["member"] + users["project_admin"] + users["club_admin"]
-
         for project_id, project_data in projects.items():
             project = project_data["object"]
             completion = project_data["completion"]
+
+            # CRITICAL: Get only members of THIS specific project
+            project_members = ProjectMembership.objects.filter(project=project)
+            project_member_users = [pm.user for pm in project_members]
+
+            # Skip if no members (shouldn't happen, but safety check)
+            if not project_member_users:
+                self.stdout.write(
+                    self.style.WARNING(
+                        f"Skipping tasks for project '{project.project_name}' - no members found"
+                    )
+                )
+                continue
 
             # Get task statuses for this project
             statuses = {
@@ -696,8 +713,8 @@ class Command(BaseCommand):
                     days_offset = random.randint(1, 90)
                     due_date = today + timedelta(days=days_offset)
 
-                # Assign to random member
-                assigned_user = random.choice(all_members)
+                # Assign to random member of THIS PROJECT (not all members!)
+                assigned_user = random.choice(project_member_users)
 
                 task = Task.objects.create(
                     task_user=assigned_user,
@@ -720,14 +737,36 @@ class Command(BaseCommand):
                     for subtask_name in random.sample(
                         subtask_names, random.randint(1, 2)
                     ):
+                        # Subtask must be assigned to same user as parent task
+                        # Subtask status should be related to parent status
+                        if status_name == "done":
+                            # If parent is done, subtasks are likely done too
+                            subtask_status = statuses.get("done", task_status)
+                        elif status_name == "in-progress":
+                            # If parent is in-progress, subtasks are mixed
+                            subtask_status = random.choice(
+                                [
+                                    statuses["todo"],
+                                    statuses["in-progress"],
+                                    statuses["done"],
+                                ]
+                            )
+                        else:
+                            # If parent is todo, subtasks are likely todo or in-progress
+                            subtask_status = random.choice(
+                                [statuses["todo"], statuses["in-progress"]]
+                            )
+
                         subtask = Task.objects.create(
-                            task_user=assigned_user,
+                            task_user=assigned_user,  # MUST be same as parent task
                             task_project=project,
                             task_name=subtask_name,
                             task_desc=f"Subtask for {task_name}",
                             task_due_date=due_date
-                            + timedelta(days=random.randint(1, 7)),
-                            task_status=random.choice(list(statuses.values())),
+                            - timedelta(
+                                days=random.randint(0, 3)
+                            ),  # Subtasks due before or on parent due date
+                            task_status=subtask_status,
                         )
                         task.task_subtasks.add(subtask)
 

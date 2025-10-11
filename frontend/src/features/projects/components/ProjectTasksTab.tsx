@@ -8,74 +8,79 @@ import { createPortal } from 'react-dom';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faChevronDown } from '@fortawesome/free-solid-svg-icons';
 import { postUserTask } from '../api/projectsApi';
+import { enrichTasksWithSubtasks } from '../../taskviews/api/tasksAPI';
 
 interface ProjectTasksTabProps {
-    projectId: number;
-    projectName: string;
-    clubSlug: string;
+  projectId: number;
+  projectName: string;
+  clubSlug: string;
 }
 
 interface ClubMember {
-    id: number;
-    user: string;
-    roles: string[];
-    joined: string;
+  id: number;
+  user: string;
+  roles: string[];
+  joined: string;
 }
 
 export const ProjectTasksTab: React.FC<ProjectTasksTabProps> = ({ projectId, projectName, clubSlug }) => {
-    const [tasks, setTasks] = useState<Task[]>([]);
-    const [loading, setLoading] = useState(true);
+  const [tasks, setTasks] = useState<Task[]>([]);
+  const [loading, setLoading] = useState(true);
 
-    useEffect(() => {
-        const fetchProjectTasks = async () => {
-            try {
-                setLoading(true);
-                // Fetch all tasks for this specific project
-                const response = await api.get(`club/${clubSlug}/${projectId}/tasks/`);
-                setTasks(response.data);
-            } catch (error) {
-                console.error('Error fetching project tasks:', error);
-                setTasks([]);
-            } finally {
-                setLoading(false);
-            }
-        };
-
-        if (clubSlug && projectId) {
-            fetchProjectTasks();
-        }
-    }, [projectId, projectName, clubSlug]);
-
-    if (loading) {
-        return (
-            <div className="flex justify-center items-center h-64">
-                <div className="text-gray-600">Loading tasks...</div>
-            </div>
-        );
+  const fetchProjectTasks = async () => {
+    try {
+      setLoading(true);
+      // Fetch all tasks for this specific project
+      const response = await api.get(`club/${clubSlug}/${projectId}/tasks/`);
+      // Enrich tasks with full subtask data
+      const enrichedTasks = await enrichTasksWithSubtasks(response.data);
+      setTasks(enrichedTasks);
+    } catch (error) {
+      console.error('Error fetching project tasks:', error);
+      setTasks([]);
+    } finally {
+      setLoading(false);
     }
+  };
 
+  useEffect(() => {
+    if (clubSlug && projectId) {
+      fetchProjectTasks();
+    }
+  }, [projectId, projectName, clubSlug]);
+
+  if (loading) {
     return (
-        <div className="flex flex-col gap-4">
-            <div className="flex justify-end">
-                <AddTaskButton
-                projectId={projectId}
-                projectName={projectName}
-                clubSlug={clubSlug}
-                />
-            </div>
-            <div className="flex flex-1 justify-evenly gap-4" id="project-tasks-container">
-                <KanBanList status="todo" taskData={tasks} isAdminView={true} />
-                <KanBanList status="in-progress" taskData={tasks} isAdminView={true} />
-                <KanBanList status="done" taskData={tasks} isAdminView={true} />
-            </div>
-        </div>
+      <div className="flex justify-center items-center h-64">
+        <div className="text-gray-600">Loading tasks...</div>
+      </div>
     );
+  }
+
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="flex justify-end">
+        <AddTaskButton
+          projectId={projectId}
+          projectName={projectName}
+          clubSlug={clubSlug}
+          onTaskAdded={fetchProjectTasks}
+        />
+      </div>
+      <div className="flex flex-1 justify-evenly gap-4" id="project-tasks-container">
+        <KanBanList status="todo" taskData={tasks} isAdminView={true} onTaskModified={fetchProjectTasks} />
+        <KanBanList status="in-progress" taskData={tasks} isAdminView={true} onTaskModified={fetchProjectTasks} />
+        <KanBanList status="done" taskData={tasks} isAdminView={true} onTaskModified={fetchProjectTasks} />
+      </div>
+    </div>
+  );
 };
 
 interface AddTaskButtonProps {
   projectId: number;
   projectName: string
   clubSlug: string;
+  onTaskAdded: () => void;
 }
 
 interface AddTaskPopupProps {
@@ -87,7 +92,7 @@ interface AddTaskPopupProps {
 }
 
 
-export function AddTaskButton({ projectId, projectName, clubSlug }: AddTaskButtonProps) {
+export function AddTaskButton({ projectId, projectName, clubSlug, onTaskAdded }: AddTaskButtonProps) {
   const [showPopup, setShowPopup] = useState(false);
   const buttonRef = useRef<HTMLButtonElement | null>(null);
   const { user } = useAuthCtx();
@@ -96,7 +101,7 @@ export function AddTaskButton({ projectId, projectName, clubSlug }: AddTaskButto
     try {
       if (!user) return;
       await postUserTask(task); // send to backend
-      window.location.reload();
+      onTaskAdded(); // Refresh the tasks list
     } catch (err) {
       console.error("Failed to add task:", err);
     }
@@ -386,9 +391,8 @@ export const ProjectMemberDropdown: React.FC<ProjectMemberDropdownProps> = ({
                 setOpen(false);
                 setSearchTerm('');
               }}
-              className={`w-full text-left px-3 py-2 text-sm hover:bg-gray-100 ${
-                value === member.user ? 'bg-gray-200' : ''
-              }`}
+              className={`w-full text-left px-3 py-2 text-sm hover:bg-gray-100 ${value === member.user ? 'bg-gray-200' : ''
+                }`}
             >
               {member.user}
             </button>

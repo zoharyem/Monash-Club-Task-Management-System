@@ -32,16 +32,6 @@ export function NavigationPane({ className }: NavigationPaneProps) {
         icon={<FontAwesomeIcon icon={faList} size="2x" />}
         onClick={() => { console.log("My Tasks button clicked on navigation pane"), navigate("/tasks") }}
       />
-      <NavigationPaneButton
-        label = "Managment"
-        icon={<FontAwesomeIcon icon = {faBarsProgress} size = "2x"/>}
-        onClick={() => {console.log("Management button clicked on navigation pane"), navigate("/management")}}
-      />
-      <NavigationPaneButton
-        label = "LOG OUT"
-        onClick={() => {console.log("Logging Out"); navigate("/logout")}}
-      />
-
       {/* Club Admin Section */}
       {adminClubs && adminClubs.length > 0 && (
         <div className="border-t border-gray-200 my-3 pt-3">

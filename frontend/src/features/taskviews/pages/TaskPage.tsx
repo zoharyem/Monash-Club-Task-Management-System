@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { getUserProjects, getUserTasks, getUserMemeberships } from "../api/tasksAPI";
+import { getUserProjects, getUserTasks, getUserMemeberships, enrichTasksWithSubtasks } from "../api/tasksAPI";
 import { KanBanList, TaskList } from "../components/TaskLists";
 import { User, Task, Club, Project, Membership, TaskStatus, taskStatuses } from "../../auth/types";
 import { faCheck } from "@fortawesome/free-solid-svg-icons";
@@ -11,7 +11,8 @@ export function useFetchData<T>(
   getter: (user: User) => Promise<T[]>,
   setter: (data: T[]) => void,
   user: User | null,
-  loginSignal: boolean
+  loginSignal: boolean,
+  enricher?: (data: T[]) => Promise<T[]>
 ) {
   useEffect(() => {
     if (!user) {
@@ -20,7 +21,11 @@ export function useFetchData<T>(
     }
     const fetchData = async () => {
       try {
-        const ret = await getter(user);
+        let ret = await getter(user);
+        // If an enricher function is provided, enrich the data
+        if (enricher) {
+          ret = await enricher(ret);
+        }
         setter(ret);
         console.log("Fetched:", ret);
       } catch (err) {
@@ -43,7 +48,7 @@ export default function TaskPage() {
 
   const { user, isAuthenticated } = useAuthCtx();
 
-  useFetchData(getUserTasks, setTaskData, user, isAuthenticated);
+  useFetchData(getUserTasks, setTaskData, user, isAuthenticated, enrichTasksWithSubtasks as any);
   useFetchData(getUserMemeberships, setMembershipData, user, isAuthenticated);
   useFetchData(getUserProjects, setProjectData, user, isAuthenticated);
 
@@ -52,7 +57,9 @@ export default function TaskPage() {
     if (user) {
       try {
         const tasks = await getUserTasks(user);
-        setTaskData(tasks);
+        // Enrich tasks with full subtask data
+        const enrichedTasks = await enrichTasksWithSubtasks(tasks);
+        setTaskData(enrichedTasks);
       } catch (err) {
         console.error('Failed to refresh tasks:', err);
       }
@@ -92,6 +99,7 @@ export default function TaskPage() {
           <FilterPopup
             clubs={userClubs}
             projects={userProjects}
+            taskData={taskData}
             setSelectedClubs={setSelectedClubs}
             setSelectedProjects={setSelectedProjects}
             onClose={() => (setShowFilterPopup(false))}>
@@ -106,18 +114,18 @@ export default function TaskPage() {
               title: "Kanban",
               content:
                 <div className="flex flex-1 justify-evenly gap-4">
-                  <KanBanList status="todo" taskData={filteredTasks} onRefresh={refreshTasks} />
-                  <KanBanList status="in-progress" taskData={filteredTasks} onRefresh={refreshTasks} />
-                  <KanBanList status="done" taskData={filteredTasks} onRefresh={refreshTasks} />
+                  <KanBanList status="todo" taskData={filteredTasks} onTaskModified={refreshTasks} />
+                  <KanBanList status="in-progress" taskData={filteredTasks} onTaskModified={refreshTasks} />
+                  <KanBanList status="done" taskData={filteredTasks} onTaskModified={refreshTasks} />
                 </div>
             }, {
               id: "tasks",
               title: "Tasks",
               content:
                 <div className="flex flex-col gap-2">
-                  <TaskList status="todo" taskData={filteredTasks} onRefresh={refreshTasks} />
-                  <TaskList status="in-progress" taskData={filteredTasks} onRefresh={refreshTasks} />
-                  <TaskList status="done" taskData={filteredTasks} onRefresh={refreshTasks} />
+                  <TaskList status="todo" taskData={filteredTasks} onTaskModified={refreshTasks} />
+                  <TaskList status="in-progress" taskData={filteredTasks} onTaskModified={refreshTasks} />
+                  <TaskList status="done" taskData={filteredTasks} onTaskModified={refreshTasks} />
                 </div>
             }
           ]}>
@@ -130,14 +138,43 @@ export default function TaskPage() {
 interface FilterPopupProps {
   clubs: string[];
   projects: string[];
+  taskData: Task[];
   setSelectedClubs: React.Dispatch<React.SetStateAction<string[]>>
   setSelectedProjects: React.Dispatch<React.SetStateAction<string[]>>
   onClose: () => void;
 }
 
-function FilterPopup({ clubs, projects, setSelectedClubs, setSelectedProjects, onClose }: FilterPopupProps) {
+function FilterPopup({ clubs, projects, taskData, setSelectedClubs, setSelectedProjects, onClose }: FilterPopupProps) {
   const [localClubs, setLocalClubs] = useState<string[]>([]);
   const [localProjects, setLocalProjects] = useState<string[]>([]);
+
+  // Create a mapping of project -> clubs (a project can belong to multiple clubs)
+  const projectToClubs = new Map<string, Set<string>>();
+  taskData.forEach(task => {
+    if (!projectToClubs.has(task.task_project)) {
+      projectToClubs.set(task.task_project, new Set());
+    }
+    projectToClubs.get(task.task_project)!.add(task.club_name);
+  });
+
+  // Check if a project should be enabled (not greyed out)
+  const isProjectEnabled = (project: string): boolean => {
+    if (localClubs.length === 0) return true; // No clubs selected, all projects enabled
+    const projectClubs = projectToClubs.get(project);
+    if (!projectClubs) return false;
+    // Project is enabled if it belongs to at least one selected club
+    return Array.from(projectClubs).some(club => localClubs.includes(club));
+  };
+
+  // Automatically deselect projects that are no longer enabled when clubs change
+  useEffect(() => {
+    if (localClubs.length > 0) {
+      const validProjects = localProjects.filter(project => isProjectEnabled(project));
+      if (validProjects.length !== localProjects.length) {
+        setLocalProjects(validProjects);
+      }
+    }
+  }, [localClubs]);
 
   const toggleSelection = (item: string, selected: string[], setSelected: React.Dispatch<React.SetStateAction<string[]>>
   ) => {
@@ -147,8 +184,9 @@ function FilterPopup({ clubs, projects, setSelectedClubs, setSelectedProjects, o
       setSelected([...selected, item]);
     }
   };
+
   return (
-    <div className="fixed inset-0 backdrop-blur-sm bg-black/30 flex justify-center items-center">
+    <div className="fixed inset-0 backdrop-blur-sm bg-black/30 flex justify-center items-center z-[70]">
       <div className="bg-white p-6 rounded-2xl shadow-xl w-fit max-w-2xl">
         <h2 className="text-xl font-bold mb-6 text-center">Filter Tasks</h2>
 
@@ -165,9 +203,9 @@ function FilterPopup({ clubs, projects, setSelectedClubs, setSelectedProjects, o
                              bg-gray-50 hover:shadow-md hover:border-gray-400 transition-all"
                   onClick={() => toggleSelection(club, localClubs, setLocalClubs)}
                 >
-                  <span className="font-medium text-sm truncate">{club}</span>
+                  <span className="font-medium text-sm break-words text-left flex-1">{club}</span>
                   {localClubs.includes(club) && (
-                    <FontAwesomeIcon icon={faCheck} className="text-blue-500 text-sm" />
+                    <FontAwesomeIcon icon={faCheck} className="text-blue-500 text-sm ml-2 flex-shrink-0" />
                   )}
                 </button>
               ))}
@@ -178,21 +216,27 @@ function FilterPopup({ clubs, projects, setSelectedClubs, setSelectedProjects, o
           <div>
             <h3 className="font-semibold mb-3 text-center">Projects</h3>
             <div className="flex flex-col items-center gap-2">
-              {projects.map((project) => (
-                <button
-                  key={project}
-                  className="w-44 p-2 border rounded-lg flex justify-between items-center 
-                             bg-gray-50 hover:shadow-md hover:border-gray-400 transition-all"
-                  onClick={() =>
-                    toggleSelection(project, localProjects, setLocalProjects)
-                  }
-                >
-                  <span className="font-medium text-sm truncate">{project}</span>
-                  {localProjects.includes(project) && (
-                    <FontAwesomeIcon icon={faCheck} className="text-blue-500 text-sm" />
-                  )}
-                </button>
-              ))}
+              {projects.map((project) => {
+                const enabled = isProjectEnabled(project);
+                return (
+                  <button
+                    key={project}
+                    disabled={!enabled}
+                    className={`w-44 p-2 border rounded-lg flex justify-between items-center transition-all
+                               ${enabled
+                        ? 'bg-gray-50 hover:shadow-md hover:border-gray-400 cursor-pointer'
+                        : 'bg-gray-200 opacity-50 cursor-not-allowed border-gray-300'}`}
+                    onClick={() => enabled && toggleSelection(project, localProjects, setLocalProjects)}
+                  >
+                    <span className={`font-medium text-sm break-words text-left flex-1 ${!enabled ? 'text-gray-400' : ''}`}>
+                      {project}
+                    </span>
+                    {localProjects.includes(project) && enabled && (
+                      <FontAwesomeIcon icon={faCheck} className="text-blue-500 text-sm ml-2 flex-shrink-0" />
+                    )}
+                  </button>
+                );
+              })}
             </div>
           </div>
         </div>
