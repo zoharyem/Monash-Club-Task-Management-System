@@ -34,7 +34,7 @@ class User(AbstractUser):
 
 class Club(models.Model):
     club_name = models.CharField(max_length=40, unique=True)
-    club_desc = models.CharField(max_length=100)
+    club_desc = models.CharField(max_length=400)
     create_date = models.DateField(auto_now_add=True)
     club_slug = models.SlugField(unique=True, max_length=100, blank=True)
 
@@ -94,7 +94,7 @@ class Membership(models.Model):
 class Project(models.Model):
     club = models.ForeignKey(Club, on_delete=models.CASCADE)
     project_name = models.CharField(max_length=40)
-    project_desc = models.CharField(max_length=100)
+    project_desc = models.CharField(max_length=400)
     archived = models.BooleanField(default=False)
 
     def __str__(self):
