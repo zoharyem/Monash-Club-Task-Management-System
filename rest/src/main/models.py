@@ -33,8 +33,8 @@ class User(AbstractUser):
 
 
 class Club(models.Model):
-    club_name = models.CharField(max_length=40, unique=True)
-    club_desc = models.CharField(max_length=100)
+    club_name = models.CharField(max_length=100, unique=True)
+    club_desc = models.CharField(max_length=400)
     create_date = models.DateField(auto_now_add=True)
     club_slug = models.SlugField(unique=True, max_length=100, blank=True)
 
@@ -93,8 +93,8 @@ class Membership(models.Model):
 
 class Project(models.Model):
     club = models.ForeignKey(Club, on_delete=models.CASCADE)
-    project_name = models.CharField(max_length=40)
-    project_desc = models.CharField(max_length=100)
+    project_name = models.CharField(max_length=100)
+    project_desc = models.CharField(max_length=400)
     archived = models.BooleanField(default=False)
 
     def __str__(self):
@@ -142,8 +142,8 @@ class ProjectMembership(models.Model):
 
 
 class Event(models.Model):
-    event_name = models.CharField(max_length=40)
-    event_desc = models.CharField(max_length=150, blank=True)
+    event_name = models.CharField(max_length=100)
+    event_desc = models.CharField(max_length=400, blank=True)
     event_date = models.DateField()
     event_project = models.ForeignKey(Project, on_delete=models.CASCADE)
 
@@ -162,8 +162,8 @@ class TaskStatus(models.Model):
 class Task(models.Model):
     task_user = models.ForeignKey(User, on_delete=models.CASCADE)
     task_project = models.ForeignKey(Project, on_delete=models.CASCADE)
-    task_name = models.CharField(max_length=40)
-    task_desc = models.CharField(max_length=150)
+    task_name = models.CharField(max_length=100)
+    task_desc = models.CharField(max_length=400)
     task_due_date = models.DateField()
     task_subtasks = models.ManyToManyField("self", symmetrical=False, blank=True)
     task_status = models.ForeignKey(

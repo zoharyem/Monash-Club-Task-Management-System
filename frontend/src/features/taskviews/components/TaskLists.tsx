@@ -7,6 +7,7 @@ import { patchTask, postUserSubtask } from "../api/tasksAPI";
 import { useAuthCtx } from "../../auth/AuthProvider";
 import { addRecentTask } from "../../../shared/lib/recentTasks";
 import DeleteTaskButton from "./DeleteTaskButton";
+import { setSourceMapsEnabled } from "process";
 
 interface TaskListProps {
   status: TaskStatus;
@@ -88,6 +89,17 @@ function SubtaskCard({ subtask, parentTask, isAdminView, onTaskModified }: Subta
       console.error("Failed to change subtask status", err);
     }
   };
+  
+  const handleDescChange = async (newDesc: string, setSaving: (isSaving: boolean) => void) => {
+    try {
+      if (!user) return;
+      await patchTask(user, subtask, { task_status: currentStatus , task_desc: newDesc });
+      if (onTaskModified) onTaskModified();
+      setSaving(false);
+    } catch (err) {
+      console.error("Failed to change subtask description", err);
+    }
+  };
 
   const statusColors = statusColourMap(subtask.task_status);
 
@@ -109,9 +121,11 @@ function SubtaskCard({ subtask, parentTask, isAdminView, onTaskModified }: Subta
       {showInspectPopup && (
         <InspectTaskPopup
           task={{ ...subtask, task_status: currentStatus }}
+          isSubTask={true}
           parentTask={parentTask}
           onClose={() => setShowInspectPopup(false)}
           onStatusChange={handleStatusChange}
+          onDescChange={handleDescChange}
         />
       )}
     </>
@@ -236,6 +250,7 @@ export function KanBanTaskComponent({ task, isAdminView, onTaskModified, columnS
   const [currentStatus, setCurrentStatus] = useState(task.task_status);
   const [isDragging, setIsDragging] = useState(false);
   const [showError, setShowError] = useState(false);
+  const [customError, setCustomError] = useState("");
   const { user } = useAuthCtx();
 
   const handleTaskClick = () => {
@@ -247,6 +262,10 @@ export function KanBanTaskComponent({ task, isAdminView, onTaskModified, columnS
     const oldStatus = currentStatus;
     try {
       if (!user) return;
+      if (!task.task_subtasks.every((task) => task.task_status == "done")) {
+        setCustomError("All Subtasks Must Be Done To Do This Action.");
+        throw Error("All Subtasks Must Be Done");
+      }
       setCurrentStatus(newStatus); // Optimistic update
       await patchTask(user, task, { task_status: newStatus });
       if (onTaskModified) onTaskModified();
@@ -254,9 +273,20 @@ export function KanBanTaskComponent({ task, isAdminView, onTaskModified, columnS
       console.error("Failed to change status", err);
       setCurrentStatus(oldStatus); // Revert on error
       setShowError(true);
-      setTimeout(() => setShowError(false), 3000);
+      setTimeout(() => {setShowError(false); setCustomError("")}, 3000);
     }
   };
+
+    const handleDescChange = async (newDesc: string, setSaving: (isSaving: boolean) => void) => {
+      try {
+        if (!user) return;
+        await patchTask(user, task, { task_status: currentStatus , task_desc: newDesc });
+        if (onTaskModified) onTaskModified();
+        setSaving(false);
+      } catch (err) {
+        console.error("Failed to change subtask description", err);
+      }
+    };
 
   // Listen for drop events from drag and drop
   useEffect(() => {
@@ -329,15 +359,17 @@ export function KanBanTaskComponent({ task, isAdminView, onTaskModified, columnS
       {showInspectPopup && (
         <InspectTaskPopup
           task={{ ...task, task_status: currentStatus }}
+          isSubTask={isAdminView} // dirty hack to basically just enable modifying the description
           onClose={() => setShowInspectPopup(false)}
           onStatusChange={handleStatusChange}
+          onDescChange={handleDescChange}
         />
       )}
 
       {/* Error toast */}
       {showError && createPortal(
         <div className="fixed bottom-4 left-1/2 transform -translate-x-1/2 bg-red-500 text-white px-6 py-3 rounded-lg shadow-lg z-[100] animate-fade-in">
-          <p className="font-medium">Failed to update task status. Changes reverted.</p>
+          <p className="font-medium">Failed to update task status. {customError} Changes reverted.</p>
         </div>,
         document.body
       )}
@@ -724,6 +756,8 @@ interface InspectTaskPopupProps {
   onClose: () => void;
   onStatusChange: (newStatus: TaskStatus) => void;
   parentTask?: Task; // Optional parent task for subtasks
+  isSubTask?: boolean; // indicates its a subtask and can have it's description changed
+  onDescChange?: (desc: string, setSaving: (isSaving: boolean) => void) => void;
 }
 
 
@@ -804,8 +838,16 @@ export function InspectTaskPopup({
   onClose,
   onStatusChange,
   parentTask,
+  isSubTask = false,
+  onDescChange = () => {},
 }: InspectTaskPopupProps) {
   const [statusOpen, setStatusOpen] = useState(false);
+  const [taskDesc, setDesc] = useState(task.task_desc);
+  const [saving, setSavingFlag] = useState(false);
+  const setSaving = (isSaving: boolean) => {
+    setSavingFlag(isSaving);
+    console.log("Set saving to " + isSaving);
+  } 
 
   const handleStatusSelect = (newStatus: TaskStatus) => {
     onStatusChange(newStatus);
@@ -816,7 +858,7 @@ export function InspectTaskPopup({
     <>
       <div
         className="fixed inset-0 bg-black/40 backdrop-blur-sm transition-opacity z-[50]"
-        onClick={onClose}
+        onClick={() => { if(!saving){onClose()} }}
       />
       <div className="fixed top-0 right-0 h-full w-96 bg-white shadow-2xl p-6 flex flex-col gap-6 border-l border-gray-200 z-[60]">
         <div className="flex flex-col gap-2">
@@ -872,9 +914,13 @@ export function InspectTaskPopup({
             Due: {task.task_due_date}
           </span>
         </div>
-        <div className="border border-gray-200 p-4 rounded-lg bg-gray-50 text-gray-800 text-sm leading-relaxed h-32 overflow-auto">
-          {task.task_desc}
-        </div>
+        <textarea 
+        value={taskDesc}
+        disabled={!isSubTask}
+        onInput={(desc) => { setSaving(true); setDesc(desc.currentTarget.value)} }
+        onBlur={(desc) => { onDescChange(desc.currentTarget.value, setSaving);}}
+        className="border border-gray-200 p-4 rounded-lg bg-gray-50 text-gray-800 text-sm leading-relaxed h-32 overflow-auto">
+        </textarea>
       </div>
     </>,
     document.body
