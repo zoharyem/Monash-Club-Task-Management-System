@@ -895,7 +895,7 @@ export function InspectTaskPopup({
               <FontAwesomeIcon icon={faChevronDown} size="xs" />
             </button>
             {statusOpen && (
-              <div className="absolute right-0 mt-2 w-44 bg-white border border-gray-200 rounded-md shadow-lg z-10 overflow-hidden">
+              <div className="absolute left-0 mt-2 w-44 bg-white border border-gray-200 rounded-md shadow-lg z-10 overflow-hidden">
                 {taskStatuses.map((status) => (
                   <button
                     key={status}
