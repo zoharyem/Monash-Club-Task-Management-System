@@ -89,7 +89,7 @@ class Command(BaseCommand):
             # Club Admins (distributed across different clubs)
             {
                 "username": "sarah_admin",
-                "email": "sarah.johnson@monash.edu",
+                "email": "hilllynchi@gmail.com",
                 "first_name": "Sarah",
                 "last_name": "Johnson",
                 "password": "123",
@@ -97,7 +97,7 @@ class Command(BaseCommand):
             },
             {
                 "username": "michael_admin",
-                "email": "michael.chen@monash.edu",
+                "email": "hilllynchi@gmail.com",
                 "first_name": "Michael",
                 "last_name": "Chen",
                 "password": "123",
@@ -105,7 +105,7 @@ class Command(BaseCommand):
             },
             {
                 "username": "alex_admin",
-                "email": "alex.kim@monash.edu",
+                "email": "hilllynchi@gmail.com",
                 "first_name": "Alex",
                 "last_name": "Kim",
                 "password": "123",
@@ -113,7 +113,7 @@ class Command(BaseCommand):
             },
             {
                 "username": "emma_admin",
-                "email": "emma.williams@monash.edu",
+                "email": "hilllynchi@gmail.com",
                 "first_name": "Emma",
                 "last_name": "Williams",
                 "password": "123",
@@ -122,7 +122,7 @@ class Command(BaseCommand):
             # Project Admins (not club admins)
             {
                 "username": "david_lead",
-                "email": "david.brown@monash.edu",
+                "email": "hilllynchi@gmail.com",
                 "first_name": "David",
                 "last_name": "Brown",
                 "password": "123",
@@ -130,7 +130,7 @@ class Command(BaseCommand):
             },
             {
                 "username": "jessica_lead",
-                "email": "jessica.davis@monash.edu",
+                "email": "hilllynchi@gmail.com",
                 "first_name": "Jessica",
                 "last_name": "Davis",
                 "password": "123",
@@ -138,7 +138,7 @@ class Command(BaseCommand):
             },
             {
                 "username": "james_lead",
-                "email": "james.wilson@monash.edu",
+                "email": "hilllynchi@gmail.com",
                 "first_name": "James",
                 "last_name": "Wilson",
                 "password": "123",
@@ -147,7 +147,7 @@ class Command(BaseCommand):
             # Regular Members
             {
                 "username": "emily_member",
-                "email": "emily.taylor@monash.edu",
+                "email": "hilllynchi@gmail.com",
                 "first_name": "Emily",
                 "last_name": "Taylor",
                 "password": "123",
@@ -155,7 +155,7 @@ class Command(BaseCommand):
             },
             {
                 "username": "lisa_member",
-                "email": "lisa.anderson@monash.edu",
+                "email": "hilllynchi@gmail.com",
                 "first_name": "Lisa",
                 "last_name": "Anderson",
                 "password": "123",
@@ -163,7 +163,7 @@ class Command(BaseCommand):
             },
             {
                 "username": "robert_member",
-                "email": "robert.taylor@monash.edu",
+                "email": "hilllynchi@gmail.com",
                 "first_name": "Robert",
                 "last_name": "Taylor",
                 "password": "123",
@@ -171,7 +171,7 @@ class Command(BaseCommand):
             },
             {
                 "username": "maria_member",
-                "email": "maria.garcia@monash.edu",
+                "email": "hilllynchi@gmail.com",
                 "first_name": "Maria",
                 "last_name": "Garcia",
                 "password": "123",
@@ -179,7 +179,7 @@ class Command(BaseCommand):
             },
             {
                 "username": "kevin_member",
-                "email": "kevin.martinez@monash.edu",
+                "email": "hilllynchi@gmail.com",
                 "first_name": "Kevin",
                 "last_name": "Martinez",
                 "password": "123",
@@ -187,7 +187,7 @@ class Command(BaseCommand):
             },
             {
                 "username": "olivia_member",
-                "email": "olivia.rodriguez@monash.edu",
+                "email": "hilllynchi@gmail.com",
                 "first_name": "Olivia",
                 "last_name": "Rodriguez",
                 "password": "123",
@@ -195,7 +195,7 @@ class Command(BaseCommand):
             },
             {
                 "username": "liam_member",
-                "email": "liam.white@monash.edu",
+                "email": "hilllynchi@gmail.com",
                 "first_name": "Liam",
                 "last_name": "White",
                 "password": "123",
