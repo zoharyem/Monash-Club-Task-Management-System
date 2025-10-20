@@ -75,7 +75,7 @@ export default function Alerts() {
   }, [tasks]);
 
   useEffect(() => {
-    if (!loading && tasks.length > 0) {
+    if (!loading) {
       loadNotifications();
     }
   }, [user?.username, tasks, loading]);
